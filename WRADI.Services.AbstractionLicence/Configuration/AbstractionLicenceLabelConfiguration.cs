@@ -10,6 +10,11 @@ namespace WRADI.DocumentType.AbstractionLicence.Configuration;
 
 public static partial class AbstractionLicenceLabelConfiguration
 {
+    // Highest clause number seen in the corpus is 6.12 (NE/027/0024/021/R02) and the deepest
+    // sub-clause 6.3.2 (2/27/24/496/R01). Both are headroom, not measured limits.
+    private const int MaximumLimitClause = 20;
+    private const int MaximumLimitSubClause = 5;
+
     public static List<(string LabelGroupName, List<LabelToMatch> Labels)> GetLabels()
     {
         return
@@ -2306,6 +2311,33 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
 
+    /// Longest first, so "6.12" is tried before "6.1". With the old shortest-first list and
+    /// `LineMustStartWith`, 6.10 to 6.12 all matched "6.1" - which is why one licence reports the
+    /// same clause three times, and why appending higher numbers to the end of that list changed
+    /// nothing.
+    private static List<TextToMatch> GetDocumentIdentifierPossibilities(int prefix)
+    {
+        var candidates = new List<string>();
+
+        for (var clause = 1; clause <= MaximumLimitClause; clause++)
+        {
+            candidates.Add($"{prefix}.{clause}");
+
+            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
+            {
+                candidates.Add($"{prefix}.{clause}.{sub}");
+            }
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c) { LineMustStartWith = true })
+            .Concat(Enumerable.Range(1, 9)
+                .Select(n => new TextToMatch($"{n}. ") { LineMustStartWith = true }))
+            .ToList();
+    }
+
     private static List<LabelToMatch> GetLimitLineSubLabels(int? documentIdentifierPrefix)
     {
         return
@@ -2328,27 +2360,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new()
                     {
                         Name = "DocumentIdentifier",
-                        Possibilities = documentIdentifierPrefix != null ? [
-                            new($"{documentIdentifierPrefix}.1") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2.1") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2.2") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.3") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.4") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.5") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.6") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.7") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.8") { LineMustStartWith = true },
-                            new("1. ") { LineMustStartWith = true },
-                            new("2. ") { LineMustStartWith = true },
-                            new("3. ") { LineMustStartWith = true },
-                            new("4. ") { LineMustStartWith = true },
-                            new("5. ") { LineMustStartWith = true },
-                            new("6. ") { LineMustStartWith = true },
-                            new("7. ") { LineMustStartWith = true },
-                            new("8. ") { LineMustStartWith = true },
-                            new("9. ") { LineMustStartWith = true }
-                        ] : [],
+                        Possibilities = documentIdentifierPrefix != null
+                            ? GetDocumentIdentifierPossibilities(documentIdentifierPrefix.Value)
+                            : [],
                         Position = LabelPosition.ApplicableToMost,
                         Format = "Text",
                         PreviousLinesToFetch = 0,

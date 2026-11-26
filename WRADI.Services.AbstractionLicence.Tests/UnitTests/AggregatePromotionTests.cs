@@ -1,0 +1,155 @@
+using WRADI.Core.AbstractionLicence.Models;
+using WRADI.DocumentType.AbstractionLicence.Helpers;
+
+namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
+
+/// A limit group becomes an aggregate when it covers more of the licence than its siblings do.
+/// The cases below are taken from documents adjudicated by hand (analysis/17), where the rule
+/// reported roughly one individual limit as an aggregate for every genuine one.
+public class AggregatePromotionTests
+{
+    private static Point P(string id, bool implicitly_ = false) =>
+        new() { Id = id, IsImplicit = implicitly_ };
+
+    private static Purpose U(string id, bool implicitly_ = false) =>
+        new() { Id = id, IsImplicit = implicitly_ };
+
+    private static AbstractionLimitGroup Group(
+        string documentIdentifier,
+        Point[]? points = null,
+        Purpose[]? purposes = null) =>
+        new()
+        {
+            DocumentIdentifier = documentIdentifier,
+            Points = points,
+            Purposes = purposes,
+            Limits = [new AbstractionLimit { Value = 100, Units = "cubic metres" }]
+        };
+
+    private static (AbstractionLimitGroup[] Individuals, Aggregate[] Aggregates) Promote(
+        AbstractionLimitGroup[] individuals,
+        PointOfAbstraction[] points,
+        PurposeOfAbstraction[] purposes,
+        Aggregate[]? existing = null) =>
+        AggregateHelper.PromoteAnyIndividualLimitsThatShouldBeAggregates(
+            individuals, existing ?? [], points, purposes, "1/23/45/0001", "LV1", null);
+
+    private static readonly PointOfAbstraction[] ThreePoints =
+        [new() { Id = "2.1" }, new() { Id = "2.2" }, new() { Id = "2.3" }];
+
+    private static readonly PurposeOfAbstraction[] ThreePurposes =
+        [new() { Id = "4.1" }, new() { Id = "4.2" }, new() { Id = "4.3" }];
+
+    [Fact]
+    public void WhenEveryGroupNamesOnePoint_ThenNothingIsPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1", points: [P("2.1")]),
+                Group("6.2", points: [P("2.2")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Equal(2, individuals.Length);
+    }
+
+    /// 8/37/24/*S/0043: 6.1-6.4 each name one point and are individual limits; only 6.5 and 6.6
+    /// are aggregates. The rule reported all five.
+    [Fact]
+    public void WhenAGroupNamesOnePointBesideAGroupNamingTwo_ThenTheSinglePointGroupStaysIndividual()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1", points: [P("2.1")]),
+                Group("6.2", points: [P("2.2"), P("2.3")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Contains(individuals, i => i.DocumentIdentifier == "6.1");
+        Assert.DoesNotContain(aggregates, a => a.DocumentIdentifier == "6.1");
+    }
+
+    [Fact]
+    public void WhenAGroupNamesTwoPointsBesideSinglePointGroups_ThenItIsPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1", points: [P("2.1")]),
+                Group("6.2", points: [P("2.2"), P("2.3")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.2");
+    }
+
+    /// 03/28/75/0071: 6.1 says "for the purpose of industry" and 6.2 "industrial cooling".
+    /// Both are individual limits; the rule reported 6.1 as an aggregate.
+    [Fact]
+    public void WhenEachGroupNamesItsOwnPurpose_ThenNeitherIsPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                Group("6.2", purposes: [U("4.2")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Equal(2, individuals.Length);
+    }
+
+    /// MD/054/0021/035 6.2 covers purposes 4.2, 4.3 and 4.4 together beside a single-purpose
+    /// limit - genuinely an aggregate, with no "aggregate" wording in the document.
+    [Fact]
+    public void WhenAGroupNamesSeveralPurposesBesideSinglePurposeGroups_ThenItIsPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                Group("6.2", purposes: [U("4.2"), U("4.3")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.2");
+    }
+
+    /// Inherited breadth is not evidence of aggregation: a group that names nothing and so
+    /// receives every purpose implicitly must not outrank a group that names one.
+    [Fact]
+    public void WhenBreadthIsInheritedRatherThanStated_ThenItDoesNotPromote()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                Group("6.2", purposes: [U("4.1", true), U("4.2", true), U("4.3", true)])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.DoesNotContain(aggregates, a => a.DocumentIdentifier == "6.2");
+        Assert.Contains(individuals, i => i.DocumentIdentifier == "6.2");
+    }
+
+    [Fact]
+    public void WhenAggregatesArePassedIn_ThenTheyAreReturnedUnchanged()
+    {
+        var existing = new Aggregate { DocumentIdentifier = "6.9" };
+
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1", points: [P("2.1")]),
+                Group("6.2", points: [P("2.2")])
+            ],
+            ThreePoints,
+            ThreePurposes,
+            [existing]);
+
+        Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.9");
+    }
+}

@@ -494,21 +494,16 @@ public static class AggregateHelper
             return (individuals, aggregates);
         }
 
-        var lowestPoints = aggregates.Min(a => a.Points?.Length) ?? int.MaxValue;
-        var lowestPointsInd = individuals.Min(a => a.Points?.Length) ?? int.MaxValue;
-
-        if (lowestPoints > lowestPointsInd)
-        {
-            lowestPoints = lowestPointsInd;
-        }
-
-        var lowestPurposes = aggregates.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-        var lowestPurposesInd = individuals.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-
-        if (lowestPurposes > lowestPurposesInd)
-        {
-            lowestPurposes = lowestPurposesInd;
-        }
+        // Promotion compares how many points/purposes a group covers against the narrowest
+        // group. Counting inherited ones made a clause that named a single point look as broad
+        // as the whole licence, which is what promoted individual limits to aggregates - every
+        // promotion measured on the golden set came through this comparison, none through the
+        // explicit-count clause beside it.
+        var lowestExplicitPoints = aggregates
+            .Select(a => a.Points?.Count(x => x.IsImplicit != true) ?? 0)
+            .Concat(individuals.Select(a => a.Points?.Count(x => x.IsImplicit != true) ?? 0))
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
 
         var lowestExplicitPurposes = aggregates
             .Select(a => a.Purposes?.Count(x => x.IsImplicit != true) ?? 0)
@@ -526,7 +521,7 @@ public static class AggregateHelper
                 var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
 
                 var multipleExplicitIndividualPointsSet = individualExplicitPointsCount >= 2;
-                var morePointsSetThenAnotherAggregate = individual.Points?.Length > lowestPoints;
+                var morePointsSetThenAnotherAggregate = individualExplicitPointsCount > lowestExplicitPoints;
 
                 if (multipleExplicitIndividualPointsSet || morePointsSetThenAnotherAggregate)
                 {
@@ -572,7 +567,7 @@ public static class AggregateHelper
                 var individualExplicitPurposesCount = individual.Purposes?.Count(p => p.IsImplicit != true);
 
                 var multipleExplicitIndividualPurposesSet = individualExplicitPurposesCount >= 2;
-                var morePurposesSetThenAnotherAggregate = individual.Purposes?.Length > lowestPurposes;
+                var morePurposesSetThenAnotherAggregate = individualExplicitPurposesCount > lowestExplicitPurposes;
 
                 if (multipleExplicitIndividualPurposesSet || morePurposesSetThenAnotherAggregate)
                 {

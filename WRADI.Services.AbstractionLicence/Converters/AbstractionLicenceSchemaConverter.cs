@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
@@ -2887,10 +2888,14 @@ public static class AbstractionLicenceSchemaConverter
                                                nameInSingleQuotes,
                                                StringComparison.OrdinalIgnoreCase);
 
-            var textContainsPurposeName2 = documentPurposeNameSet && documentPurpose.Description!.Length > 10 &&
-                                           abstractionLimitPointSubText.Contains(
-                                               documentPurpose.Description!,
-                                               StringComparison.OrdinalIgnoreCase);
+            // A whole-word match rather than a length threshold: the old `Length > 10` guard
+            // stopped short purposes binding at all, so "For the purpose of industry" left 6.1
+            // inheriting every purpose implicitly and tripping the aggregate shape rule.
+            var textContainsPurposeName2 = documentPurposeNameSet
+                                           && Regex.IsMatch(
+                                               abstractionLimitPointSubText,
+                                               $@"\b{Regex.Escape(documentPurpose.Description!)}\b",
+                                               RegexOptions.IgnoreCase);
 
             var textContainsPurposeId1 = documentPurposeIdSet &&
                                          abstractionLimitPointSubText.Contains(

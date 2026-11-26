@@ -2827,7 +2827,22 @@ public static class AbstractionLicenceSchemaConverter
             return;
         }
 
-        var siblings = abstractionLimitPointSub.SubResults;
+        var nextClauseStart = AggregateHelper.NextClauseStart(
+            abstractionLimitPointSub.Text,
+            abstractionLimitPointSub.SubResults
+                .FirstOrDefault(sr => sr.MatchedLabelName == "DocumentIdentifier")?
+                .Text?
+                .FirstOrDefault()?
+                .Text);
+
+        var siblings = nextClauseStart == null
+            ? abstractionLimitPointSub.SubResults
+            : abstractionLimitPointSub.SubResults
+                .Where(sr => AggregateHelper.IsBefore(
+                    sr.LabelStartPageNumber,
+                    sr.LabelStartLineNumber,
+                    nextClauseStart.Value))
+                .ToList();
 
         var purposeConditions = siblings
             .Where(x => x.MatchedLabelName is "PurposeCondition" or "PurposeConditionSingleLine")
@@ -2838,8 +2853,10 @@ public static class AbstractionLicenceSchemaConverter
             .Where(x => x.MatchedLabelName is "PurposeConditionSub" or "PurposeConditionSingleLineSub")
             .ToList();
 
-        var abstractionLimitPointSubText = string.Join(" ", abstractionLimitPointSub.Text?
-            .Select(l => l.Text) ?? []);
+        var abstractionLimitPointSubText = string.Join(" ", (abstractionLimitPointSub.Text ?? [])
+            .Where(l => nextClauseStart == null
+                        || AggregateHelper.IsBefore(l.PageNumber, l.LineNumber, nextClauseStart.Value))
+            .Select(l => l.Text));
 
         var limitPurposes = purposeConditionSub.Count > 0
             ? purposeConditionSub

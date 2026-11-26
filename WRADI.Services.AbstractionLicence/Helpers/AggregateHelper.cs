@@ -1,3 +1,5 @@
+using WALE.ProcessFile.Core.Models;
+using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
@@ -624,4 +626,50 @@ public static class AggregateHelper
             ? naldAggregateCondition[0].Condition
             : null;
     }
+
+    /// Where a limit group spans more than its own clause, the position at which the next sibling
+    /// clause begins. The group is split only at "and licence" and "so that no more", so a clause
+    /// sitting before an aggregate clause otherwise inherits its text, its purposes and its points
+    /// - which is what makes those clauses read as aggregates. Measured: 6.1.1 ran to 586
+    /// characters and took in both 6.1.2's purpose and 6.1.3's aggregate sentence.
+    public static (int Page, int Line)? NextClauseStart(
+        IReadOnlyList<DocumentLine>? lines,
+        string? documentIdentifier)
+    {
+        if (lines == null || string.IsNullOrEmpty(documentIdentifier))
+        {
+            return null;
+        }
+
+        var seenOwnClause = false;
+
+        foreach (var line in lines)
+        {
+            var match = Regex.Match(line.Text.TrimStart(), @"^[0-9]+\.[0-9]+(\.[0-9]+)*");
+
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            if (!seenOwnClause)
+            {
+                seenOwnClause = match.Value == documentIdentifier;
+                continue;
+            }
+
+            // Only a sibling clause ends this one. A bare cross-reference to another section,
+            // "2.1" on its own line, otherwise truncates the clause before its own limits.
+            if (match.Value != documentIdentifier
+                && match.Value.Split('.')[0] == documentIdentifier.Split('.')[0])
+            {
+                return (line.PageNumber, line.LineNumber);
+            }
+        }
+
+        return null;
+    }
+
+    public static bool IsBefore(int page, int line, (int Page, int Line) limit) =>
+        page < limit.Page || (page == limit.Page && line < limit.Line);
 }

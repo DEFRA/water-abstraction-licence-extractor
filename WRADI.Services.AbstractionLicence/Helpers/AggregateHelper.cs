@@ -497,20 +497,22 @@ public static class AggregateHelper
             return (individuals, aggregates);
         }
 
-        // Promotion compares how many points/purposes a group covers against the narrowest
-        // group. Counting inherited ones made a clause that named a single point look as broad
-        // as the whole licence, which is what promoted individual limits to aggregates - every
-        // promotion measured on the golden set came through this comparison, none through the
-        // explicit-count clause beside it.
-        var lowestExplicitPoints = aggregates
-            .Select(a => a.Points?.Count(x => x.IsImplicit != true) ?? 0)
-            .Concat(individuals.Select(a => a.Points?.Count(x => x.IsImplicit != true) ?? 0))
+        // A group covers what it names; naming nothing means it covers the whole licence, which
+        // is the broadest case rather than the narrowest. Counting raw array length made a clause
+        // naming one point look as wide as the licence, and counting only explicit entries made
+        // the unqualified licence-wide cap look like the narrowest group of all - both promoted
+        // the wrong clauses.
+        var lowestPoints = aggregates
+            .Select(a => EffectiveCount(a.Points?.Count(x => x.IsImplicit != true), points.Length))
+            .Concat(individuals.Select(a =>
+                EffectiveCount(a.Points?.Count(x => x.IsImplicit != true), points.Length)))
             .DefaultIfEmpty(int.MaxValue)
             .Min();
 
-        var lowestExplicitPurposes = aggregates
-            .Select(a => a.Purposes?.Count(x => x.IsImplicit != true) ?? 0)
-            .Concat(individuals.Select(a => a.Purposes?.Count(x => x.IsImplicit != true) ?? 0))
+        var lowestPurposes = aggregates
+            .Select(a => EffectiveCount(a.Purposes?.Count(x => x.IsImplicit != true), purposes.Length))
+            .Concat(individuals.Select(a =>
+                EffectiveCount(a.Purposes?.Count(x => x.IsImplicit != true), purposes.Length)))
             .DefaultIfEmpty(int.MaxValue)
             .Min();
 
@@ -524,7 +526,8 @@ public static class AggregateHelper
                 var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
 
                 var multipleExplicitIndividualPointsSet = individualExplicitPointsCount >= 2;
-                var morePointsSetThenAnotherAggregate = individualExplicitPointsCount > lowestExplicitPoints;
+                var morePointsSetThenAnotherAggregate =
+                    EffectiveCount(individualExplicitPointsCount, points.Length) > lowestPoints;
 
                 if (multipleExplicitIndividualPointsSet || morePointsSetThenAnotherAggregate)
                 {
@@ -570,7 +573,8 @@ public static class AggregateHelper
                 var individualExplicitPurposesCount = individual.Purposes?.Count(p => p.IsImplicit != true);
 
                 var multipleExplicitIndividualPurposesSet = individualExplicitPurposesCount >= 2;
-                var morePurposesSetThenAnotherAggregate = individualExplicitPurposesCount > lowestExplicitPurposes;
+                var morePurposesSetThenAnotherAggregate =
+                    EffectiveCount(individualExplicitPurposesCount, purposes.Length) > lowestPurposes;
 
                 if (multipleExplicitIndividualPurposesSet || morePurposesSetThenAnotherAggregate)
                 {
@@ -672,4 +676,7 @@ public static class AggregateHelper
 
     public static bool IsBefore(int page, int line, (int Page, int Line) limit) =>
         page < limit.Page || (page == limit.Page && line < limit.Line);
+
+    private static int EffectiveCount(int? explicitCount, int allCount) =>
+        explicitCount is > 0 ? explicitCount.Value : allCount;
 }

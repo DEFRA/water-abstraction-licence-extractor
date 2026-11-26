@@ -119,21 +119,24 @@ public class AggregatePromotionTests
         Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.2");
     }
 
-    /// Inherited breadth is not evidence of aggregation: a group that names nothing and so
-    /// receives every purpose implicitly must not outrank a group that names one.
+    /// 28/39/07/0049 6.1 states an hourly and daily cap and names no purpose, while 6.2-6.4 each
+    /// name one. Naming nothing covers the whole licence, so it is the aggregate - the opposite
+    /// of what the raw count suggests, since its purposes are all inherited.
     [Fact]
-    public void WhenBreadthIsInheritedRatherThanStated_ThenItDoesNotPromote()
+    public void WhenAGroupNamesNoPurposeBesideSinglePurposeGroups_ThenItIsPromoted()
     {
         var (individuals, aggregates) = Promote(
             [
-                Group("6.1", purposes: [U("4.1")]),
-                Group("6.2", purposes: [U("4.1", true), U("4.2", true), U("4.3", true)])
+                Group("6.1", purposes: [U("4.1", true), U("4.2", true), U("4.3", true)]),
+                Group("6.2", purposes: [U("4.1")]),
+                Group("6.3", purposes: [U("4.2")])
             ],
             ThreePoints,
             ThreePurposes);
 
-        Assert.DoesNotContain(aggregates, a => a.DocumentIdentifier == "6.2");
+        Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.1");
         Assert.Contains(individuals, i => i.DocumentIdentifier == "6.2");
+        Assert.Contains(individuals, i => i.DocumentIdentifier == "6.3");
     }
 
     [Fact]

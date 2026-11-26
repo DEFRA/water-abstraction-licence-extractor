@@ -34,6 +34,10 @@ public class AggregatePromotionTests
         AggregateHelper.PromoteAnyIndividualLimitsThatShouldBeAggregates(
             individuals, existing ?? [], points, purposes, "1/23/45/0001", "LV1", null);
 
+    // 28/39/07/0049 holds one point; purposes-promotion only applies where there is a single
+    // point to aggregate purposes over, so that test cannot borrow ThreePoints.
+    private static readonly PointOfAbstraction[] OnePoint = [new() { Id = "2.1" }];
+
     private static readonly PointOfAbstraction[] ThreePoints =
         [new() { Id = "2.1" }, new() { Id = "2.2" }, new() { Id = "2.3" }];
 
@@ -131,7 +135,7 @@ public class AggregatePromotionTests
                 Group("6.2", purposes: [U("4.1")]),
                 Group("6.3", purposes: [U("4.2")])
             ],
-            ThreePoints,
+            OnePoint,
             ThreePurposes);
 
         Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.1");

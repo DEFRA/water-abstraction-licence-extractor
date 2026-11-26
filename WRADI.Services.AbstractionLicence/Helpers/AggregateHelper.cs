@@ -529,7 +529,12 @@ public static class AggregateHelper
                 var morePointsSetThenAnotherAggregate =
                     EffectiveCount(individualExplicitPointsCount, points.Length) > lowestPoints;
 
-                if (multipleExplicitIndividualPointsSet || morePointsSetThenAnotherAggregate)
+                // The mirror of the purposes branch: aggregating points only means something when
+                // there is one purpose to aggregate them over.
+                var onePurposeOnLicence = purposes.Length == 1;
+
+                if (multipleExplicitIndividualPointsSet
+                    || (morePointsSetThenAnotherAggregate && onePurposeOnLicence))
                 {
 
                     var pointsLoop = individual.Points;
@@ -576,7 +581,13 @@ public static class AggregateHelper
                 var morePurposesSetThenAnotherAggregate =
                     EffectiveCount(individualExplicitPurposesCount, purposes.Length) > lowestPurposes;
 
-                if (multipleExplicitIndividualPurposesSet || morePurposesSetThenAnotherAggregate)
+                // Aggregating purposes only means something when there is one point to aggregate
+                // them over. With several points, a group covering every purpose at one point is a
+                // point-individual - which is all eight of 6.4 to 6.11 on NE/027/0024/021/R02.
+                var onePointOnLicence = points.Length == 1;
+
+                if (multipleExplicitIndividualPurposesSet
+                    || (morePurposesSetThenAnotherAggregate && onePointOnLicence))
                 {
 
                     var purposesLoop = individual.Purposes;

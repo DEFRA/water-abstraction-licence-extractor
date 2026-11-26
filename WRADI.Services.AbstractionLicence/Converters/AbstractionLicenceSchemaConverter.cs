@@ -3106,10 +3106,14 @@ public static class AbstractionLicenceSchemaConverter
                                                                         || countPointsAppliesTo > ig.Points?.Length);
 
         var meetsAggregateConditions =
+            // "the aggregate quantity ... under this licence" states the aggregate outright, so it
+            // does not also have to be less specific than a clause before it. That extra hurdle is
+            // the only reason 6.3 on 3/28/03/0237 and 9/40/04/0223/SR, 6.5 on 8/37/24/*S/0043 and
+            // 6.1.3 on AN/030/0012/002 were read as individual limits.
             (textSuggestsIsAggregate
              && (thisLimitedByPoints
                  || thisLimitedByPurpose
-                 || (containsUnderThisLicenceText && lessSpecificThenPrevious)))
+                 || containsUnderThisLicenceText))
             || (multiplePurposesSpecified && othersLimitedByPurpose);
 
 

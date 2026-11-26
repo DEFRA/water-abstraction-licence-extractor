@@ -570,7 +570,7 @@ public static class AbstractionLicenceSchemaConverter
 
         individual = AbstractionLimitHelper.AddNaldLimits(naldAbstractionDataLine, individual, aggregates);
 
-        (individual, aggregates) = PromoteAnyIndividualLimitsThatShouldBeAggregates(
+        (individual, aggregates) = AggregateHelper.PromoteAnyIndividualLimitsThatShouldBeAggregates(
             individual,
             aggregates,
             points,
@@ -714,176 +714,6 @@ public static class AbstractionLicenceSchemaConverter
         }
 
         return false;
-    }
-
-    private static (AbstractionLimitGroup[] individuals, Aggregate[] aggregates)
-        PromoteAnyIndividualLimitsThatShouldBeAggregates(
-            AbstractionLimitGroup[] individuals,
-            Aggregate[] aggregates,
-            PointOfAbstraction[] points,
-            PurposeOfAbstraction[] purposes,
-            string? licenceNumber,
-            string? licenceVersionId,
-            NaldAbstractionData? naldDataLine)
-    {
-        // TODO should eventually do this for periods
-
-        var multiplePointsInDocument = points.Length > 1;
-        var multiplePurposesInDocument = purposes.Length > 1;
-
-        if (!multiplePointsInDocument && !multiplePurposesInDocument)
-        {
-            return (individuals, aggregates);
-        }
-
-        var countsOfPoints = aggregates
-            .Select(a => a.Points?.Length)
-            .Where(c => c != null)
-            .ToList();
-
-        countsOfPoints.AddRange(individuals
-            .Select(a => a.Points?.Length)
-            .Where(c => c != null)
-            .ToList());
-
-        countsOfPoints = countsOfPoints.Distinct().ToList();
-
-        var countsOfPurposes = aggregates
-            .Select(a => a.Purposes?.Length)
-            .Where(c => c != null)
-            .ToList();
-
-        countsOfPurposes.AddRange(individuals
-            .Select(a => a.Purposes?.Length)
-            .Where(c => c != null)
-            .ToList());
-
-        countsOfPurposes = countsOfPurposes.Distinct().ToList();
-
-        var mixedPointsCounts = countsOfPoints.Count > 1;
-        var mixedPurposesCounts = countsOfPurposes.Count > 1;
-
-        if (!mixedPointsCounts && !mixedPurposesCounts)
-        {
-            return (individuals, aggregates);
-        }
-
-        var lowestPoints = aggregates.Min(a => a.Points?.Length) ?? int.MaxValue;
-        var lowestPointsInd = individuals.Min(a => a.Points?.Length) ?? int.MaxValue;
-
-        if (lowestPoints > lowestPointsInd)
-        {
-            lowestPoints = lowestPointsInd;
-        }
-
-        var lowestPurposes = aggregates.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-        var lowestPurposesInd = individuals.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-
-        if (lowestPurposes > lowestPurposesInd)
-        {
-            lowestPurposes = lowestPurposesInd;
-        }
-
-        var newIndividuals = new List<AbstractionLimitGroup>();
-        var newAggregates = new List<Aggregate>();
-
-        foreach (var individual in individuals)
-        {
-            if (mixedPointsCounts)
-            {
-                var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
-
-                var multipleExplicitIndividualPointsSet = individualExplicitPointsCount >= 2;
-                var morePointsSetThenAnotherAggregate = individual.Points?.Length > lowestPoints;
-
-                if (multipleExplicitIndividualPointsSet || morePointsSetThenAnotherAggregate)
-                {
-                    var pointsLoop = individual.Points;
-                    var isAllPoints = individual.Points?.Length == points.Length;
-
-                    if (isAllPoints)
-                    {
-                        var areExplicit = individualExplicitPointsCount == points.Length;
-
-                        pointsLoop = points
-                            .Select(p => new Point
-                            {
-                                Id = p.Id,
-                                Description = p.Description,
-                                IsImplicit = !areExplicit
-                            })
-                            .ToArray();
-                    }
-
-                    newAggregates.Add(new Aggregate
-                    {
-                        Points = pointsLoop,
-                        Purposes = individual.Purposes,
-                        TimePeriod = individual.TimePeriod,
-                        TimeCutoff = individual.TimeCutoff,
-                        DocumentIdentifier = individual.DocumentIdentifier,
-                        Limits = individual.Limits,
-                        SourceLicenceNumber = licenceNumber,
-                        SourceLicenceVersionId = licenceVersionId,
-                        PrimaryType = PrimaryType.InLicence,
-                        NaldType = GetNaldType(naldDataLine),
-                        ContainsLegalText = individual.ContainsLegalText
-                    });
-
-                    continue;
-                }
-            }
-
-            if (mixedPurposesCounts)
-            {
-                var individualExplicitPurposesCount = individual.Purposes?.Count(p => p.IsImplicit != true);
-
-                var multipleExplicitIndividualPurposesSet = individualExplicitPurposesCount >= 2;
-                var morePurposesSetThenAnotherAggregate = individual.Purposes?.Length > lowestPurposes;
-
-                if (multipleExplicitIndividualPurposesSet || morePurposesSetThenAnotherAggregate)
-                {
-                    var purposesLoop = individual.Purposes;
-                    var isAllPurposes = individual.Purposes?.Length == purposes.Length;
-
-                    if (isAllPurposes)
-                    {
-                        var areExplicit = individualExplicitPurposesCount == purposes.Length;
-
-                        purposesLoop = purposes
-                            .Select(p => new Purpose
-                            {
-                                Id = p.Id,
-                                Description = p.Description,
-                                IsImplicit = !areExplicit
-                            })
-                            .ToArray();
-                    }
-
-                    newAggregates.Add(new Aggregate
-                    {
-                        Points = individual.Points,
-                        Purposes = purposesLoop,
-                        TimePeriod = individual.TimePeriod,
-                        TimeCutoff = individual.TimeCutoff,
-                        DocumentIdentifier = individual.DocumentIdentifier,
-                        Limits = individual.Limits,
-                        SourceLicenceNumber = licenceNumber,
-                        SourceLicenceVersionId = licenceVersionId,
-                        PrimaryType = PrimaryType.InLicence,
-                        NaldType = GetNaldType(naldDataLine),
-                        ContainsLegalText = individual.ContainsLegalText
-                    });
-
-                    continue;
-                }
-            }
-
-            newIndividuals.Add(individual);
-        }
-
-        newAggregates.AddRange(aggregates);
-        return (newIndividuals.ToArray(), newAggregates.ToArray());
     }
 
     private static async Task<List<LinkedLicence>> ConsolidateLinkedLicencesAsync(
@@ -3260,6 +3090,7 @@ public static class AbstractionLicenceSchemaConverter
                  || (containsUnderThisLicenceText && lessSpecificThenPrevious)))
             || (multiplePurposesSpecified && othersLimitedByPurpose);
 
+
         // We are limited by points or purposes - its an aggregate
         if (!meetsAggregateConditions)
         {
@@ -3365,7 +3196,7 @@ public static class AbstractionLicenceSchemaConverter
                             LinkedLicences = licenceNumbersRaw,
                             SourceLicenceNumber = licenceNumber,
                             SourceLicenceVersionId = licenceVersionId,
-                            NaldType = GetNaldType(naldDataLine),
+                            NaldType = AggregateHelper.GetNaldType(naldDataLine),
                             Limits = previouslyFoundIndividualLimit.Limits
                                 .Select(l => l.Clone())
                                 .ToList(),
@@ -3756,7 +3587,7 @@ public static class AbstractionLicenceSchemaConverter
             PrimaryType = abstractionLinkedLicences.Count >= 1
                 ? PrimaryType.LicenceToLicence
                 : PrimaryType.InLicence,
-            NaldType = GetNaldType(naldDataLine),
+            NaldType = AggregateHelper.GetNaldType(naldDataLine),
             LinkedLicences = abstractionLinkedLicences.Count > 0 ? aggregateLinkedLicences : null,
             Limits = aggregateAbstractionLimits,
             Points = pointsLoop?.ToArray() ?? [],
@@ -5024,15 +4855,6 @@ public static class AbstractionLicenceSchemaConverter
         return x.Split('$');
     }
 
-
-    private static string? GetNaldType(NaldAbstractionData? naldDataLine)
-    {
-        var naldAggregateCondition = naldDataLine?.AggregateConditions;
-
-        return naldAggregateCondition?.Count > 0 && !string.IsNullOrEmpty(naldAggregateCondition[0].Condition)
-            ? naldAggregateCondition[0].Condition
-            : null;
-    }
 
     public static async Task<List<LicenceSet>> AddAdditionalLicenceSetsAsync(
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,

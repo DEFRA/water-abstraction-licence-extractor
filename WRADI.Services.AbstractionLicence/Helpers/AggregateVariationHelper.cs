@@ -1,5 +1,6 @@
 using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
@@ -140,13 +141,12 @@ public static class AggregateVariationHelper
 
                 foreach (var otherAggregate in otherAggregates)
                 {
-                    var percentageLikeness = (int?)null;
-                    
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
-                            out percentageLikeness));
+                            out _,
+                            out _));
 
                     if (matchingSourceAggregate == null)
                     {
@@ -168,17 +168,40 @@ public static class AggregateVariationHelper
                     
                     variations.Add(AggregateVariation.FromAggregate(
                         otherAggregate,
-                        new AggregateDifferenceReason
-                        {
-                            Name = AggregateDifferenceReasonName.DifferentOrderOnly,
-                            PercentageSimilarity = percentageLikeness
-                        }));
+                        new AggregateDifferenceReason()));
 
                     variations = SquashTwoLevelVariations(variations)
                         .Where(v => v.Id != matchingSourceAggregate.Id)
                         .ToList();
+                    
+                    // Decouple instances of the variations
+                    matchingSourceAggregate.Variations = variations.Count >= 1 ? variations
+                        .Select(v => v.Clone())
+                        .ToArray() : null;
+
+                    if (matchingSourceAggregate.Variations == null)
+                    {
+                        continue;
+                    }
+                    
+                    foreach (var variation in matchingSourceAggregate.Variations)
+                    {
+                        _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            variation,
+                            matchingSourceAggregate,
+                            out var percentageLikeness,
+                            out var reasons);
+
+                        var firstReason = reasons.Length >= 1 ? (AggregateDifferenceReasonName?)reasons[0] : null;
                         
-                    matchingSourceAggregate.Variations = variations.Count >= 1 ? variations.ToArray() : null;
+                        var variationReason = new AggregateDifferenceReason
+                        {
+                            PercentageSimilarity = percentageLikeness,
+                            Name = firstReason ?? AggregateDifferenceReasonName.Unknown
+                        };
+
+                        variation.VariationReason = variationReason;
+                    }
                 }
             }
         }

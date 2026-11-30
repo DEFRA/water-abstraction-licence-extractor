@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using WRADI.Core.AbstractionLicence.Constants;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Helpers;
 
@@ -102,100 +101,10 @@ public class Aggregate : AbstractionLimitGroup
     
     public void SetHasDiscrepancy(string? sourceLicenceNumber)
     {
-        var noOutgoing = ContainedIn?
-            .All(ci => ci.Direction != InformationDirection.Outgoing) == true;
-
-        if (noOutgoing)
-        {
-            Discrepancy = new AggregateDiscrepancies
-            {
-                HasDiscrepancies = true,
-                DiscrepancyReasons = [new AggregateDifferenceReason
-                {
-                    Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
-                    Detail = "TODO"
-                }]
-            };
-            
-            return;
-        }
-
-        if (Variations == null || Variations.Length == 0)
-        {
-            Discrepancy = new AggregateDiscrepancies
-            {
-                // TODO Name?
-                HasDiscrepancies = true
-            };
-            
-            return;
-        }
-
-        var linkedLicencesStr = GetOrderedLicenceNumberString(this);
-        var combinedTotal = GetCombinedLimitValue();
-        
-        foreach (var variation in Variations)
-        {
-            var variationLinkedLicencesStr = GetOrderedLicenceNumberString(variation);
-            
-            var diffLinkedLicences = linkedLicencesStr != variationLinkedLicencesStr;
-            
-            if (diffLinkedLicences)
-            {
-                if (linkedLicencesStr.Length > variationLinkedLicencesStr.Length)
-                {
-                    Discrepancy = new AggregateDiscrepancies
-                    {
-                        HasDiscrepancies = true,
-                        DiscrepancyReasons = [new AggregateDifferenceReason
-                        {
-                            Name = AggregateDifferenceReasonName.IsSuperset,
-                            Detail = "TODO"
-                        }]
-                    };
-                }
-                else
-                {
-                    Discrepancy = new AggregateDiscrepancies
-                    {
-                        HasDiscrepancies = true,
-                        DiscrepancyReasons = [new AggregateDifferenceReason
-                        {
-                            Name = AggregateDifferenceReasonName.DifferentLinkedLicences,
-                            Detail = "TODO"
-                        }]
-                    };
-                }
-
-                return;
-            }
-            
-            var variationCombinedTotal = variation.GetCombinedLimitValue();
-            var diffCombinedTotal = !ComparisonHelper.AreValuesEqual(combinedTotal, variationCombinedTotal);
-            
-            if (diffCombinedTotal)
-            {
-                Discrepancy = new AggregateDiscrepancies
-                {
-                    HasDiscrepancies = true,
-                    DiscrepancyReasons = [new AggregateDifferenceReason
-                    {
-                        Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
-                        Detail = $"The combined total for variation {variation.Id} is {variationCombinedTotal}, " +
-                            $"where as the primary aggregate combined total is {combinedTotal}"
-                    }]
-                };
-                
-                return;
-            }
-            
-            // TODO check on other properties too
-        }
-
-        Discrepancy = null;
+        Discrepancy = AggregateHelper.GetDiscrepanciesBetweenAggregateAndVariations(this);
     }
 
-    private static string GetOrderedLicenceNumberString(Aggregate aggregate)
+    public static string GetOrderedLicenceNumberString(Aggregate aggregate)
     {
         var allLicences = (aggregate.LinkedLicences ?? []).ToList();
         

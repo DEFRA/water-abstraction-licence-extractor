@@ -1365,12 +1365,13 @@ public static class AbstractionLicenceSchemaConverter
                     }
 
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
+                        AggregateDifferenceReasonName[] differenceReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out differenceReasons));
 
                         var variations = new List<AggregateVariation>();
                         variations.AddRange(primary.Variations ?? []);
@@ -1378,7 +1379,7 @@ public static class AbstractionLicenceSchemaConverter
                             aggregate,
                             new AggregateDifferenceReason
                             {
-                                Name = AggregateDifferenceReasonName.DifferentOrderOnly,
+                                Name = differenceReasons[0],
                                 PercentageSimilarity = percentageLikeness
                             }));
 

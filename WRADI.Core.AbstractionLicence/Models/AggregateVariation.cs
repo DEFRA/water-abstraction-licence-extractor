@@ -14,4 +14,13 @@ public class AggregateVariation : Aggregate
         
         return returnItem;
     }
+    
+    public new AggregateVariation Clone()
+    {
+        var returnItem = new AggregateVariation();
+        CloneProperties(this, returnItem);
+        returnItem.VariationReason = VariationReason;
+        
+        return returnItem;
+    }
 }

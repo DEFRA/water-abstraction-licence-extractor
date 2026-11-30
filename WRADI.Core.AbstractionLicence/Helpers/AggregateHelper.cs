@@ -2,7 +2,7 @@ using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
 
-namespace WRADI.DocumentType.AbstractionLicence.Helpers;
+namespace WRADI.Core.AbstractionLicence.Helpers;
 
 public static class AggregateHelper
 {
@@ -50,7 +50,7 @@ public static class AggregateHelper
         Aggregate sourceAggregate,
         Aggregate otherAggregate)
     {
-        var percentageLikeness = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
+        var (percentageLikeness, _) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
         const int equalityCutoff = 100;
         
         return percentageLikeness == equalityCutoff;
@@ -59,33 +59,33 @@ public static class AggregateHelper
     public static bool AreAggregatesSimilarEnoughToGroup(
         Aggregate sourceAggregate,
         Aggregate otherAggregate,
-        out int? percentageLikeness)
+        out int? percentageLikeness,
+        out AggregateDifferenceReasonName[] reasons)
     {
-        percentageLikeness = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
+        (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
         const int similarCutoff = 90;
         
         return percentageLikeness >= similarCutoff;
     }
 
-    private static int CalculateAggregatesSimilarity(
+    private static (int PercentageLikeness, AggregateDifferenceReasonName[] Reasons) CalculateAggregatesSimilarity(
         Aggregate sourceAggregate,
         Aggregate otherAggregate)
     {
+        var reasons = new List<AggregateDifferenceReasonName>();
         var percentageLikeness = 100;
         
+        // Todo maybe should have sourceAggregate.PrimaryType != otherAggregate.PrimaryType also but it breaks some tests
         if (sourceAggregate.PrimaryType == PrimaryType.InLicence
-            || otherAggregate.PrimaryType == PrimaryType.InLicence)
+            || otherAggregate.PrimaryType == PrimaryType.InLicence) 
         {
+            reasons.Add(AggregateDifferenceReasonName.DifferentAggregateTypes);
             percentageLikeness -= 90;
         }
         
         if (sourceAggregate.LinkedLicences?.Length != otherAggregate.LinkedLicences?.Length)
         {
-            percentageLikeness -= 5;
-        }
-        
-        if (sourceAggregate.Limits.Count != otherAggregate.Limits.Count)
-        {
+            reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
             percentageLikeness -= 5;
         }
 
@@ -103,6 +103,8 @@ public static class AggregateHelper
                     percentageLikeness -= sourceAggregate.LinkedLicences.Length == 1
                         ? onlyItemValue
                         : multipleItemsValue;
+                    
+                    reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
                 }
             }
 
@@ -115,15 +117,24 @@ public static class AggregateHelper
                     percentageLikeness -= otherAggregate.LinkedLicences.Length == 1
                         ? onlyItemValue
                         : multipleItemsValue;
+                    
+                    reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
                 }
             }
         }
 
+        if (sourceAggregate.Limits.Count != otherAggregate.Limits.Count)
+        {
+            percentageLikeness -= 5;
+            reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
+        }
+        
         foreach (var sourceLimit in sourceAggregate.Limits)
         {
             if (otherAggregate.Limits.All(otherLimit => !otherLimit.Value.FloatingEqualTo(sourceLimit.Value)))
             {
                 percentageLikeness -= 5;
+                reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
             }
         }
         
@@ -131,11 +142,119 @@ public static class AggregateHelper
         {
             if (sourceAggregate.Limits.All(sourceLimit => !sourceLimit.Value.FloatingEqualTo(otherLimit.Value)))
             {
+                reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
                 percentageLikeness -= 5;
             }
         }
+
+        var uniqueReasons = reasons
+            .GroupBy(reason => reason)
+            .Select(group => group.First())
+            .ToArray();
+
+        if (uniqueReasons.Length == 0)
+        {
+            uniqueReasons = [AggregateDifferenceReasonName.DifferentOrderOnly];
+        }
         
-        return percentageLikeness;
+        return (percentageLikeness, uniqueReasons);
+    }
+    
+    public static AggregateDiscrepancies? GetDiscrepanciesBetweenAggregateAndVariations(Aggregate aggregate)
+    {
+        AggregateDiscrepancies? returnDiscrepancy = null;
+        
+        var noOutgoing = aggregate.ContainedIn?
+            .All(ci => ci.Direction != InformationDirection.Outgoing) == true;
+
+        if (noOutgoing)
+        {
+            returnDiscrepancy = new AggregateDiscrepancies
+            {
+                HasDiscrepancies = true,
+                DiscrepancyReasons = [new AggregateDifferenceReason
+                {
+                    Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
+                    Detail = "TODO"
+                }]
+            };
+            
+            return returnDiscrepancy;
+        }
+
+        if (aggregate.Variations == null || aggregate.Variations.Length == 0)
+        {
+            returnDiscrepancy = new AggregateDiscrepancies
+            {
+                // TODO Name?
+                HasDiscrepancies = true
+            };
+            
+            return returnDiscrepancy;
+        }
+
+        var linkedLicencesStr = Aggregate.GetOrderedLicenceNumberString(aggregate);
+        var combinedTotal = aggregate.GetCombinedLimitValue();
+        
+        foreach (var variation in aggregate.Variations)
+        {
+            var variationLinkedLicencesStr = Aggregate.GetOrderedLicenceNumberString(variation);
+            
+            var diffLinkedLicences = linkedLicencesStr != variationLinkedLicencesStr;
+            
+            if (diffLinkedLicences)
+            {
+                if (linkedLicencesStr.Length > variationLinkedLicencesStr.Length)
+                {
+                    returnDiscrepancy = new AggregateDiscrepancies
+                    {
+                        HasDiscrepancies = true,
+                        DiscrepancyReasons = [new AggregateDifferenceReason
+                        {
+                            Name = AggregateDifferenceReasonName.IsSuperset,
+                            Detail = "TODO"
+                        }]
+                    };
+                }
+                else
+                {
+                    returnDiscrepancy = new AggregateDiscrepancies
+                    {
+                        HasDiscrepancies = true,
+                        DiscrepancyReasons = [new AggregateDifferenceReason
+                        {
+                            Name = AggregateDifferenceReasonName.DifferentLinkedLicences,
+                            Detail = "TODO"
+                        }]
+                    };
+                }
+
+                return returnDiscrepancy;
+            }
+            
+            var variationCombinedTotal = variation.GetCombinedLimitValue();
+            var diffCombinedTotal = !ComparisonHelper.AreValuesEqual(combinedTotal, variationCombinedTotal);
+            
+            if (diffCombinedTotal)
+            {
+                returnDiscrepancy = new AggregateDiscrepancies
+                {
+                    HasDiscrepancies = true,
+                    DiscrepancyReasons = [new AggregateDifferenceReason
+                    {
+                        Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
+                        Detail = $"The combined total for variation {variation.Id} is {variationCombinedTotal}, " +
+                            $"where as the primary aggregate combined total is {combinedTotal}"
+                    }]
+                };
+                
+                return returnDiscrepancy;
+            }
+            
+            // TODO check on other properties too
+        }
+
+        return returnDiscrepancy;
     }
     
     public static void SetDiscrepancyInfo(List<LicenceSet> licenceSets)
@@ -378,7 +497,7 @@ public static class AggregateHelper
                     var newAggregates = new List<Aggregate>();
 
                     var licenceAlreadyHasAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
-                        .Any(agg => AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _));
+                        .Any(agg => AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
                     {

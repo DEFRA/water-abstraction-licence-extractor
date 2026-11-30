@@ -127,6 +127,24 @@ public class FollowOnContainedInTests
         Assert.Equal(7, own.LineNumber);
     }
 
+    [Theory]
+    [InlineData(InformationSource.NaldFollowOn)]
+    [InlineData(InformationSource.DocumentFollowOn)]
+    [InlineData(InformationSource.OtherDocumentFollowOn)]
+    [InlineData(InformationSource.MixedFollowOn)]
+    [InlineData(InformationSource.UnknownFollowOn)]
+    public void WhenThePredecessorsProvenanceIsAlreadyAFollowOn_ThenItIsCarriedAsThatSameFollowOn(
+        InformationSource alreadyAFollowOn)
+    {
+        var predecessor = Predecessor(SeenIn(alreadyAFollowOn, "Quantity"), successor: "2/27/18/123/R01");
+        var successor = LicenceBuilder.LinkTo("2/27/18/123/R01", []);
+
+        ContainedInHelper.AddFollowOnContainedIns(predecessor, successor);
+
+        var carried = Assert.Single(successor.ContainedIn!);
+        Assert.Equal(alreadyAFollowOn, carried.Source);
+    }
+
     private static ContainedInInformation SeenIn(InformationSource source, string sectionName)
     {
         return new ContainedInInformation { Source = source, SectionName = sectionName };

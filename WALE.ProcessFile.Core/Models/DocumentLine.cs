@@ -39,6 +39,9 @@ public class DocumentLine(
 
     public List<DocumentLineColumn> Columns { get; set; } = columns;
 
+    public DocumentLineWord? FirstWordOrNull() =>
+        Columns.FirstOrDefault()?.Words.FirstOrDefault();
+
     public double? OcrConfidence
     {
         get

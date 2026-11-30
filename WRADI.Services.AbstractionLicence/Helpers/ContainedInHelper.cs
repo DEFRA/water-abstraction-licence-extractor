@@ -64,6 +64,15 @@ public static class ContainedInHelper
             InformationSource.Document => InformationSource.DocumentFollowOn,
             InformationSource.OtherDocument => InformationSource.OtherDocumentFollowOn,
             InformationSource.MixedSourcesOrMixedReasons => InformationSource.MixedFollowOn,
+
+            // Links chain, so this is reached with a source that is already a follow-on. The
+            // follow-on of a follow-on is the same follow-on.
+            InformationSource.NaldFollowOn
+                or InformationSource.DocumentFollowOn
+                or InformationSource.OtherDocumentFollowOn
+                or InformationSource.MixedFollowOn
+                or InformationSource.UnknownFollowOn => currentContainedSource,
+
             _ => throw new ArgumentOutOfRangeException(nameof(currentContainedSource), currentContainedSource, null)
         };
     }

@@ -85,13 +85,14 @@ public static class Number
                 continue;
             }
 
-            var coords = returnLine
-                .OriginalLine
-                .Columns
-                .First()
-                .Words
-                .First()
-                .Coordinates;
+            var firstWord = returnLine.OriginalLine.FirstWordOrNull();
+
+            if (firstWord == null)
+            {
+                continue;
+            }
+
+            var coords = firstWord.Coordinates;
             
             var columns = new List<DocumentLineColumn>
             {

@@ -356,12 +356,15 @@ public static class ApplicableToMost
                             continue;
                         }
 
-                        var coords = documentLine
-                            .Columns
-                            .First()
-                            .Words
-                            .First()
-                            .Coordinates;
+                        // Coords come from documentLine, the words go to licenceNumberLine.
+                        var firstWord = documentLine.FirstWordOrNull();
+
+                        if (firstWord == null || licenceNumberLine.Columns.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        var coords = firstWord.Coordinates;
 
                         licenceNumberLine.Columns[0].Words.Clear();
                         licenceNumberLine.Columns[0].Words.AddRange(
@@ -376,13 +379,15 @@ public static class ApplicableToMost
 
                 if ((request.isSingleWord || request.actsLikeSingleWord) && !string.IsNullOrEmpty(t))
                 {
-                    var coords = request
-                        .line
-                        .Columns
-                        .First()
-                        .Words
-                        .First()
-                        .Coordinates;
+                    // Coords come from request.line, the words go to documentLine.
+                    var firstWord = request.line.FirstWordOrNull();
+
+                    if (firstWord == null || documentLine.Columns.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var coords = firstWord.Coordinates;
 
                     documentLine.Columns[0].Words.Clear();
                     documentLine.Columns[0].Words.Add(new DocumentLineWord(
@@ -560,12 +565,14 @@ public static class ApplicableToMost
                         ? MatchedPosition.PartiallyOnSameLine
                         : MatchedPosition.FullyOnSameLine;
 
-                    var coords = documentLine
-                        .Columns
-                        .First()
-                        .Words
-                        .First()
-                        .Coordinates;
+                    var firstWord = documentLine.FirstWordOrNull();
+
+                    if (firstWord == null)
+                    {
+                        continue;
+                    }
+
+                    var coords = firstWord.Coordinates;
 
                     documentLine.Columns[0].Words.Clear();
                     documentLine.Columns[0].Words.AddRange(DocumentLineColumn.TextToWords(
@@ -598,12 +605,14 @@ public static class ApplicableToMost
                     && !string.IsNullOrEmpty(trimmedWords[0])
                     && request.isCompanyType)
                 {
-                    var coords = documentLine
-                        .Columns
-                        .First()
-                        .Words
-                        .First()
-                        .Coordinates;
+                    var firstWord = documentLine.FirstWordOrNull();
+
+                    if (firstWord == null)
+                    {
+                        continue;
+                    }
+
+                    var coords = firstWord.Coordinates;
 
                     documentLine.Columns[0].Words.Clear();
                     documentLine.Columns[0].Words.Add(new DocumentLineWord(outputText, null, coords, null));
@@ -640,12 +649,14 @@ public static class ApplicableToMost
                 {
                     if (request.label?.TextToMatch?.FirstOrDefault()?.Text == null)
                     {
-                        var coords = documentLine
-                            .Columns
-                            .First()
-                            .Words
-                            .First()
-                            .Coordinates;
+                        var firstWord = documentLine.FirstWordOrNull();
+
+                        if (firstWord == null)
+                        {
+                            continue;
+                        }
+
+                        var coords = firstWord.Coordinates;
 
                         documentLine.Columns[0].Words.Clear();
                         documentLine.Columns[0].Words.AddRange(
@@ -660,12 +671,14 @@ public static class ApplicableToMost
                     }
                     else if (request.label?.Format == Text.Constant)
                     {
-                        var coords = documentLine
-                            .Columns
-                            .First()
-                            .Words
-                            .First()
-                            .Coordinates;
+                        var firstWord = documentLine.FirstWordOrNull();
+
+                        if (firstWord == null)
+                        {
+                            continue;
+                        }
+
+                        var coords = firstWord.Coordinates;
 
                         documentLine.Columns[0].Words.Clear();
                         documentLine.Columns[0].Words.AddRange(

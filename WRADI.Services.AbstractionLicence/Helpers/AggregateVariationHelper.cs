@@ -140,10 +140,13 @@ public static class AggregateVariationHelper
 
                 foreach (var otherAggregate in otherAggregates)
                 {
+                    var percentageLikeness = (int?)null;
+                    
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
-                            otherAggregate));
+                            otherAggregate,
+                            out percentageLikeness));
 
                     if (matchingSourceAggregate == null)
                     {
@@ -165,7 +168,11 @@ public static class AggregateVariationHelper
                     
                     variations.Add(AggregateVariation.FromAggregate(
                         otherAggregate,
-                        new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
+                        new AggregateDifferenceReason
+                        {
+                            Name = AggregateDifferenceReasonName.DifferentOrderOnly,
+                            PercentageSimilarity = percentageLikeness
+                        }));
 
                     variations = SquashTwoLevelVariations(variations)
                         .Where(v => v.Id != matchingSourceAggregate.Id)

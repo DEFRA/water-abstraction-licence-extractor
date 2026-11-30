@@ -1,8 +1,8 @@
 namespace WRADI.Core.AbstractionLicence.Models;
 
-public class AggregateDiscrepancy
+public class AggregateDiscrepancies
 {
-    public bool HasDiscrepancy { get; set; }
+    public bool HasDiscrepancies { get; set; }
 
     public AggregateDifferenceReason[] DiscrepancyReasons { get; set; } = [];
 }

@@ -58,9 +58,10 @@ public static class AggregateHelper
     
     public static bool AreAggregatesSimilarEnoughToGroup(
         Aggregate sourceAggregate,
-        Aggregate otherAggregate)
+        Aggregate otherAggregate,
+        out int? percentageLikeness)
     {
-        var percentageLikeness = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
+        percentageLikeness = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
         const int similarCutoff = 90;
         
         return percentageLikeness >= similarCutoff;
@@ -377,7 +378,7 @@ public static class AggregateHelper
                     var newAggregates = new List<Aggregate>();
 
                     var licenceAlreadyHasAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
-                        .Any(agg => AreAggregatesSimilarEnoughToGroup(agg, aggregate));
+                        .Any(agg => AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
                     {
@@ -492,7 +493,10 @@ public static class AggregateHelper
 
                                 variations.Add(AggregateVariation.FromAggregate(
                                     newAggregate,
-                                    new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
+                                    new AggregateDifferenceReason
+                                    {
+                                        Name = AggregateDifferenceReasonName.DifferentOrderOnly
+                                    }));
 
                                 superset.Variations = variations.ToArray();
                             }

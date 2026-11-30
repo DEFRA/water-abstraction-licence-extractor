@@ -98,7 +98,7 @@ public class Aggregate : AbstractionLimitGroup
 
     public AggregateVariation[]? Variations { get; set; }
 
-    public AggregateDiscrepancy? Discrepancy { get; private set; }
+    public AggregateDiscrepancies? Discrepancy { get; private set; }
     
     public void SetHasDiscrepancy(string? sourceLicenceNumber)
     {
@@ -107,9 +107,9 @@ public class Aggregate : AbstractionLimitGroup
 
         if (noOutgoing)
         {
-            Discrepancy = new AggregateDiscrepancy
+            Discrepancy = new AggregateDiscrepancies
             {
-                HasDiscrepancy = true,
+                HasDiscrepancies = true,
                 DiscrepancyReasons = [new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
@@ -122,9 +122,10 @@ public class Aggregate : AbstractionLimitGroup
 
         if (Variations == null || Variations.Length == 0)
         {
-            Discrepancy = new AggregateDiscrepancy
+            Discrepancy = new AggregateDiscrepancies
             {
-                HasDiscrepancy = true
+                // TODO Name?
+                HasDiscrepancies = true
             };
             
             return;
@@ -143,9 +144,9 @@ public class Aggregate : AbstractionLimitGroup
             {
                 if (linkedLicencesStr.Length > variationLinkedLicencesStr.Length)
                 {
-                    Discrepancy = new AggregateDiscrepancy
+                    Discrepancy = new AggregateDiscrepancies
                     {
-                        HasDiscrepancy = true,
+                        HasDiscrepancies = true,
                         DiscrepancyReasons = [new AggregateDifferenceReason
                         {
                             Name = AggregateDifferenceReasonName.IsSuperset,
@@ -155,9 +156,9 @@ public class Aggregate : AbstractionLimitGroup
                 }
                 else
                 {
-                    Discrepancy = new AggregateDiscrepancy
+                    Discrepancy = new AggregateDiscrepancies
                     {
-                        HasDiscrepancy = true,
+                        HasDiscrepancies = true,
                         DiscrepancyReasons = [new AggregateDifferenceReason
                         {
                             Name = AggregateDifferenceReasonName.DifferentLinkedLicences,
@@ -174,9 +175,9 @@ public class Aggregate : AbstractionLimitGroup
             
             if (diffCombinedTotal)
             {
-                Discrepancy = new AggregateDiscrepancy
+                Discrepancy = new AggregateDiscrepancies
                 {
-                    HasDiscrepancy = true,
+                    HasDiscrepancies = true,
                     DiscrepancyReasons = [new AggregateDifferenceReason
                     {
                         Name = AggregateDifferenceReasonName.CombinedTotalDifferent,

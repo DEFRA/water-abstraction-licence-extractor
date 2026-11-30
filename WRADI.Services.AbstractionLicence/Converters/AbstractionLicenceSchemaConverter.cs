@@ -1365,16 +1365,22 @@ public static class AbstractionLicenceSchemaConverter
                     }
 
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _)))
                     {
+                        var percentageLikeness = (int?)null;
+                        
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness));
 
                         var variations = new List<AggregateVariation>();
                         variations.AddRange(primary.Variations ?? []);
                         variations.Add(AggregateVariation.FromAggregate(
                             aggregate,
-                            new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
+                            new AggregateDifferenceReason
+                            {
+                                Name = AggregateDifferenceReasonName.DifferentOrderOnly,
+                                PercentageSimilarity = percentageLikeness
+                            }));
 
                         primary.Variations = variations.ToArray();
                         continue;

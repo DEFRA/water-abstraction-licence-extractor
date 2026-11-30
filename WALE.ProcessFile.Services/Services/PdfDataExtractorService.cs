@@ -87,6 +87,13 @@ public class PdfDataExtractorService(
         }
         catch (Exception ex)
         {
+            // A threshold skip is deliberate and the caller already logs it, so saving a row here
+            // as well counts a skipped file as a failed one.
+            if (ex is TooManyPagesException or TooManyImagesException)
+            {
+                throw;
+            }
+
             // Transient (e.g. OCR throttling): leave the row reclaimable so the queue's retry of this
             // message re-OCRs the file. Anything else is terminal for this run, as before.
             var status = ex is OcrServiceTransientException

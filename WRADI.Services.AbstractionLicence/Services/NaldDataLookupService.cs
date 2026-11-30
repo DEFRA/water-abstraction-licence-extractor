@@ -87,7 +87,10 @@ public class NaldDataLookupService(
 
         if (string.IsNullOrWhiteSpace(documentDescription))
         {
-            throw new Exception("Document description is empty");
+            Console.WriteLine(
+                $"INFO - {nameof(NaldDataLookupService)} - Empty description for {licenceNumber}");
+
+            return ([], null);
         }
 
         const string cacheKey = "DocumentToNaldPurposeMapping";

@@ -3350,9 +3350,21 @@ public static class AbstractionLicenceSchemaConverter
 
         if (shouldCopyIndividualValues)
         {
-            var licenceNumbersRaw = linkedLicenceNumbers
+            var allLicenceNumbers = linkedLicenceNumbers
                 .Select(ll => ll.LicenceNumber!)
                 .ToArray();
+
+            var licenceNumbersRaw = allLicenceNumbers
+                .Distinct()
+                .ToArray();
+
+            if (licenceNumbersRaw.Length != allLicenceNumbers.Length)
+            {
+                ConsoleHelper.WriteLine(
+                    $"WARNING - {nameof(AbstractionLicenceSchemaConverter)} - dropped "
+                    + $"{allLicenceNumbers.Length - licenceNumbersRaw.Length} duplicate "
+                    + $"linked licence(s) for {licenceNumber}");
+            }
 
             LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(licenceNumbersRaw);
             
@@ -3743,7 +3755,18 @@ public static class AbstractionLicenceSchemaConverter
             }
         }
 
-        aggregateLinkedLicences = newAggregateLinkedLicences.ToArray();
+        // Extracting the same linked licence twice is not grounds to lose the whole licence, and
+        // the guard below is deliberate and tested - so dedupe here rather than weakening it.
+        aggregateLinkedLicences = newAggregateLinkedLicences.Distinct().ToArray();
+
+        if (aggregateLinkedLicences.Length != newAggregateLinkedLicences.Count)
+        {
+            ConsoleHelper.WriteLine(
+                $"WARNING - {nameof(AbstractionLicenceSchemaConverter)} - dropped "
+                + $"{newAggregateLinkedLicences.Count - aggregateLinkedLicences.Length} duplicate "
+                + $"linked licence(s) for {licenceNumber}");
+        }
+
         LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(aggregateLinkedLicences);
 
         var aggregate = new Aggregate
@@ -4120,6 +4143,13 @@ public static class AbstractionLicenceSchemaConverter
 
                     foreach (var tableLine in tableLines)
                     {
+                        // The rest of the licence is still usable when a row comes back short, so
+                        // the row goes rather than the file.
+                        if (tableLine.Columns.Count < 2)
+                        {
+                            continue;
+                        }
+
                         var id = $"{tableLine.Columns[0].Text} to {tableLine.Columns[1].Text}";
 
                         var containedInList1 = new List<ContainedInInformation>

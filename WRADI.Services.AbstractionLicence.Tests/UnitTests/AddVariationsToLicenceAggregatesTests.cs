@@ -1,4 +1,5 @@
 using WALE.ProcessFile.Core.Enums;
+using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Helpers;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
@@ -25,7 +26,7 @@ public class AddVariationsToLicenceAggregatesTests
 
         var variation = Assert.Single(aggregate.Variations!);
         Assert.Equal(mirrored.Id, variation.Id);
-        Assert.Equal(AggregateVariation.DifferentOrder, variation.Difference);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, variation.VariationReason!.Name);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public class AddVariationsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(mirrored, "already here"))
+            .Varying(AggregateVariation.FromAggregate(mirrored, new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.CombinedTotalDifferent }))
             .Build();
 
         AggregateVariationHelper.AddVariationsToLicenceAggregates(
@@ -78,7 +79,7 @@ public class AddVariationsToLicenceAggregatesTests
         ]);
 
         var variation = Assert.Single(aggregate.Variations!);
-        Assert.Equal("already here", variation.Difference);
+        Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, variation.VariationReason!.Name);
     }
 
     // No status filter here, unlike the de-duplication passes.

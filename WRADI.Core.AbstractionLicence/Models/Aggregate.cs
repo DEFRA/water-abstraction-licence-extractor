@@ -98,10 +98,8 @@ public class Aggregate : AbstractionLimitGroup
 
     public AggregateVariation[]? Variations { get; set; }
 
-    public bool? HasDiscrepancy { get; private set; }
+    public AggregateDiscrepancy? Discrepancy { get; private set; }
     
-    public string? DiscrepancyReason { get; private set; }
-
     public void SetHasDiscrepancy(string? sourceLicenceNumber)
     {
         var noOutgoing = ContainedIn?
@@ -109,15 +107,26 @@ public class Aggregate : AbstractionLimitGroup
 
         if (noOutgoing)
         {
-            HasDiscrepancy = true;
-            DiscrepancyReason = DiscrepancyReasons.NoLinkBack;
+            Discrepancy = new AggregateDiscrepancy
+            {
+                HasDiscrepancy = true,
+                DiscrepancyReasons = [new AggregateDifferenceReason
+                {
+                    Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
+                    Detail = "TODO"
+                }]
+            };
             
             return;
         }
 
         if (Variations == null || Variations.Length == 0)
         {
-            HasDiscrepancy = true;
+            Discrepancy = new AggregateDiscrepancy
+            {
+                HasDiscrepancy = true
+            };
+            
             return;
         }
 
@@ -132,15 +141,29 @@ public class Aggregate : AbstractionLimitGroup
             
             if (diffLinkedLicences)
             {
-                HasDiscrepancy = true;
-                
                 if (linkedLicencesStr.Length > variationLinkedLicencesStr.Length)
                 {
-                    DiscrepancyReason = DiscrepancyReasons.IsSuperset; // TODO more checks to confirm this
+                    Discrepancy = new AggregateDiscrepancy
+                    {
+                        HasDiscrepancy = true,
+                        DiscrepancyReasons = [new AggregateDifferenceReason
+                        {
+                            Name = AggregateDifferenceReasonName.IsSuperset,
+                            Detail = "TODO"
+                        }]
+                    };
                 }
                 else
                 {
-                    DiscrepancyReason = DiscrepancyReasons.DiffLinkedLicences;
+                    Discrepancy = new AggregateDiscrepancy
+                    {
+                        HasDiscrepancy = true,
+                        DiscrepancyReasons = [new AggregateDifferenceReason
+                        {
+                            Name = AggregateDifferenceReasonName.DifferentLinkedLicences,
+                            Detail = "TODO"
+                        }]
+                    };
                 }
 
                 return;
@@ -151,17 +174,24 @@ public class Aggregate : AbstractionLimitGroup
             
             if (diffCombinedTotal)
             {
-                HasDiscrepancy = true;
-                DiscrepancyReason = DiscrepancyReasons.CombinedTotalDifferent;
+                Discrepancy = new AggregateDiscrepancy
+                {
+                    HasDiscrepancy = true,
+                    DiscrepancyReasons = [new AggregateDifferenceReason
+                    {
+                        Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
+                        Detail = $"The combined total for variation {variation.Id} is {variationCombinedTotal}, " +
+                            $"where as the primary aggregate combined total is {combinedTotal}"
+                    }]
+                };
                 
                 return;
             }
             
             // TODO check on other properties too
         }
-        
-        HasDiscrepancy = false;
-        DiscrepancyReason = null;
+
+        Discrepancy = null;
     }
 
     private static string GetOrderedLicenceNumberString(Aggregate aggregate)

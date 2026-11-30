@@ -1374,7 +1374,7 @@ public static class AbstractionLicenceSchemaConverter
                         variations.AddRange(primary.Variations ?? []);
                         variations.Add(AggregateVariation.FromAggregate(
                             aggregate,
-                            AggregateVariation.DifferentOrder));
+                            new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
 
                         primary.Variations = variations.ToArray();
                         continue;

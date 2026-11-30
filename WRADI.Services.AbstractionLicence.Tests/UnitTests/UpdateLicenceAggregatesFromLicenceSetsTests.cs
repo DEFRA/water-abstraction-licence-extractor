@@ -51,11 +51,15 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
     public void WhenTheLicencesAggregateIsAVariationOfTheSetsAndLinksAreMissing_ThenItIsReplaced()
     {
         var ownAggregate = AggregateBuilder.An().For("1/2/3").Build();
+        var diffReason = new AggregateDifferenceReason
+        {
+            Name = AggregateDifferenceReasonName.CombinedTotalDifferent
+        };
 
         var setAggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(ownAggregate, "known variation"))
+            .Varying(AggregateVariation.FromAggregate(ownAggregate, diffReason))
             .Build();
 
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();

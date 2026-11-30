@@ -165,7 +165,7 @@ public static class AggregateVariationHelper
                     
                     variations.Add(AggregateVariation.FromAggregate(
                         otherAggregate,
-                        AggregateVariation.DifferentOrder));
+                        new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
 
                     variations = SquashTwoLevelVariations(variations)
                         .Where(v => v.Id != matchingSourceAggregate.Id)

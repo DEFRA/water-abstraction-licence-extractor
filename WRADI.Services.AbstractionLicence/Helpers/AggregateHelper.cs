@@ -492,7 +492,7 @@ public static class AggregateHelper
 
                                 variations.Add(AggregateVariation.FromAggregate(
                                     newAggregate,
-                                    AggregateVariation.DifferentOrder));
+                                    new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }));
 
                                 superset.Variations = variations.ToArray();
                             }

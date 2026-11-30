@@ -142,12 +142,14 @@ public static class BaseMethod
                                 continue;
                             }
                             
-                            var coords = licenceNumberLine
-                                .Columns
-                                .First()
-                                .Words
-                                .First()
-                                .Coordinates;
+                            var firstWord = licenceNumberLine.FirstWordOrNull();
+
+                            if (firstWord == null)
+                            {
+                                continue;
+                            }
+
+                            var coords = firstWord.Coordinates;
                             
                             licenceNumberLine.Columns[0].Words.Clear();
                             licenceNumberLine.Columns[0].Words.AddRange(

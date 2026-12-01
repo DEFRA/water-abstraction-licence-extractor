@@ -63,7 +63,7 @@ public static class AggregateHelper
         out AggregateDifferenceReasonName[] reasons)
     {
         (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
-        const int similarCutoff = 90;
+        const int similarCutoff = 85;
         
         return percentageLikeness >= similarCutoff;
     }
@@ -79,13 +79,21 @@ public static class AggregateHelper
         if (sourceAggregate.PrimaryType == PrimaryType.InLicence
             || otherAggregate.PrimaryType == PrimaryType.InLicence) 
         {
-            reasons.Add(AggregateDifferenceReasonName.DifferentAggregateTypes);
+            reasons.Add(AggregateDifferenceReasonName.DifferentAggregateType);
             percentageLikeness -= 90;
         }
         
         if (sourceAggregate.LinkedLicences?.Length != otherAggregate.LinkedLicences?.Length)
         {
-            reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
+            if (sourceAggregate.LinkedLicences?.Length > otherAggregate.LinkedLicences?.Length)
+            {
+                reasons.Add(AggregateDifferenceReasonName.AdditionalLinkedLicences);
+            }
+            else
+            {
+                reasons.Add(AggregateDifferenceReasonName.MissingLinkedLicences);
+            }
+
             percentageLikeness -= 5;
         }
 
@@ -104,7 +112,7 @@ public static class AggregateHelper
                         ? onlyItemValue
                         : multipleItemsValue;
                     
-                    reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
+                    reasons.Add(AggregateDifferenceReasonName.AdditionalLinkedLicences);
                 }
             }
 
@@ -118,7 +126,7 @@ public static class AggregateHelper
                         ? onlyItemValue
                         : multipleItemsValue;
                     
-                    reasons.Add(AggregateDifferenceReasonName.DifferentLinkedLicences);
+                    reasons.Add(AggregateDifferenceReasonName.MissingLinkedLicences);
                 }
             }
         }
@@ -126,7 +134,15 @@ public static class AggregateHelper
         if (sourceAggregate.Limits.Count != otherAggregate.Limits.Count)
         {
             percentageLikeness -= 5;
-            reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
+
+            if (sourceAggregate.Limits.Count > otherAggregate.Limits.Count)
+            {
+                reasons.Add(AggregateDifferenceReasonName.AdditionalLimits);
+            }
+            else
+            {
+                reasons.Add(AggregateDifferenceReasonName.MissingLimits);
+            }
         }
         
         foreach (var sourceLimit in sourceAggregate.Limits)
@@ -134,7 +150,7 @@ public static class AggregateHelper
             if (otherAggregate.Limits.All(otherLimit => !otherLimit.Value.FloatingEqualTo(sourceLimit.Value)))
             {
                 percentageLikeness -= 5;
-                reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
+                reasons.Add(AggregateDifferenceReasonName.AdditionalLimits);
             }
         }
         
@@ -142,9 +158,15 @@ public static class AggregateHelper
         {
             if (sourceAggregate.Limits.All(sourceLimit => !sourceLimit.Value.FloatingEqualTo(otherLimit.Value)))
             {
-                reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
+                reasons.Add(AggregateDifferenceReasonName.MissingLimits);
                 percentageLikeness -= 5;
             }
+        }
+
+        if (!FloatingEqualTo(sourceAggregate.GetCombinedLimitValue(), otherAggregate.GetCombinedLimitValue()))
+        {
+            reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
+            percentageLikeness -= 5;
         }
 
         var uniqueReasons = reasons

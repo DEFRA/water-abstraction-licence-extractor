@@ -8,5 +8,9 @@ public enum AggregateDifferenceReasonName
     CombinedTotalDifferent = 3,
     IsSuperset = 4,
     DifferentOrderOnly = 5,
-    DifferentAggregateTypes = 6
+    DifferentAggregateType = 6,
+    MissingLinkedLicences = 7,
+    AdditionalLinkedLicences = 8,
+    MissingLimits = 9,
+    AdditionalLimits = 10
 }

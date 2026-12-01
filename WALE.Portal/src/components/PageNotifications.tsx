@@ -15,12 +15,9 @@ interface ProcessEvent {
 export function PageNotifications({}: PageNotificationsProps) {
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
-    const [isConnected, setIsConnected] = useState(false);
     
     useEffect(() => {
         let disposed = false;
-
-        setIsConnected(processNotificationService.isConnected);
 
         const unsubscribeCompleted =
             processNotificationService.onCompleted((event: ProcessEvent) => {
@@ -50,59 +47,20 @@ export function PageNotifications({}: PageNotificationsProps) {
                 );
             });
 
-        const unsubscribeReconnecting =
-            processNotificationService.onReconnecting(() => {
-                if (!disposed) setIsConnected(false);
-            });
-
-        const unsubscribeReconnected =
-            processNotificationService.onReconnected(() => {
-                if (!disposed) setIsConnected(true);
-            });
-
-        const unsubscribeClosed =
-            processNotificationService.onClosed(() => {
-                if (!disposed) setIsConnected(false);
-            });
-
-        void processNotificationService.start()
-            .then(() => {
-                if (!disposed) {
-                    setIsConnected(processNotificationService.isConnected);
-                }
-            })
-            .catch(err => {
-                console.error('SignalR connection error:', err);
-                if (!disposed) setIsConnected(false);
-            });
+        void processNotificationService.start().catch(error => {
+            console.error('SignalR connection error:', error);
+        });
 
         return () => {
             disposed = true;
 
             unsubscribeCompleted();
             unsubscribeFailed();
-            unsubscribeReconnecting();
-            unsubscribeReconnected();
-            unsubscribeClosed();
         };
     }, []);
 
     return (
         <>
-            <div
-                style={{
-                    border: '1px solid #c3e6cb',
-                    color: '#155724',
-                    padding: '10px',
-                    marginBottom: '10px',
-                    marginTop: '40px',
-                    borderRadius: '4px'
-                }}
-            >
-                <div style={{ marginTop: '10px', fontSize: '12px' }}>
-                    SignalR: {isConnected ? 'Connected' : 'Disconnected'}
-                </div>
-            
             {error && (
                 <div
                     style={{
@@ -159,8 +117,6 @@ export function PageNotifications({}: PageNotificationsProps) {
                     </button>
                 </div>
             )}
-
-            </div>
         </>
     );
 }

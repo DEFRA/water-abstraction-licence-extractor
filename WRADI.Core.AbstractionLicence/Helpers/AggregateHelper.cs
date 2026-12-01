@@ -147,20 +147,38 @@ public static class AggregateHelper
         
         foreach (var sourceLimit in sourceAggregate.Limits)
         {
-            if (otherAggregate.Limits.All(otherLimit => !otherLimit.Value.FloatingEqualTo(sourceLimit.Value)))
+            if (otherAggregate.Limits.Any(otherLimit => otherLimit.Value.FloatingEqualTo(sourceLimit.Value)))
             {
-                percentageLikeness -= 5;
-                reasons.Add(AggregateDifferenceReasonName.AdditionalLimits);
+                continue;
             }
+
+            percentageLikeness -= 5;
+            
+            var hasLimitForTypeAndUnits = otherAggregate.Limits.Any(otherLimit =>
+                otherLimit.PeriodType == sourceLimit.PeriodType
+                    && otherLimit.Units == sourceLimit.Units);
+
+            reasons.Add(hasLimitForTypeAndUnits
+                ? AggregateDifferenceReasonName.LimitHasDifferentValue
+                : AggregateDifferenceReasonName.AdditionalLimits);
         }
         
         foreach (var otherLimit in otherAggregate.Limits)
         {
-            if (sourceAggregate.Limits.All(sourceLimit => !sourceLimit.Value.FloatingEqualTo(otherLimit.Value)))
+            if (sourceAggregate.Limits.Any(sourceLimit => sourceLimit.Value.FloatingEqualTo(otherLimit.Value)))
             {
-                reasons.Add(AggregateDifferenceReasonName.MissingLimits);
-                percentageLikeness -= 5;
+                continue;
             }
+
+            percentageLikeness -= 5;
+                
+            var hasLimitForTypeAndUnits = sourceAggregate.Limits.Any(sourceLimit =>
+                otherLimit.PeriodType == sourceLimit.PeriodType
+                && otherLimit.Units == sourceLimit.Units);
+            
+            reasons.Add(hasLimitForTypeAndUnits
+                ? AggregateDifferenceReasonName.LimitHasDifferentValue
+                : AggregateDifferenceReasonName.MissingLimits);
         }
 
         if (!FloatingEqualTo(sourceAggregate.GetCombinedLimitValue(), otherAggregate.GetCombinedLimitValue()))

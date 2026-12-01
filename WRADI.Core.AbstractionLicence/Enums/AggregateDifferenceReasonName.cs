@@ -12,5 +12,6 @@ public enum AggregateDifferenceReasonName
     MissingLinkedLicences = 7,
     AdditionalLinkedLicences = 8,
     MissingLimits = 9,
-    AdditionalLimits = 10
+    AdditionalLimits = 10,
+    LimitHasDifferentValue = 11
 }

@@ -113,7 +113,6 @@ function InspectionReportVerificationPage() {
     const [templateFilter, setTemplateFilter] = useState('');
     const [reRunQueue, setReRunQueue] = useState<string[]>([]);
 
-    const toHome = () => { window.location.href = '/'; };
 
     useEffect(() => {
         fetchInspectionRecords(FETCH_LIMIT)
@@ -283,7 +282,6 @@ function InspectionReportVerificationPage() {
 
     return (
         <div className="list-page-container">
-            <div style={{position: 'absolute', top: 5, left: 5, cursor: 'pointer'}} onClick={toHome}>&#8617;</div>
 
             <h1>WR51 Verification</h1>
 

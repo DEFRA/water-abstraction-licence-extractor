@@ -1,7 +1,7 @@
 body.dragging iframe {pointer-events: none;}
 
 .list-page-container {
-  padding: 20px;
+  padding: 10px 20px 20px;
 }
 
 table td { padding: 5px; }
@@ -67,6 +67,7 @@ select { width: 100%; }
 }
 
 h1 {
+  margin-top: 0;
   margin-bottom: -10px;
 }
 

@@ -85,10 +85,10 @@ public class AggregateBuilder
         AggregateDifferenceReasonName reasonName = AggregateDifferenceReasonName.CombinedTotalDifferent)
     {
         var variation = Fill(new AggregateVariation());
-        variation.VariationReason = new AggregateDifferenceReason
+        variation.VariationReasons = [new AggregateDifferenceReason
         {
             Name = reasonName
-        };
+        }];
 
         return variation;
     }

@@ -634,10 +634,11 @@ public static class AggregateHelper
 
                                 variations.Add(AggregateVariation.FromAggregate(
                                     newAggregate,
-                                    new AggregateDifferenceReason
+                                    [new AggregateDifferenceReason
                                     {
                                         Name = AggregateDifferenceReasonName.DifferentOrderOnly
-                                    }));
+                                    }],
+                                    null));
 
                                 superset.Variations = variations.ToArray();
                             }

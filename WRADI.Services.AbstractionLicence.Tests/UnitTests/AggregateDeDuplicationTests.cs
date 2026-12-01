@@ -141,7 +141,7 @@ public class AggregateDeDuplicationTests
         ]);
 
         var survivor = Assert.Single(deduped!);
-        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.VariationReason!.Name);
+        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.VariationReasons[0].Name);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class AggregateDeDuplicationTests
             [LicenceBuilder.A().Holding(aggregate).Build()]);
 
         var survivor = Assert.Single(aggregate.Variations!);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.VariationReason!.Name);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.VariationReasons[0].Name);
     }
 
     [Theory]

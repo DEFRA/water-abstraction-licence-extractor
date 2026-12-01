@@ -26,7 +26,7 @@ public class AddVariationsToLicenceAggregatesTests
 
         var variation = Assert.Single(aggregate.Variations!);
         Assert.Equal(mirrored.Id, variation.Id);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, variation.VariationReason!.Name);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, variation.VariationReasons[0].Name);
     }
 
     [Fact]
@@ -69,7 +69,10 @@ public class AddVariationsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(mirrored, new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.CombinedTotalDifferent }))
+            .Varying(AggregateVariation.FromAggregate(
+                mirrored,
+                [new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.CombinedTotalDifferent }],
+                null))
             .Build();
 
         AggregateVariationHelper.AddVariationsToLicenceAggregates(
@@ -79,7 +82,7 @@ public class AddVariationsToLicenceAggregatesTests
         ]);
 
         var variation = Assert.Single(aggregate.Variations!);
-        Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, variation.VariationReason!.Name);
+        Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, variation.VariationReasons[0].Name);
     }
 
     // No status filter here, unlike the de-duplication passes.

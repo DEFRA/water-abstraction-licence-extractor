@@ -59,7 +59,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var setAggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(ownAggregate, diffReason))
+            .Varying(AggregateVariation.FromAggregate(ownAggregate, [diffReason], null))
             .Build();
 
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();

@@ -14,10 +14,12 @@
       ],
       "variations": [
         {
-          "variationReason": {
-            "name": "DifferentOrderOnly",
-            "percentageSimilarity": 100
-          },
+          "variationReasons": [
+            {
+              "name": "DifferentOrderOnly"
+            }
+          ],
+          "percentageSimilarity": 100,
           "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/247",
@@ -66,10 +68,12 @@
           ]
         },
         {
-          "variationReason": {
-            "name": "DifferentOrderOnly",
-            "percentageSimilarity": 100
-          },
+          "variationReasons": [
+            {
+              "name": "DifferentOrderOnly"
+            }
+          ],
+          "percentageSimilarity": 100,
           "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/248",
@@ -302,10 +306,12 @@
             ],
             "variations": [
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
@@ -354,10 +360,12 @@
                 ]
               },
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
@@ -698,10 +706,12 @@
             ],
             "variations": [
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
@@ -750,10 +760,12 @@
                 ]
               },
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
@@ -1092,10 +1104,12 @@
             ],
             "variations": [
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
@@ -1144,10 +1158,12 @@
                 ]
               },
               {
-                "variationReason": {
-                  "name": "DifferentOrderOnly",
-                  "percentageSimilarity": 100
-                },
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly"
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",

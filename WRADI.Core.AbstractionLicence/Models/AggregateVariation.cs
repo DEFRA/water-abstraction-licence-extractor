@@ -2,15 +2,19 @@ namespace WRADI.Core.AbstractionLicence.Models;
 
 public class AggregateVariation : Aggregate
 {
-    public AggregateDifferenceReason? VariationReason { get; set; }
+    public AggregateDifferenceReason[] VariationReasons { get; set; } = [];
 
+    public int? PercentageSimilarity { get; set; }
+    
     public static AggregateVariation FromAggregate(
         Aggregate aggregate,
-        AggregateDifferenceReason differenceReason)
+        AggregateDifferenceReason[] differenceReasons,
+        int? percentageSimilarity)
     {
         var returnItem = new AggregateVariation();
         CloneProperties(aggregate, returnItem);
-        returnItem.VariationReason = differenceReason;
+        returnItem.VariationReasons = differenceReasons;
+        returnItem.PercentageSimilarity = percentageSimilarity;
         
         return returnItem;
     }
@@ -19,7 +23,8 @@ public class AggregateVariation : Aggregate
     {
         var returnItem = new AggregateVariation();
         CloneProperties(this, returnItem);
-        returnItem.VariationReason = VariationReason;
+        returnItem.VariationReasons = VariationReasons;
+        returnItem.PercentageSimilarity = PercentageSimilarity;
         
         return returnItem;
     }

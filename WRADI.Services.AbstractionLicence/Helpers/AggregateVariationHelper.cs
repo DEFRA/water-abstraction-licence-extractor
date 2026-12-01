@@ -141,11 +141,13 @@ public static class AggregateVariationHelper
 
                 foreach (var otherAggregate in otherAggregates)
                 {
+                    int? percentageLikeness = null;
+                    
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
-                            out _,
+                            out percentageLikeness,
                             out _));
 
                     if (matchingSourceAggregate == null)
@@ -168,7 +170,8 @@ public static class AggregateVariationHelper
                     
                     variations.Add(AggregateVariation.FromAggregate(
                         otherAggregate,
-                        new AggregateDifferenceReason()));
+                        [new AggregateDifferenceReason()],
+                        percentageLikeness));
 
                     variations = SquashTwoLevelVariations(variations)
                         .Where(v => v.Id != matchingSourceAggregate.Id)
@@ -189,18 +192,18 @@ public static class AggregateVariationHelper
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             variation,
                             matchingSourceAggregate,
-                            out var percentageLikeness,
-                            out var reasons);
+                            out percentageLikeness,
+                            out var reasonNames);
 
-                        var firstReason = reasons.Length >= 1 ? (AggregateDifferenceReasonName?)reasons[0] : null;
-                        
-                        var variationReason = new AggregateDifferenceReason
-                        {
-                            PercentageSimilarity = percentageLikeness,
-                            Name = firstReason ?? AggregateDifferenceReasonName.Unknown
-                        };
+                        var variationReasons = reasonNames
+                            .Select(reasonName => new AggregateDifferenceReason
+                            {
+                                Name = reasonName
+                            })
+                            .ToArray();
 
-                        variation.VariationReason = variationReason;
+                        variation.VariationReasons = variationReasons;
+                        variation.PercentageSimilarity = percentageLikeness;
                     }
                 }
             }

@@ -519,8 +519,27 @@ public static class AggregateHelper
         var newIndividuals = new List<AbstractionLimitGroup>();
         var newAggregates = new List<Aggregate>();
 
+        // An aggregate sits in the condition that holds the limits, 6 or 7 depending on the
+        // template. A limit from another condition restricts something else, not the licence.
+        var limitsCondition = individuals
+            .Select(group => LeadingClauseNumber(group.DocumentIdentifier))
+            .Concat(aggregates.Select(group => LeadingClauseNumber(group.DocumentIdentifier)))
+            .Where(condition => condition != null)
+            .GroupBy(condition => condition)
+            .OrderByDescending(group => group.Count())
+            .Select(group => group.Key)
+            .FirstOrDefault();
+
         foreach (var individual in individuals)
         {
+            if (limitsCondition != null
+                && LeadingClauseNumber(individual.DocumentIdentifier) is { } condition
+                && condition != limitsCondition)
+            {
+                newIndividuals.Add(individual);
+                continue;
+            }
+
             if (mixedPointsCounts)
             {
                 var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
@@ -693,4 +712,11 @@ public static class AggregateHelper
 
     private static int EffectiveCount(int? explicitCount, int allCount) =>
         explicitCount is > 0 ? explicitCount.Value : allCount;
+
+    private static string? LeadingClauseNumber(string? documentIdentifier)
+    {
+        var match = Regex.Match(documentIdentifier ?? string.Empty, @"^(\d+)\.");
+
+        return match.Success ? match.Groups[1].Value : null;
+    }
 }

@@ -233,4 +233,40 @@ public class AggregatePromotionTests
 
         Assert.Single(aggregates);
     }
+
+    [Fact]
+    public void WhenAGroupSitsOutsideTheConditionHoldingTheLimits_ThenItIsNotPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1", true)]),
+                Group("6.2", points: [P("2.1")]),
+                Group("9.3",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1", true)])
+            ],
+            ThreePoints,
+            OnePurpose);
+
+        Assert.Equal(["6.1"], aggregates.Select(a => a.DocumentIdentifier).ToArray());
+        Assert.Contains(individuals, i => i.DocumentIdentifier == "9.3");
+    }
+
+    [Fact]
+    public void WhenTheLimitsSitInConditionSeven_ThenTheGuardStillPromotesWithinIt()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("7.1",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1", true)]),
+                Group("7.2", points: [P("2.1")])
+            ],
+            ThreePoints,
+            OnePurpose);
+
+        Assert.Equal(["7.1"], aggregates.Select(a => a.DocumentIdentifier).ToArray());
+    }
 }

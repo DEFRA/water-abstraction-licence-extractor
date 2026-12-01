@@ -63,7 +63,7 @@ public static class AggregateHelper
         out AggregateDifferenceReasonName[] reasons)
     {
         (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
-        const int similarCutoff = 85;
+        const int similarCutoff = 90;
         
         return percentageLikeness >= similarCutoff;
     }
@@ -73,46 +73,32 @@ public static class AggregateHelper
         Aggregate otherAggregate)
     {
         var reasons = new List<AggregateDifferenceReasonName>();
-        var percentageLikeness = 100;
         
         // Todo maybe should have sourceAggregate.PrimaryType != otherAggregate.PrimaryType also but it breaks some tests
         if (sourceAggregate.PrimaryType == PrimaryType.InLicence
             || otherAggregate.PrimaryType == PrimaryType.InLicence) 
         {
             reasons.Add(AggregateDifferenceReasonName.DifferentAggregateType);
-            percentageLikeness -= 90;
         }
         
         if (sourceAggregate.LinkedLicences?.Length != otherAggregate.LinkedLicences?.Length)
         {
-            if (sourceAggregate.LinkedLicences?.Length > otherAggregate.LinkedLicences?.Length)
-            {
-                reasons.Add(AggregateDifferenceReasonName.AdditionalLinkedLicences);
-            }
-            else
-            {
-                reasons.Add(AggregateDifferenceReasonName.MissingLinkedLicences);
-            }
-
-            percentageLikeness -= 5;
+            reasons.Add(sourceAggregate.LinkedLicences?.Length > otherAggregate.LinkedLicences?.Length
+                ? AggregateDifferenceReasonName.AdditionalLinkedLicences
+                : AggregateDifferenceReasonName.MissingLinkedLicences);
         }
 
         if (sourceAggregate.LinkedLicences != null && otherAggregate.LinkedLicences != null)
         {
-            const int onlyItemValue = 50;
-            const int multipleItemsValue = 5;
-            
             // Source contains a linked licence not in other
             foreach (var sourceLinkedLicence in sourceAggregate.LinkedLicences!)
             {
                 if (sourceLinkedLicence != otherAggregate.SourceLicenceNumber
                     && !otherAggregate.LinkedLicences.Contains(sourceLinkedLicence))
                 {
-                    percentageLikeness -= sourceAggregate.LinkedLicences.Length == 1
-                        ? onlyItemValue
-                        : multipleItemsValue;
-                    
-                    reasons.Add(AggregateDifferenceReasonName.AdditionalLinkedLicences);
+                    reasons.Add(sourceAggregate.LinkedLicences.Length == 1
+                        ? AggregateDifferenceReasonName.SingleLinkedLicenceIsDifferent
+                        : AggregateDifferenceReasonName.AdditionalLinkedLicences);
                 }
             }
 
@@ -122,27 +108,18 @@ public static class AggregateHelper
                 if (otherLinkedLicence != sourceAggregate.SourceLicenceNumber
                     && !sourceAggregate.LinkedLicences.Contains(otherLinkedLicence))
                 {
-                    percentageLikeness -= otherAggregate.LinkedLicences.Length == 1
-                        ? onlyItemValue
-                        : multipleItemsValue;
-                    
-                    reasons.Add(AggregateDifferenceReasonName.MissingLinkedLicences);
+                    reasons.Add(otherAggregate.LinkedLicences.Length == 1
+                        ? AggregateDifferenceReasonName.SingleLinkedLicenceIsDifferent
+                        : AggregateDifferenceReasonName.MissingLinkedLicences);
                 }
             }
         }
 
         if (sourceAggregate.Limits.Count != otherAggregate.Limits.Count)
         {
-            percentageLikeness -= 5;
-
-            if (sourceAggregate.Limits.Count > otherAggregate.Limits.Count)
-            {
-                reasons.Add(AggregateDifferenceReasonName.AdditionalLimits);
-            }
-            else
-            {
-                reasons.Add(AggregateDifferenceReasonName.MissingLimits);
-            }
+            reasons.Add(sourceAggregate.Limits.Count > otherAggregate.Limits.Count
+                ? AggregateDifferenceReasonName.AdditionalLimits
+                : AggregateDifferenceReasonName.MissingLimits);
         }
         
         foreach (var sourceLimit in sourceAggregate.Limits)
@@ -151,8 +128,6 @@ public static class AggregateHelper
             {
                 continue;
             }
-
-            percentageLikeness -= 5;
             
             var hasLimitForTypeAndUnits = otherAggregate.Limits.Any(otherLimit =>
                 otherLimit.PeriodType == sourceLimit.PeriodType
@@ -169,8 +144,6 @@ public static class AggregateHelper
             {
                 continue;
             }
-
-            percentageLikeness -= 5;
                 
             var hasLimitForTypeAndUnits = sourceAggregate.Limits.Any(sourceLimit =>
                 otherLimit.PeriodType == sourceLimit.PeriodType
@@ -184,7 +157,6 @@ public static class AggregateHelper
         if (!FloatingEqualTo(sourceAggregate.GetCombinedLimitValue(), otherAggregate.GetCombinedLimitValue()))
         {
             reasons.Add(AggregateDifferenceReasonName.CombinedTotalDifferent);
-            percentageLikeness -= 5;
         }
 
         var uniqueReasons = reasons
@@ -195,6 +167,25 @@ public static class AggregateHelper
         if (uniqueReasons.Length == 0)
         {
             uniqueReasons = [AggregateDifferenceReasonName.DifferentOrderOnly];
+        }
+
+        var percentageLikeness = 100;
+        
+        foreach (var reason in uniqueReasons)
+        {
+            percentageLikeness -= reason switch
+            {
+                AggregateDifferenceReasonName.DifferentAggregateType => 90,
+                AggregateDifferenceReasonName.SingleLinkedLicenceIsDifferent => 50,
+                AggregateDifferenceReasonName.LimitHasDifferentValue
+                    or AggregateDifferenceReasonName.MissingLimits
+                    or AggregateDifferenceReasonName.AdditionalLimits
+                    or AggregateDifferenceReasonName.MissingLinkedLicences
+                    or AggregateDifferenceReasonName.AdditionalLinkedLicences
+                    or AggregateDifferenceReasonName.CombinedTotalDifferent => 5,
+                AggregateDifferenceReasonName.DifferentOrderOnly => 0,
+                _ => throw new Exception($"Unknown aggregate type: {reason}")
+            };
         }
         
         return (percentageLikeness, uniqueReasons);

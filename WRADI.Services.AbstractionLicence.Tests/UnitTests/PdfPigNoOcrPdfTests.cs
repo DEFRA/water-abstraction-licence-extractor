@@ -461,7 +461,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);        
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Name);
-        Assert.Equal(85, licence1.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
+        Assert.Equal(90, licence1.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         Assert.False(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
@@ -548,7 +548,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[1].Name);
-        Assert.Equal(85, licence3.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
+        Assert.Equal(90, licence3.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].Id);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);

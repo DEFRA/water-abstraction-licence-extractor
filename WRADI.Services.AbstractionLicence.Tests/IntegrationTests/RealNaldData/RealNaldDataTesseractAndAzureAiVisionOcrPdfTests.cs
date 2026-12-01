@@ -26,6 +26,8 @@ using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
 
+using WRADI.Core.AbstractionLicence.Models;
+
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests.RealNaldData;
 
 public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
@@ -299,12 +301,13 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("Non-Remedial River/Wetland Support", licence.Purposes[1].NaldLevel2Description);
         Assert.Equal("Transfer Between Sources (Pre Water Act 2003)", licence.Purposes[1].NaldLevel3Description);
         
-        //Assert.Null(licence.AbstractionLimits.Individual); // TODO sort this
-        
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Equal(2, licence.AbstractionLimits.Individual!.Length);
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
-        Assert.Equal(4, licence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates!.Length);
 
-        var agg = licence.AbstractionLimits.Aggregates[0];
+        AbstractionLimitGroup agg = licence.AbstractionLimits.Individual
+            .Single(g => g.Limits.Any(l => l.Value == 2000));
         Assert.NotNull(agg.ContainedIn);
         Assert.Equal(2, agg.ContainedIn!.Length);
         Assert.Equal(InformationSource.Document, agg.ContainedIn![0].Source);
@@ -319,7 +322,7 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(1)", agg.Points![0].Id);
         Assert.False(agg.Points![0].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[3];
+        agg = licence.AbstractionLimits.Individual.Single(g => g.Limits.Any(l => l.Value == 5000));
         Assert.NotNull(agg.ContainedIn);
         Assert.Equal(2, agg.ContainedIn!.Length);
         Assert.Equal(InformationSource.Document, agg.ContainedIn![0].Source);
@@ -334,7 +337,7 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(2)", agg.Points![0].Id);
         Assert.False(agg.Points![0].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[2];
+        agg = licence.AbstractionLimits.Aggregates.Single(g => g.Limits.Any(l => l.Value == 14.52));
         Assert.NotNull(agg.ContainedIn);
         //Assert.Equal(2, agg.ContainedIn!.Length); // TODO
         Assert.Equal(InformationSource.Document, agg.ContainedIn![0].Source);
@@ -348,7 +351,7 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(1)", agg.Points![0].Id);
         Assert.True(agg.Points![0].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[1];
+        agg = licence.AbstractionLimits.Aggregates.Single(g => g.Limits.Any(l => l.Value == 2.2));
         Assert.NotNull(agg.ContainedIn);
         Assert.Equal(2, agg.ContainedIn!.Length);
         Assert.Equal(InformationSource.Document, agg.ContainedIn![0].Source);

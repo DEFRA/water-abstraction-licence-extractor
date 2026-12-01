@@ -41,6 +41,8 @@ public class AggregatePromotionTests
     private static readonly PointOfAbstraction[] ThreePoints =
         [new() { Id = "2.1" }, new() { Id = "2.2" }, new() { Id = "2.3" }];
 
+    private static readonly PurposeOfAbstraction[] OnePurpose = [new() { Id = "4.1" }];
+
     private static readonly PurposeOfAbstraction[] ThreePurposes =
         [new() { Id = "4.1" }, new() { Id = "4.2" }, new() { Id = "4.3" }];
 
@@ -158,5 +160,77 @@ public class AggregatePromotionTests
             [existing]);
 
         Assert.Contains(aggregates, a => a.DocumentIdentifier == "6.9");
+    }
+
+    [Fact]
+    public void WhenAGroupSpansTheWholeLicenceImplicitly_AndThereAreSeveralPurposes_ThenItIsNotPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1", true), U("4.2", true), U("4.3", true)]),
+                Group("6.2", points: [P("2.1")]),
+                Group("6.3", points: [P("2.2")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Equal(3, individuals.Length);
+    }
+
+    [Fact]
+    public void WhenThatSameGroupSitsOnALicenceWithOnePurpose_ThenItIsPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1", true)]),
+                Group("6.2", points: [P("2.1")]),
+                Group("6.3", points: [P("2.2")])
+            ],
+            ThreePoints,
+            OnePurpose);
+
+        Assert.Single(aggregates);
+    }
+
+    // 2/27/22/395A reads the other way - its two purpose-wide annual caps are the aggregates,
+    // marked by an asterisk footnote. Which licence states the rule is with Shaun.
+    [Fact]
+    public void WhenAGroupCoversEveryPurposeAtOneNamedPoint_AndTheLicenceHasSeveralPoints_ThenItStaysIndividual()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1",
+                    points: [P("2.1")],
+                    purposes: [U("4.1", true), U("4.2", true), U("4.3", true)]),
+                Group("6.2", points: [P("2.2")], purposes: [U("4.1")]),
+                Group("6.3", points: [P("2.3")], purposes: [U("4.2")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Equal(3, individuals.Length);
+    }
+
+    [Fact]
+    public void WhenAGroupCoversEveryPointForOnePurpose_AndTheLicenceHasSeveralPurposes_ThenItIsPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1",
+                    points: [P("2.1", true), P("2.2", true), P("2.3", true)],
+                    purposes: [U("4.1")]),
+                Group("6.2", points: [P("2.1")], purposes: [U("4.2")]),
+                Group("6.3", points: [P("2.2")], purposes: [U("4.3")])
+            ],
+            ThreePoints,
+            ThreePurposes);
+
+        Assert.Single(aggregates);
     }
 }

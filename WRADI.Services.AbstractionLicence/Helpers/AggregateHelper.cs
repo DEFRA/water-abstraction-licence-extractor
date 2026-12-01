@@ -529,12 +529,15 @@ public static class AggregateHelper
                 var morePointsSetThenAnotherAggregate =
                     EffectiveCount(individualExplicitPointsCount, points.Length) > lowestPoints;
 
-                // The mirror of the purposes branch: aggregating points only means something when
-                // there is one purpose to aggregate them over.
+                // Aggregating points means something when there is one purpose to aggregate them
+                // over, or when the group names its own purpose (2/27/22/395A's per-purpose caps).
                 var onePurposeOnLicence = purposes.Length == 1;
+                var groupStatesItsOwnPurpose =
+                    individual.Purposes?.Any(x => x.IsImplicit != true) == true;
 
                 if (multipleExplicitIndividualPointsSet
-                    || (morePointsSetThenAnotherAggregate && onePurposeOnLicence))
+                    || (morePointsSetThenAnotherAggregate
+                        && (onePurposeOnLicence || groupStatesItsOwnPurpose)))
                 {
 
                     var pointsLoop = individual.Points;

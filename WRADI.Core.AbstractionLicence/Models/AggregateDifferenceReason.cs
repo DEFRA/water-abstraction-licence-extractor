@@ -7,6 +7,6 @@ public class AggregateDifferenceReason
 {
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public AggregateDifferenceReasonName Name { get; set; }
-    
-    public string? Detail { get; set; }
+
+    public string[] Detail { get; set; } = [];
 }

@@ -99,7 +99,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.DifferentAggregateType,
-                Detail = detail
+                Detail = [detail]
             });
         }
         
@@ -113,8 +113,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
-                    Detail = $"There are {diff} more linked licences in {sourceAggregate.LinkedLicences?.Length} than " +
-                        $"in {otherAggregate.LinkedLicences?.Length}"
+                    Detail = [$"There are {diff} more linked licences in {sourceAggregate.Id} than " +
+                        $"in {otherAggregate.Id}"]
                 });    
             }
             else
@@ -122,8 +122,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.MissingLinkedLicences,
-                    Detail = $"{sourceAggregate.LinkedLicences?.Length} is missing {Math.Abs(diff)} linked licences that are in " +
-                        $"in {otherAggregate.LinkedLicences?.Length}"
+                    Detail = [$"{sourceAggregate.LinkedLicences?.Length} is missing {Math.Abs(diff)} linked licences that are in " +
+                        $"in {otherAggregate.LinkedLicences?.Length}"]
                 });  
             }
         }
@@ -146,8 +146,8 @@ public static class AggregateHelper
                     reasons.Add(new AggregateDifferenceReason
                     {
                         Name = AggregateDifferenceReasonName.SingleLinkedLicenceIsDifferent,
-                        Detail = $"The single linked licence ({sourceAggregate.LinkedLicences[0]}) in " +
-                            $"{sourceAggregate.Id} is different to {otherAggregate.LinkedLicences.FirstOrDefault() ?? "N/A"} in {otherAggregate.Id}"
+                        Detail = [$"The single linked licence ({sourceAggregate.LinkedLicences[0]}) in " +
+                            $"{sourceAggregate.Id} is different to {otherAggregate.LinkedLicences.FirstOrDefault() ?? "N/A"} in {otherAggregate.Id}"]
                     });
                 }
                 else
@@ -155,8 +155,8 @@ public static class AggregateHelper
                     reasons.Add(new AggregateDifferenceReason
                     {
                         Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
-                        Detail = $"The linked licence {sourceLinkedLicence} in {otherAggregate.Id} was not " +
-                            $"contained in {sourceAggregate.Id}"
+                        Detail = [$"The linked licence {sourceLinkedLicence} in {otherAggregate.Id} was not " +
+                            $"contained in {sourceAggregate.Id}"]
                     });
                 }
             }
@@ -177,9 +177,9 @@ public static class AggregateHelper
                     reasons.Add(new AggregateDifferenceReason
                     {
                         Name = AggregateDifferenceReasonName.SingleLinkedLicenceIsDifferent,
-                        Detail = $"The single linked licence ({otherAggregate.LinkedLicences[0]}) in " +
+                        Detail = [$"The single linked licence ({otherAggregate.LinkedLicences[0]}) in " +
                             $"{otherAggregate.Id} is different to " +
-                            $"{sourceAggregate.LinkedLicences.FirstOrDefault() ?? "N/A"} in {sourceAggregate.Id}"
+                            $"{sourceAggregate.LinkedLicences.FirstOrDefault() ?? "N/A"} in {sourceAggregate.Id}"]
                     });
                 }
                 else
@@ -187,8 +187,8 @@ public static class AggregateHelper
                     reasons.Add(new AggregateDifferenceReason
                     {
                         Name = AggregateDifferenceReasonName.MissingLinkedLicences,
-                        Detail = $"The linked licence {otherLinkedLicence} present in {otherAggregate.Id} is " +
-                            $"missing from {sourceAggregate.Id}"
+                        Detail = [$"The linked licence {otherLinkedLicence} present in {otherAggregate.Id} is " +
+                            $"missing from {sourceAggregate.Id}"]
                     });
                 }
             }
@@ -204,8 +204,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.AdditionalLimits,
-                    Detail = $"There are {diff} more limits in {sourceAggregate.Id} " +
-                        $"than in {otherAggregate.Id}"
+                    Detail = [$"There are {diff} more limits in {sourceAggregate.Id} " +
+                        $"than in {otherAggregate.Id}"]
                 });
             }
             else
@@ -213,8 +213,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.MissingLimits,
-                    Detail = $"There are {Math.Abs(diff)} less limits in {sourceAggregate.Id} " +
-                             $"than in {otherAggregate.Id}"
+                    Detail = [$"There are {Math.Abs(diff)} less limits in {sourceAggregate.Id} " +
+                             $"than in {otherAggregate.Id}"]
                 });
             }
         }
@@ -239,8 +239,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.LimitHasDifferentValue,
-                    Detail = $"The limit for {sourceLimit.PeriodType} ({sourceLimit.Units}) is {sourceLimit.Value} " +
-                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {otherAggregate.Id}"
+                    Detail = [$"The limit for {sourceLimit.PeriodType} ({sourceLimit.Units}) is {sourceLimit.Value} " +
+                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {otherAggregate.Id}"]
                 });
             }
             else
@@ -248,8 +248,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.AdditionalLimits,
-                    Detail = $"Limit {sourceLimit.Value} {sourceLimit.Units} {sourceLimit.PeriodType} is not " +
-                        $"present in aggregate {otherAggregate.Id}"
+                    Detail = [$"Limit {sourceLimit.Value} {sourceLimit.Units} {sourceLimit.PeriodType} is not " +
+                        $"present in aggregate {otherAggregate.Id}"]
                 });
             }
         }
@@ -274,8 +274,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.LimitHasDifferentValue,
-                    Detail = $"The limit for {otherLimit.PeriodType} ({otherLimit.Units}) is {otherLimit.Value} " +
-                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {sourceAggregate.Id}"
+                    Detail = [$"The limit for {otherLimit.PeriodType} ({otherLimit.Units}) is {otherLimit.Value} " +
+                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {sourceAggregate.Id}"]
                 });
             }
             else
@@ -283,8 +283,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.MissingLimits,
-                    Detail = $"Limit {otherLimit.Value} {otherLimit.Units} {otherLimit.PeriodType} is not " +
-                        $"present in aggregate {sourceAggregate.Id}"
+                    Detail = [$"Limit {otherLimit.Value} {otherLimit.Units} {otherLimit.PeriodType} is not " +
+                        $"present in aggregate {sourceAggregate.Id}"]
                 });
             }
         }
@@ -294,8 +294,8 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
-                Detail = $"Combined total {sourceAggregate.GetCombinedLimitValue()} is different " +
-                    $"from {otherAggregate.GetCombinedLimitValue()}"
+                Detail = [$"The combined total for variation {otherAggregate.Id} is {otherAggregate.GetCombinedLimitValue()}, " +
+                    $"where as the combined total for {sourceAggregate.Id} is {sourceAggregate.GetCombinedLimitValue()}"]
             });
         }
 
@@ -306,7 +306,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.PointsAreDifferent,
-                Detail = $"There are {diff} more points in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                Detail = [$"There are {diff} more points in {sourceAggregate.Id} compared with {otherAggregate.Id}"]
             });
         }
         
@@ -317,7 +317,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.PurposesAreDifferent,
-                Detail = $"There are {diff} more purposes in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                Detail = [$"There are {diff} more purposes in {sourceAggregate.Id} compared with {otherAggregate.Id}"]
             });
         }
         
@@ -326,9 +326,9 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.TimeCutoffIsDifferent,
-                Detail = $"The time cutoff is different. {sourceAggregate.Id} is for " +
+                Detail = [$"The time cutoff is different. {sourceAggregate.Id} is for " +
                          $"{sourceAggregate.TimeCutoff?.Date} where as {otherAggregate.Id} is for " +
-                         $"{otherAggregate.TimeCutoff?.Date}"
+                         $"{otherAggregate.TimeCutoff?.Date}"]
             });
         }
 
@@ -338,10 +338,10 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.TimePeriodIsDifferent,
-                Detail = $"The time period is different. {sourceAggregate.Id} starts on " +
+                Detail = [$"The time period is different. {sourceAggregate.Id} starts on " +
                     $"{sourceAggregate.TimePeriod?.StartDate} and finises on {sourceAggregate.TimePeriod?.EndDate}, " +
                     $"where as {otherAggregate.Id} starts on {otherAggregate.TimePeriod?.StartDate} and finises " +
-                    $"on {otherAggregate.TimePeriod?.EndDate}"
+                    $"on {otherAggregate.TimePeriod?.EndDate}"]
             });
         }
 
@@ -355,8 +355,8 @@ public static class AggregateHelper
             uniqueReasons = [new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.DifferentOrderOnly,
-                Detail = "Aggregates are the same (only different by the perspective of which licence they " +
-                    "were found in)"
+                Detail = ["Aggregates are the same (only different by the perspective of which licence they " +
+                    "were found in)"]
             }];
         }
 
@@ -403,7 +403,7 @@ public static class AggregateHelper
                 DiscrepancyReasons = [new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
-                    Detail = $"This aggregate is incoming only. Licence {licenceNumber} does not make mention of it"
+                    Detail = [$"This aggregate is incoming only. Licence {licenceNumber} does not make mention of it"]
                 }]
             };
             
@@ -420,71 +420,57 @@ public static class AggregateHelper
             
             return returnDiscrepancy;
         }
-
-        var linkedLicencesStr = Aggregate.GetOrderedLicenceNumberString(aggregate);
-        var combinedTotal = aggregate.GetCombinedLimitValue();
         
         foreach (var variation in aggregate.Variations)
         {
-            var variationLinkedLicencesStr = Aggregate.GetOrderedLicenceNumberString(variation);
-            
-            var diffLinkedLicences = linkedLicencesStr != variationLinkedLicencesStr;
-            
-            if (diffLinkedLicences)
+            var (_, reasons) = CalculateAggregatesSimilarity(
+                aggregate,
+                variation);
+
+            reasons = reasons
+                .Where(reason => reason.Name != AggregateDifferenceReasonName.DifferentOrderOnly)
+                .ToArray();
+
+            if (reasons.Length == 0)
             {
-                if (linkedLicencesStr.Length > variationLinkedLicencesStr.Length)
-                {
-                    var diff = linkedLicencesStr.Length - variationLinkedLicencesStr.Length;
-                    var optionalPlural = diff == 1 ? string.Empty : "s";
+                continue;
+            }
 
-                    returnDiscrepancy = new AggregateDiscrepancies
-                    {
-                        HasDiscrepancies = true,
-                        DiscrepancyReasons = [new AggregateDifferenceReason
-                        {
-                            Name = AggregateDifferenceReasonName.IsSuperset,
-                            Detail = $"{aggregate.Id} contains {diff} additional licence{optionalPlural} " +
-                                $"when compared with {variation.Id}"
-                        }]
-                    };
-                }
-                else
-                {
-                    returnDiscrepancy = new AggregateDiscrepancies
-                    {
-                        HasDiscrepancies = true,
-                        DiscrepancyReasons = [new AggregateDifferenceReason
-                        {
-                            Name = AggregateDifferenceReasonName.DifferentLinkedLicences,
-                            Detail = $"{aggregate.Id} contains different linked licences " +
-                                     $"when compared with {variation.Id}"
-                        }]
-                    };
-                }
+            returnDiscrepancy ??= new AggregateDiscrepancies
+            {
+                HasDiscrepancies = true
+            };
+            
+            var newReasons = new List<AggregateDifferenceReason>();
+            newReasons.AddRange(returnDiscrepancy.DiscrepancyReasons);
+            newReasons.AddRange(reasons);
 
-                return returnDiscrepancy;
+            var groupedNewReasons = newReasons
+                .GroupBy(reason => reason.Name)
+                .Select(grp => new AggregateDifferenceReason
+                {
+                    Name = grp.Key,
+                    Detail = grp.SelectMany(r => r.Detail).ToArray()
+                })
+                .ToList();
+
+            var additionalLinkedLicencesGroups = groupedNewReasons
+                .Where(r => r.Name == AggregateDifferenceReasonName.AdditionalLinkedLicences)
+                .ToList();
+
+            var supersetReasonExists = groupedNewReasons
+                .Any(r => r.Name == AggregateDifferenceReasonName.IsSuperset);
+            
+            if (additionalLinkedLicencesGroups.Count >= 1 && !supersetReasonExists)
+            {
+                groupedNewReasons.Insert(0, new AggregateDifferenceReason
+                {
+                    Name = AggregateDifferenceReasonName.IsSuperset,
+                    Detail = [$"{aggregate.Id} is a superset of its variations"]
+                });
             }
             
-            var variationCombinedTotal = variation.GetCombinedLimitValue();
-            var diffCombinedTotal = !ComparisonHelper.AreValuesEqual(combinedTotal, variationCombinedTotal);
-            
-            if (diffCombinedTotal)
-            {
-                returnDiscrepancy = new AggregateDiscrepancies
-                {
-                    HasDiscrepancies = true,
-                    DiscrepancyReasons = [new AggregateDifferenceReason
-                    {
-                        Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
-                        Detail = $"The combined total for variation {variation.Id} is {variationCombinedTotal}, " +
-                            $"where as the combined total for {aggregate.Id} is {combinedTotal}"
-                    }]
-                };
-                
-                return returnDiscrepancy;
-            }
-            
-            // TODO check on other properties too
+            returnDiscrepancy.DiscrepancyReasons = groupedNewReasons.ToArray();
         }
 
         return returnDiscrepancy;

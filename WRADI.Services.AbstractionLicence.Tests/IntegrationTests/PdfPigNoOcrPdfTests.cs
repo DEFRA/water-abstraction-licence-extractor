@@ -266,18 +266,27 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets.First().Licences[0];
         Assert.Equal("NE/027/0024/095/R01", licence.LicenceNumber!.Value);
 
-        Assert.Null(licence.AbstractionLimits.Individual);
-        
+        // 6.2.2 is Abstraction Point 3 alone, so it is that point's own limit. The other four
+        // are licence-wide or span points 1 and 2 together. Adjudicated by Shaun.
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Equal(
+            ["6.2.2"],
+            licence.AbstractionLimits.Individual!.Select(i => i.DocumentIdentifier).ToArray());
+
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
-        Assert.Equal(5, licence.AbstractionLimits.Aggregates.Length);
-        Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
-        Assert.Equal("6.2.1", licence.AbstractionLimits.Aggregates[4].DocumentIdentifier);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[4].ContainedIn);
-        Assert.Single(licence.AbstractionLimits.Aggregates[4].ContainedIn!);
-        Assert.Equal(4, licence.AbstractionLimits.Aggregates[4].ContainedIn![0].PageNumber);
-        Assert.Equal("6.2.2", licence.AbstractionLimits.Aggregates[3].DocumentIdentifier);
-        Assert.Equal("6.3", licence.AbstractionLimits.Aggregates[2].DocumentIdentifier);
-        Assert.Equal("6.4", licence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
+        Assert.Equal(
+            ["6.1", "6.2.1", "6.3", "6.4"],
+            licence.AbstractionLimits.Aggregates!
+                .Select(a => a.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
+
+        var pointsOneAndTwo = licence.AbstractionLimits.Aggregates
+            .Single(a => a.DocumentIdentifier == "6.2.1");
+
+        Assert.NotNull(pointsOneAndTwo.ContainedIn);
+        Assert.Single(pointsOneAndTwo.ContainedIn!);
+        Assert.Equal(4, pointsOneAndTwo.ContainedIn![0].PageNumber);
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
@@ -350,16 +359,24 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets.First().Licences[0];
         Assert.Equal("NE/027/0028/068", licence.LicenceNumber!.Value);
 
+        // 6.2 and 6.3 name their purpose, 4.1 and 4.2, so each is that purpose's own limit.
+        // 6.1 repeats the figures 6.4 states as the aggregate and is one as well. 9.3 sits
+        // outside condition 6 and was not part of the adjudication. Adjudicated by Shaun.
         Assert.NotNull(licence.AbstractionLimits.Individual);
-        Assert.Equal(6, licence.AbstractionLimits.Individual.Length);
-        Assert.Equal("6.1", licence.AbstractionLimits.Individual[0].DocumentIdentifier);
-        Assert.Equal("6.2", licence.AbstractionLimits.Individual[1].DocumentIdentifier);
-        Assert.Equal("6.3", licence.AbstractionLimits.Individual[2].DocumentIdentifier);
-        Assert.Equal("6.4", licence.AbstractionLimits.Individual[3].DocumentIdentifier);
-        Assert.Equal("6.5", licence.AbstractionLimits.Individual[4].DocumentIdentifier);
-        Assert.Equal("9.3", licence.AbstractionLimits.Individual[5].DocumentIdentifier);
-        
-        Assert.Null(licence.AbstractionLimits.Aggregates);
+        Assert.Equal(
+            ["6.2", "6.3", "9.3"],
+            licence.AbstractionLimits.Individual!
+                .Select(i => i.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
+
+        Assert.NotNull(licence.AbstractionLimits.Aggregates);
+        Assert.Equal(
+            ["6.1", "6.4", "6.5"],
+            licence.AbstractionLimits.Aggregates!
+                .Select(a => a.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.NotEmpty(licence.LinkedLicences);

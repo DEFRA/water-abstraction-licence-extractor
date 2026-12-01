@@ -2134,6 +2134,7 @@ public static class AbstractionLicenceSchemaConverter
             {
                 await GetAbstractionLimitsFromSectionAsync(
                     abstractionLimitPointSub,
+                    null,
                     licenceNumber,
                     licenceVersionId,
                     allPoints,
@@ -2624,14 +2625,19 @@ public static class AbstractionLicenceSchemaConverter
             return ([], [], []);
         }
 
+        MoveTrailingAggregateHeadingToNextClause(abstractionLimitPointSubs);
+
         var allAggregateLinkedLicences = new List<LinkedLicence>();
         var allAggregates = new List<Aggregate>();
         var allIndividualGroups = new List<AbstractionLimitGroup>();
+
+        var headingQualifiers = HeadingQualifierTextByClause(abstractionLimitPointSubs);
 
         foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
         {
             await GetAbstractionLimitsFromSectionAsync(
                 abstractionLimitPointSub,
+                headingQualifiers.GetValueOrDefault(abstractionLimitPointSub),
                 licenceNumber,
                 licenceVersionId,
                 allPoints,
@@ -2666,6 +2672,7 @@ public static class AbstractionLicenceSchemaConverter
 
     private static async Task GetAbstractionLimitsFromSectionAsync(
         LabelGroupResult abstractionLimitPointSub,
+        string? headingQualifierText,
         string? licenceNumber,
         string? licenceVersionId,
         PointOfAbstraction[] allPoints,
@@ -2858,6 +2865,12 @@ public static class AbstractionLicenceSchemaConverter
                         || AggregateHelper.IsBefore(l.PageNumber, l.LineNumber, nextClauseStart.Value))
             .Select(l => l.Text));
 
+        // The heading's words are matched but never merged into Text: NextClauseStart reads Text
+        // to find where this clause ends, and a foreign clause number in it truncates everything.
+        var qualifierSearchText = string.IsNullOrWhiteSpace(headingQualifierText)
+            ? abstractionLimitPointSubText
+            : abstractionLimitPointSubText + " " + headingQualifierText;
+
         var limitPurposes = purposeConditionSub.Count > 0
             ? purposeConditionSub
                 .Select(pcs =>
@@ -2901,34 +2914,47 @@ public static class AbstractionLicenceSchemaConverter
             var idInSingleQuotes = $"'{documentPurpose.Id}'";
 
             var textContainsPurposeName1 = documentPurposeNameSet &&
-                                           abstractionLimitPointSubText.Contains(
+                                           qualifierSearchText.Contains(
                                                nameInSingleQuotes,
                                                StringComparison.OrdinalIgnoreCase);
 
             // A whole-word match rather than a length threshold: the old `Length > 10` guard
             // stopped short purposes binding at all, so "For the purpose of industry" left 6.1
             // inheriting every purpose implicitly and tripping the aggregate shape rule.
+            // A hyphen is a word boundary, so \b let "evaporative cooling" match inside
+            // "non-evaporative cooling" and bind both purposes to one clause.
             var textContainsPurposeName2 = documentPurposeNameSet
                                            && Regex.IsMatch(
-                                               abstractionLimitPointSubText,
-                                               $@"\b{Regex.Escape(documentPurpose.Description!)}\b",
+                                               qualifierSearchText,
+                                               $@"(?<![\w-]){Regex.Escape(documentPurpose.Description!)}(?![\w-])",
                                                RegexOptions.IgnoreCase);
 
             var textContainsPurposeId1 = documentPurposeIdSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              idInSingleQuotes,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPurposeId2 = documentPurposeIdSet
                                          && documentPurpose.Id?.Contains(')') == true
-                                         && abstractionLimitPointSubText.Contains(
+                                         && qualifierSearchText.Contains(
                                              documentPurpose.Id!,
                                              StringComparison.OrdinalIgnoreCase);
+
+            var textContainsPurposeId3 = documentPurposeIdSet
+                                         && (CitedByConditionNumber(
+                                                 qualifierSearchText,
+                                                 "purposes?",
+                                                 documentPurpose.Id)
+                                             || CitedDirectly(
+                                                 qualifierSearchText,
+                                                 "purposes?",
+                                                 documentPurpose.Id));
 
             var textContains = textContainsPurposeName1
                                || textContainsPurposeName2
                                || textContainsPurposeId1
-                               || textContainsPurposeId2;
+                               || textContainsPurposeId2
+                               || textContainsPurposeId3;
 
             var matchedDocumentPurpose = limitPurposes?
                 .FirstOrDefault(lp => lp.Id?.Equals(documentPurpose.Id, StringComparison.OrdinalIgnoreCase) == true
@@ -2990,42 +3016,58 @@ public static class AbstractionLicenceSchemaConverter
                 : "[NEVER_FIND_THIS]";
 
             var textContainsPointName1 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              nameInSingleQuotes,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName2 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointExplicit,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName3 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointExplicitAlt,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName4 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointInQuotesExplicit,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName5 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointInQuotesExplicitAlt,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName6 = documentPointNameSet &&
                                          documentPoint.Name!.Length > 10 &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              documentPoint.Name!,
                                              StringComparison.OrdinalIgnoreCase);
+
+            // A limit can name a point by the label inside its own description - "Abstraction
+            // Points 1 (The Ings) and 2 (the Pond)" - neither the condition number nor the marker.
+            var descriptionLabel = PointLabelFromDescription(documentPoint.Description);
+
+            var textContainsPointName7 = descriptionLabel != null
+                                         && qualifierSearchText.Contains(
+                                             descriptionLabel,
+                                             StringComparison.OrdinalIgnoreCase);
+
+            var textContainsPointName8 = CitedByConditionNumber(
+                qualifierSearchText,
+                "points?",
+                documentPoint.Id);
 
             var textContainsPoint = textContainsPointName1
                                     || textContainsPointName2
                                     || textContainsPointName3
                                     || textContainsPointName4
                                     || textContainsPointName5
-                                    || textContainsPointName6;
+                                    || textContainsPointName6
+                                    || textContainsPointName7
+                                    || textContainsPointName8;
 
             if (!textContainsPoint || limitPoints?.Any(lp => lp.Id == documentPoint.Name) == true)
             {
@@ -3090,7 +3132,9 @@ public static class AbstractionLicenceSchemaConverter
             g.Purposes?.Count(p => p.IsImplicit != true) > 0
             && g.Purposes?.Count(p => p.IsImplicit != true) != allPurposes.Length);
 
-        var containsUnderThisLicenceText = abstractionLimitPointSubText.Contains("under this licence");
+        var containsUnderThisLicenceText =
+            abstractionLimitPointSubText.Contains("under this licence")
+            || abstractionLimitPointSubText.Contains("under the licence");
 
         // Need to see if there are any limits that were for a single point or purpose and this has
         // multiple points or purposes
@@ -5254,5 +5298,145 @@ public static class AbstractionLicenceSchemaConverter
                 }
             }
         }
+    }
+
+    private static string? PointLabelFromDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+
+        var match = Regex.Match(description, @"\(([^)]{4,})\)");
+
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    // A clause introduces its limits with "The aggregate quantity ... shall not exceed" and never
+    // ends with it, so that sentence trailing a clause's own values heads the clause below.
+    private static readonly string[] LimitUnits = ["cubic metres", "litres", "gallons"];
+
+    private static void MoveTrailingAggregateHeadingToNextClause(List<LabelGroupResult> clauses)
+    {
+        for (var i = 0; i < clauses.Count - 1; i++)
+        {
+            var lines = clauses[i].Text;
+
+            if (lines == null || lines.Count < 2)
+            {
+                continue;
+            }
+
+            var headingStart = -1;
+
+            // From 1: the first line carries the clause number and DocumentIdentifier comes from it.
+            for (var line = 1; line < lines.Count; line++)
+            {
+                if (!lines[line].Text.TrimStart()
+                        .StartsWith("The aggregate quantity", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                headingStart = line;
+                break;
+            }
+
+            if (headingStart < 1)
+            {
+                continue;
+            }
+
+            var clauseAlreadyGaveItsValues = lines
+                .Take(headingStart)
+                .Any(line => LimitUnits.Any(unit =>
+                    line.Text.Contains(unit, StringComparison.OrdinalIgnoreCase)));
+
+            if (!clauseAlreadyGaveItsValues)
+            {
+                continue;
+            }
+
+            clauses[i].Text = lines.Take(headingStart).ToList();
+            clauses[i + 1].Text = lines.Skip(headingStart)
+                .Concat(clauses[i + 1].Text ?? [])
+                .ToList();
+        }
+    }
+
+    // A limit can qualify itself by pointing at another condition - "For the purpose of condition
+    // 4.1", "for the points specified in conditions 2.1 and 2.2" - and otherwise reads unqualified.
+    private static bool CitedByConditionNumber(string text, string qualifierPattern, string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return false;
+        }
+
+        var references = Regex.Matches(
+            text,
+            $@"\b{qualifierPattern}\b[^.:;]{{0,24}}?\bconditions?\b([^:;]{{0,24}})",
+            RegexOptions.IgnoreCase);
+
+        return references.Any(reference => Regex.IsMatch(
+            reference.Groups[1].Value,
+            $@"(?<![\d.]){Regex.Escape(identifier)}(?![\d])"));
+    }
+
+    // "6.1 Abstraction Point A and B" heads 6.1.1 and 6.1.2: the qualifier is on the heading and
+    // the values on the sub-clauses, so neither binds a point alone.
+    private static Dictionary<LabelGroupResult, string> HeadingQualifierTextByClause(
+        List<LabelGroupResult> clauses)
+    {
+        var identified = clauses
+            .Select(clause => (Clause: clause, Identifier: ClauseIdentifier(clause)))
+            .Where(x => !string.IsNullOrWhiteSpace(x.Identifier))
+            .ToList();
+
+        var qualifiers = new Dictionary<LabelGroupResult, string>();
+
+        foreach (var (clause, identifier) in identified)
+        {
+            var heading = identified.FirstOrDefault(other =>
+                other.Identifier != identifier
+                && identifier!.StartsWith(other.Identifier + ".", StringComparison.Ordinal));
+
+            // Only the heading's own line: its Text runs on into the sub-clauses below it, so the
+            // whole block would drag their values in and no longer read as a heading at all.
+            var headingLine = heading.Clause?.Text?.FirstOrDefault()?.Text;
+
+            if (string.IsNullOrWhiteSpace(headingLine)
+                || LimitUnits.Any(unit => headingLine.Contains(unit, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            qualifiers[clause] = headingLine;
+        }
+
+        return qualifiers;
+    }
+
+    private static string? ClauseIdentifier(LabelGroupResult clause) =>
+        clause.SubResults
+            .FirstOrDefault(sr => sr.MatchedLabelName == "DocumentIdentifier")?
+            .Text?
+            .FirstOrDefault()?
+            .Text;
+
+    // "For Purpose 4.1" names a purpose by condition number with no "condition" keyword to anchor
+    // on. The run stops at a colon so the limit values below cannot bind a purpose.
+    private static bool CitedDirectly(string text, string qualifierPattern, string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return false;
+        }
+
+        var runs = Regex.Matches(text, $@"\b{qualifierPattern}\b([^:;]{{0,40}})", RegexOptions.IgnoreCase);
+
+        return runs.Any(run => Regex.IsMatch(
+            run.Groups[1].Value,
+            $@"(?<![\w.]){Regex.Escape(identifier)}(?![\d])"));
     }
 }

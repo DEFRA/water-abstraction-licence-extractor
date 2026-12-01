@@ -1368,21 +1368,16 @@ public static class AbstractionLicenceSchemaConverter
                         agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
-                        AggregateDifferenceReasonName[] reasonNames = [];
+                        AggregateDifferenceReason[] variationReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out reasonNames));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out variationReasons));
 
                         var variations = new List<AggregateVariation>();
                         variations.AddRange(primary.Variations ?? []);
                         variations.Add(AggregateVariation.FromAggregate(
                             aggregate,
-                            reasonNames
-                                .Select(reasonName => new AggregateDifferenceReason
-                                {
-                                    Name = reasonName
-                                })
-                                .ToArray(),
+                            variationReasons,
                             percentageLikeness));
 
                         primary.Variations = variations.ToArray();

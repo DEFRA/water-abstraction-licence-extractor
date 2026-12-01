@@ -16,7 +16,8 @@
         {
           "variationReasons": [
             {
-              "name": "DifferentOrderOnly"
+              "name": "DifferentOrderOnly",
+              "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
             }
           ],
           "percentageSimilarity": 100,
@@ -70,7 +71,8 @@
         {
           "variationReasons": [
             {
-              "name": "DifferentOrderOnly"
+              "name": "DifferentOrderOnly",
+              "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
             }
           ],
           "percentageSimilarity": 100,
@@ -308,7 +310,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,
@@ -362,7 +365,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,
@@ -708,7 +712,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,
@@ -762,7 +767,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,
@@ -1106,7 +1112,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,
@@ -1160,7 +1167,8 @@
               {
                 "variationReasons": [
                   {
-                    "name": "DifferentOrderOnly"
+                    "name": "DifferentOrderOnly",
+                    "detail": "Aggregates are the same (only different by the perspective of which licence they were found in)"
                   }
                 ],
                 "percentageSimilarity": 100,

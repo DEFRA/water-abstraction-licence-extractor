@@ -97,11 +97,11 @@ public class Aggregate : AbstractionLimitGroup
 
     public AggregateVariation[]? Variations { get; set; }
 
-    public AggregateDiscrepancies? Discrepancy { get; private set; }
+    public AggregateDiscrepancies? Discrepancies { get; private set; }
     
-    public void SetHasDiscrepancy(string? sourceLicenceNumber)
+    public void SetHasDiscrepancy(string? licenceNumber)
     {
-        Discrepancy = AggregateHelper.GetDiscrepanciesBetweenAggregateAndVariations(this);
+        Discrepancies = AggregateHelper.GetDiscrepanciesBetweenAggregateAndVariations(this, licenceNumber);
     }
 
     public static string GetOrderedLicenceNumberString(Aggregate aggregate)

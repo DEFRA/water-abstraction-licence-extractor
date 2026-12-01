@@ -193,15 +193,8 @@ public static class AggregateVariationHelper
                             variation,
                             matchingSourceAggregate,
                             out percentageLikeness,
-                            out var reasonNames);
-
-                        var variationReasons = reasonNames
-                            .Select(reasonName => new AggregateDifferenceReason
-                            {
-                                Name = reasonName
-                            })
-                            .ToArray();
-
+                            out var variationReasons);
+                        
                         variation.VariationReasons = variationReasons;
                         variation.PercentageSimilarity = percentageLikeness;
                     }

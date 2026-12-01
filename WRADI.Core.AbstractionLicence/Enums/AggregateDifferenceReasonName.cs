@@ -14,5 +14,9 @@ public enum AggregateDifferenceReasonName
     SingleLinkedLicenceIsDifferent = 9,
     MissingLimits = 10,
     AdditionalLimits = 11,
-    LimitHasDifferentValue = 12
+    LimitHasDifferentValue = 12,
+    PointsAreDifferent = 13,
+    PurposesAreDifferent = 14,
+    TimeCutoffIsDifferent = 15,
+    TimePeriodIsDifferent = 16
 }

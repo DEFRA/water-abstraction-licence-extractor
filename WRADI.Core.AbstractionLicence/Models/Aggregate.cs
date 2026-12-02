@@ -104,18 +104,6 @@ public class Aggregate : AbstractionLimitGroup
         Discrepancies = AggregateHelper.GetDiscrepanciesBetweenAggregateAndVariations(this, licenceNumber);
     }
 
-    public static string GetOrderedLicenceNumberString(Aggregate aggregate)
-    {
-        var allLicences = (aggregate.LinkedLicences ?? []).ToList();
-        
-        if (!string.IsNullOrWhiteSpace(aggregate.SourceLicenceNumber))
-        {
-            allLicences.Add(aggregate.SourceLicenceNumber);
-        }
-
-        return string.Join('_', allLicences.OrderBy(ll => ll));
-    }
-
     // Placeholder for user-entered aggregate description - not populated in scrape output.
     public string? Description { get; set; }
 

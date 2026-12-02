@@ -294,7 +294,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
-                Detail = [$"The combined total for variation {otherAggregate.Id} is {otherAggregate.GetCombinedLimitValue()}, " +
+                Detail = [$"The combined total for {otherAggregate.Id} is {otherAggregate.GetCombinedLimitValue()}, " +
                     $"where as the combined total for {sourceAggregate.Id} is {sourceAggregate.GetCombinedLimitValue()}"]
             });
         }

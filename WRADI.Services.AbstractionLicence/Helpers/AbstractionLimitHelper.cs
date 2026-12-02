@@ -218,8 +218,13 @@ public static class AbstractionLimitHelper
                     // At a limit level
                     foreach (var matchingIndividualGroupLimit in matchingIndividualGroup.Limits)
                     {
-                        var containedInList = matchingIndividualGroupLimit.ContainedIn!.ToList();
+                        var containedInList = matchingIndividualGroupLimit.ContainedIn?.ToList();
 
+                        if (containedInList == null)
+                        {
+                            throw new ArgumentNullException("Contained In list should not be null");
+                        }
+                        
                         if (containedInList.Any(ci => ci.Source == InformationSource.Nald))
                         {
                             // Already have it in contained in

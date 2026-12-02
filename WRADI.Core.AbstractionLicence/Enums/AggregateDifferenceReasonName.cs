@@ -3,7 +3,7 @@ namespace WRADI.Core.AbstractionLicence.Enums;
 public enum AggregateDifferenceReasonName
 {
     Unknown = 0,
-    NoLinkBackFromLicencePerspective = 1,
+    NoOutgoingVersionOfAggregate = 1,
     DifferentLinkedLicences = 2,
     CombinedTotalDifferent = 3,
     IsSuperset = 4,
@@ -18,5 +18,7 @@ public enum AggregateDifferenceReasonName
     PointsAreDifferent = 13,
     PurposesAreDifferent = 14,
     TimeCutoffIsDifferent = 15,
-    TimePeriodIsDifferent = 16
+    TimePeriodIsDifferent = 16,
+    NoIncomingVersionOfAggregateNotAllLicencesAvailable = 17,
+    NoIncomingVersionOfAggregate = 18
 }

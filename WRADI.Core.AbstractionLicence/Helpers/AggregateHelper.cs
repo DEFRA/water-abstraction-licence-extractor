@@ -385,10 +385,11 @@ public static class AggregateHelper
         
         return (percentageLikeness, uniqueReasons);
     }
-    
-    public static AggregateDiscrepancies? GetDiscrepanciesBetweenAggregateAndVariations(
+
+    private static AggregateDiscrepancies? GetDiscrepanciesBetweenAggregateAndVariations(
         Aggregate aggregate,
-        string? licenceNumber)
+        string? licenceNumber,
+        List<Licence> allLicences)
     {
         AggregateDiscrepancies? returnDiscrepancy = null;
         
@@ -402,7 +403,7 @@ public static class AggregateHelper
                 HasDiscrepancies = true,
                 DiscrepancyReasons = [new AggregateDifferenceReason
                 {
-                    Name = AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective,
+                    Name = AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate,
                     Detail = [$"This aggregate is incoming only. Licence {licenceNumber} does not make mention of it"]
                 }]
             };
@@ -412,7 +413,42 @@ public static class AggregateHelper
 
         if (aggregate.Variations == null || aggregate.Variations.Length == 0)
         {
-            return null;
+            var aggregateIsOutgoing = aggregate.SourceLicenceNumber == licenceNumber;
+
+            AggregateDifferenceReasonName name;
+            string detail;
+            
+            if (aggregateIsOutgoing)
+            {
+                var allLicencesAvailable = aggregate.LinkedLicences?
+                    .All(ll => allLicences.Any(l => l.LicenceNumber?.Value == ll && l.Status == ScrapeStatus.Ok)) == true;
+                
+                if (allLicencesAvailable)
+                {
+                    name = AggregateDifferenceReasonName.NoIncomingVersionOfAggregate;
+                    detail = "No accompanying incoming version of this aggregate in at least one of the licences referenced";
+                }
+                else
+                {
+                    name = AggregateDifferenceReasonName.NoIncomingVersionOfAggregateNotAllLicencesAvailable;
+                    detail =  "We did not have access to the referenced licences, so could not calculate if an accompanying incoming version of this aggregate was there";
+                }
+            }
+            else
+            {
+                name = AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate;
+                detail = $"{licenceNumber} does not link to the licences in {aggregate.Id}";
+            }
+            
+            return new AggregateDiscrepancies
+            {
+                HasDiscrepancies = true,
+                DiscrepancyReasons = [new AggregateDifferenceReason
+                {
+                    Name =  name,
+                    Detail = [detail]
+                }]
+            };
             
             // TODO this is menat to be about finding things without a backlink but isnt working right
             returnDiscrepancy = new AggregateDiscrepancies
@@ -479,11 +515,11 @@ public static class AggregateHelper
         return returnDiscrepancy;
     }
     
-    public static void SetDiscrepancyInfo(List<LicenceSet> licenceSets)
+    public static void SetDiscrepancyInfo(List<LicenceSet> licenceSets, List<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)
         {
-            SetDiscrepancyInfo(licenceSet.Licences);
+            SetDiscrepancyInfoForLicences(licenceSet.Licences, allLicences);
             
             if (licenceSet.AggregateSets == null)
             {
@@ -492,24 +528,23 @@ public static class AggregateHelper
 
             foreach (var aggregate in licenceSet.AggregateSets!)
             {
-                aggregate.SetHasDiscrepancy(licenceSet.Licences[0].LicenceNumber?.Value);
+                aggregate.Discrepancies = GetDiscrepanciesBetweenAggregateAndVariations(
+                    aggregate,
+                    licenceSet.Licences[0].LicenceNumber?.Value,
+                    allLicences);
             }
         }
     }
     
-    private static void SetDiscrepancyInfo(IEnumerable<Licence> licences)
+    private static void SetDiscrepancyInfoForLicences(IEnumerable<Licence> licences, List<Licence> allLicences)
     {
         var okayLicences = licences
             .Where(l => l.Status == ScrapeStatus.Ok)
             .ToList();
 
-        foreach (var licence in okayLicences)
+        foreach (var licence in okayLicences
+            .Where(licence => !string.IsNullOrWhiteSpace(licence.LicenceNumber?.Value)))
         {
-            if (string.IsNullOrWhiteSpace(licence.LicenceNumber?.Value))
-            {
-                continue;
-            }
-            
             if (licence.AbstractionLimits.Aggregates == null)
             {
                 continue;
@@ -517,7 +552,10 @@ public static class AggregateHelper
             
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                aggregate.SetHasDiscrepancy(licence.LicenceNumber?.Value);
+                aggregate.Discrepancies = GetDiscrepanciesBetweenAggregateAndVariations(
+                    aggregate,
+                    licence.LicenceNumber?.Value,
+                    allLicences);
             }
         }
     }
@@ -711,8 +749,14 @@ public static class AggregateHelper
                     var licenceSetLicence = licenceSet.Licences
                         .FirstOrDefault(l => l.LicenceNumber?.Value == linkedLicence);
 
-                    if (licenceSetLicence?.AbstractionLimits.Aggregates == null)
+                    if (licenceSetLicence == null)
                     {
+                        continue;
+                    }
+                    
+                    if (licenceSetLicence.AbstractionLimits.Aggregates == null)
+                    {
+                        licenceSetLicence.AbstractionLimits.Aggregates = [aggregate.Clone()];
                         continue;
                     }
 

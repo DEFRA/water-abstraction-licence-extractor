@@ -97,13 +97,8 @@ public class Aggregate : AbstractionLimitGroup
 
     public AggregateVariation[]? Variations { get; set; }
 
-    public AggregateDiscrepancies? Discrepancies { get; private set; }
+    public AggregateDiscrepancies? Discrepancies { get; set; }
     
-    public void SetHasDiscrepancy(string? licenceNumber)
-    {
-        Discrepancies = AggregateHelper.GetDiscrepanciesBetweenAggregateAndVariations(this, licenceNumber);
-    }
-
     // Placeholder for user-entered aggregate description - not populated in scrape output.
     public string? Description { get; set; }
 

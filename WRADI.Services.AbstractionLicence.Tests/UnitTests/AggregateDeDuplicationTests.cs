@@ -169,7 +169,7 @@ public class AggregateDeDuplicationTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.NoLinkBackFromLicencePerspective),
+                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate),
                 AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences))
             .Build();
 

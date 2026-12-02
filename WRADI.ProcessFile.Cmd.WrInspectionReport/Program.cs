@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using WALE.ProcessFile.Core.Constants;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -103,7 +104,7 @@ async Task ProgramAsync(IConfiguration configurationItem, string[] programArgs)
 
             // "Done" means a real result, not just a row - an Error row (e.g. from a bug since
             // fixed) should be retried, not treated as complete.
-            if (existingResult == null || string.Equals(existingResult.Status, "Error", StringComparison.OrdinalIgnoreCase))
+            if (existingResult == null || existingResult.Status == ScrapeStatus.Error)
             {
                 remainingCandidates.Add(candidate);
             }

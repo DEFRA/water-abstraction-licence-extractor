@@ -24,7 +24,7 @@ public class TestPdfDataExtractorService(Dictionary<string, MatchesResult> data)
         {
             var matchesResult = new MatchesResult
             {
-                Status = nameof(ScrapeStatus.Ok),
+                Status = ScrapeStatus.NotFound,
                 Filename = pdfFileName,
                 Matches = [
                     new()

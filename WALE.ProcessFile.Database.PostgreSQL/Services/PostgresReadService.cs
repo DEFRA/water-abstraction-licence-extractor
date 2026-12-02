@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using WALE.ProcessFile.Core.Constants;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -702,7 +703,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
         if (matchesResult != null)
         {
             matchesResult.MatchesResultId = matchesResultId;
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;
@@ -734,7 +737,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
 
         if (matchesResult != null)
         {
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;
@@ -773,7 +778,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
         if (matchesResult != null)
         {
             matchesResult.MatchesResultId = result.MatchesResultId;
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;

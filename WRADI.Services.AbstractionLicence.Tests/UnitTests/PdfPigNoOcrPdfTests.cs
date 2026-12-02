@@ -78,7 +78,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence1.AbstractionLimits.Aggregates);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-C30", licence1.AbstractionLimits.Aggregates[0].Id);
-        Assert.Null(licence1.AbstractionLimits.Aggregates[0].Discrepancies); // TODO - Should have one to say no incoming
+        Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Discrepancies);
+        Assert.True(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.HasDiscrepancies);
+        Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons);
+        Assert.Equal(AggregateDifferenceReasonName.NoIncomingVersionOfAggregate, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
+        Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Equal("No accompanying incoming version of this aggregate in at least one of the licences referenced", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal("LIM10101001-10101002", licence1.AbstractionLimits.Aggregates[0].LicenceSetId);
         Assert.False(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -101,7 +107,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence2.LinkedLicences[0].ContainedIn!);
         Assert.Equal(InformationDirection.Incoming, licence2.LinkedLicences[0].ContainedIn![0].Direction);
         
-        Assert.Null(licence2.AbstractionLimits.Aggregates);
+        Assert.NotNull(licence2.AbstractionLimits.Aggregates![0].Discrepancies);
+        Assert.True(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.HasDiscrepancies);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons);
+        Assert.Equal(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate, licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Equal("1/01/01/002 does not link to the licences in 10101001-LVUNKNOWN-LL-10101002-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);
         
@@ -112,7 +124,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-C30", licenceSets[0].AggregateSets![0].Id);
         Assert.Null(licenceSets[0].AggregateSets![0].LicenceSetId);
         Assert.Equal("1/01/01/001", licenceSets[0].AggregateSets![0].SourceLicenceNumber);
-        Assert.Null(licenceSets[0].AggregateSets![0].Discrepancies);
+        Assert.NotNull(licenceSets[0].AggregateSets![0].Discrepancies);
+        Assert.True(licenceSets[0].AggregateSets![0].Discrepancies!.HasDiscrepancies);
+        Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons);
+        Assert.Equal(AggregateDifferenceReasonName.NoIncomingVersionOfAggregate, licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Name);
+        Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Equal("No accompanying incoming version of this aggregate in at least one of the licences referenced", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Single(licenceSets[0].AggregateSets![0].LinkedLicences!);
         Assert.Single(licenceSets[0].AggregateSets![0].Limits);
         Assert.Equal(30, licenceSets[0].AggregateSets![0].Limits[0].Value);

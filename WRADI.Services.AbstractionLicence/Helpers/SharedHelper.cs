@@ -240,8 +240,12 @@ public static class SharedHelper
                 }
             }
         }
+
+        var allLicences = allLicenceSets
+            .SelectMany(l => l.Licences)
+            .ToList();
         
-        AggregateHelper.SetDiscrepancyInfo(allLicenceSets);
+        AggregateHelper.SetDiscrepancyInfo(allLicenceSets, allLicences);
     }
 
     private static int GetInt32(object jsonObject)

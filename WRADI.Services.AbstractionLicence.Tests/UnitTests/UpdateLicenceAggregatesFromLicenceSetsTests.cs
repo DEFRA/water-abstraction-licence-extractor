@@ -208,7 +208,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var setAggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
 
         var licence = LicenceBuilder.A()
-            .Numbered("1/2/3")
+            .Numbered("6/7/8")
             .LinkedTo(LicenceBuilder.LinkTo("4/5/6"))
             .Build();
 

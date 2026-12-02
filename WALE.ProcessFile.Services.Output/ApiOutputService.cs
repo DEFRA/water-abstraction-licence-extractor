@@ -15,6 +15,26 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 {
     public string? OutputFolder { get; set; }
     
+    // A 429 is an exhausted retry rather than a first throttle where the client carries
+    // GetTooManyRequestsBackoffPolicy, which the pipeline's does and the Tools ones do not.
+    // Absence is 204 with an empty body, which stays a success.
+    private async Task<string> GetSuccessfulContentAsync(string path)
+    {
+        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+            httpClient.GetAsync(path));
+
+        var content = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"{(int)response.StatusCode} {response.StatusCode} from {path} - "
+                + content[..Math.Min(content.Length, 200)]);
+        }
+
+        return content;
+    }
+
     public Task SetupAsync()
     {
         return Task.CompletedTask;
@@ -32,9 +52,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/Extractor/Images/Thumbnail?fileId={fileId}&serviceName={pdfServiceName}&pageNumber={pageNumber}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
             
         if (string.IsNullOrEmpty(content))
         {
@@ -51,9 +69,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/Extractor/Images/GetPageScreenshot?fileId={fileId}&serviceName={pdfServiceName}&pageNumber={pageNumber}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
             
         if (string.IsNullOrEmpty(content))
         {
@@ -303,9 +319,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
                    + $"?skip={skip}&take={take}"
                    + (string.IsNullOrEmpty(status) ? string.Empty : $"&status={Uri.EscapeDataString(status)}");
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
@@ -316,9 +330,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         var result = JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
@@ -335,13 +347,22 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
             JsonHelper.GetWireSerializerOptions())!.FailureGroups;
+    }
+
+    public async Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId)
+    {
+        var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
+
+        var content = await GetSuccessfulContentAsync(path);
+
+        return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
+            content,
+            JsonHelper.GetWireSerializerOptions())!.FilesWithNoResult;
     }
 
     public async Task<int> GetProcessRunNonOkFilesCountAsync(int processRunId, string? status, string? exception)
@@ -349,9 +370,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0"
                    + (string.IsNullOrEmpty(status) ? string.Empty : $"&status={Uri.EscapeDataString(status)}");
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
@@ -362,9 +381,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/FileData/GetSimpleMatchResults?processRunId={processRunId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<List<MatchResultSimple>>(
             content,
@@ -537,9 +554,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/FileData/GetMatchesResultByMatchesResultId?matchesResultId={matchesResultId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return string.IsNullOrEmpty(content)
             ? null
@@ -555,9 +570,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/FileData/GetMatchesResult?fileId={fileId}&processRunId={processRunId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return string.IsNullOrEmpty(content)
             ? null

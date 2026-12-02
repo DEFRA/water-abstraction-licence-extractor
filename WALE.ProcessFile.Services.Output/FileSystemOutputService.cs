@@ -304,6 +304,11 @@ public class FileSystemOutputService(string outputFolder) : IOutputService
         throw new NotImplementedException();
     }
 
+    public Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<ProcessRunFileCounts> GetProcessRunFileCountsAsync(int processRunId)
     {
         throw new NotImplementedException();

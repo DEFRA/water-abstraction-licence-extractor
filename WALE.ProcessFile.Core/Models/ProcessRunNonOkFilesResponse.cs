@@ -11,4 +11,6 @@ public class ProcessRunNonOkFilesResponse
     public int ProcessedFileCount { get; set; }
 
     public List<ProcessRunFailureGroup> FailureGroups { get; set; } = [];
+
+    public List<string> FilesWithNoResult { get; set; } = [];
 }

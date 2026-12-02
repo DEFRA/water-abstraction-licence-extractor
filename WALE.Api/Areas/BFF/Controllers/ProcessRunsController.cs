@@ -172,6 +172,7 @@ public class ProcessRunsController(
         var countsTask = outputService.GetProcessRunFileCountsAsync(processRunId);
         var groupsTask = outputService.GetProcessRunFailureGroupsAsync(processRunId);
         var countTask = outputService.GetProcessRunNonOkFilesCountAsync(processRunId, status, exception);
+        var noResultTask = outputService.GetProcessRunFilesWithNoResultAsync(processRunId);
 
         var items = take <= 0
             ? []
@@ -185,7 +186,8 @@ public class ProcessRunsController(
             TotalCount = await countTask,
             DeclaredFileCount = counts.Declared,
             ProcessedFileCount = counts.Processed,
-            FailureGroups = await groupsTask
+            FailureGroups = await groupsTask,
+            FilesWithNoResult = await noResultTask
         });
     }
 

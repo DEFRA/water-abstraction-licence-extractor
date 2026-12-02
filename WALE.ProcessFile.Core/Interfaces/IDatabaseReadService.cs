@@ -78,5 +78,7 @@ public interface IDatabaseReadService
 
     Task<List<ProcessRunFailureGroup>> GetProcessRunFailureGroupsAsync(int processRunId);
 
+    Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId);
+
     Task<ProcessRunFileCounts> GetProcessRunFileCountsAsync(int processRunId);
 }

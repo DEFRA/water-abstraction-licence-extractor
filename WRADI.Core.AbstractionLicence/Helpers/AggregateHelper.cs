@@ -412,6 +412,9 @@ public static class AggregateHelper
 
         if (aggregate.Variations == null || aggregate.Variations.Length == 0)
         {
+            return null;
+            
+            // TODO this is menat to be about finding things without a backlink but isnt working right
             returnDiscrepancy = new AggregateDiscrepancies
             {
                 // TODO Name?

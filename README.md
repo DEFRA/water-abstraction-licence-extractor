@@ -33,6 +33,18 @@ Example 'PostgresConnectionString' app settings;
 
 To run migrations, use the WALE.Tools.Database.PostgreSQL.MigrationRunner tool
 
+## Cloning a database (e.g. deployed dev -> local)
+
+Use the WALE.Tools.Database.PostgreSQL.Cloner tool. It copies the schema and data from a SOURCE database onto a TARGET database.
+**The target database is dropped and recreated**, and created if it doesn't already exist.
+
+- Requires Docker to be running. `pg_dump`/`pg_restore` run inside a throwaway `postgres:18` container, so you don't need local Postgres client tools.
+- Configure it with user secrets (or env vars) using `SOURCE_POSTGRESQL_*` and `TARGET_POSTGRESQL_*` keys (`HOST`, `PORT`, `DBNAME`, `USERNAME`, `PASSWORD`). `localhost` hosts are reached from the container via `host.docker.internal`, so a tunnelled source on localhost works.
+- Before it changes anything, you're asked to type the target database name. If the target host isn't local, you must also type the target host name.
+- Ownership and grants aren't copied (`--no-owner --no-privileges`), so the restored objects are owned by the target user.
+- `INCLUDE_NALD` (default `true`): set it to `false` to keep the target's existing `nald` schema. With `false`, every other schema is dropped and replaced, and `nald` is neither dropped nor copied. If the target DB doesn't exist yet, it's created without `nald`. The tool won't proceed if anything in `nald` depends on a schema it would drop. The migration history (`VersionInfo`) still comes from the source, so any `nald` changes made by migrations may be missing locally.
+- `PARALLEL_JOBS` (default: CPU count, capped at 8) sets how many parallel jobs pg_dump and pg_restore use. The dump is staged in a temporary Docker volume, which is removed afterwards.
+
 ## Generating TypeScript client
 (Requires NSwag CLI to be installed on your machine - `dotnet tool install --global NSwag.ConsoleCore`)
 This codegen is used to generate a TypeScript client for the API, so that we can easily consume it from the frontend.

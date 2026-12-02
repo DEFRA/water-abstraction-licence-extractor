@@ -4,12 +4,38 @@ import {waleApiBaseUrl} from '../api/apiClient.ts';
 import {getProcessRuns} from '../utils/dropDownUtils.tsx';
 import {processNotificationService} from '../utils/processNotificationService.ts';
 import {getEnvironmentColour, getEnvironmentName} from '../utils/environment.ts';
+import {
+    applyScheme,
+    applyTheme,
+    getStoredScheme,
+    getStoredTheme,
+    nextScheme,
+    schemeLabels,
+    themeLabels,
+    themes,
+    type ColourScheme,
+    type Theme
+} from '../utils/theme.ts';
 
 export function EnvironmentHeader() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
     const [runLabel, setRunLabel] = useState<string | null>(null);
     const [isConnected, setIsConnected] = useState(processNotificationService.isConnected);
+    const [theme, setTheme] = useState<Theme>(getStoredTheme);
+    const [scheme, setScheme] = useState<ColourScheme>(getStoredScheme);
+
+    const chooseTheme = (next: Theme) => {
+        setTheme(next);
+        applyTheme(next);
+    };
+
+    const switchScheme = () => {
+        const next = nextScheme(scheme);
+
+        setScheme(next);
+        applyScheme(next);
+    };
 
     const processRunId = Number(searchParams.get('processRunId')) || null;
     const environment = getEnvironmentName(waleApiBaseUrl);
@@ -112,8 +138,62 @@ export function EnvironmentHeader() {
                 </div>
             )}
 
-            <div style={{flex: 1, textAlign: 'right', fontSize: '18px', opacity: 0.9}}>
-                SignalR: {isConnected ? 'Connected' : 'Disconnected'}
+            <div
+                style={{
+                    flex: 1,
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    alignItems: 'baseline',
+                    gap: '14px',
+                    fontSize: '18px'
+                }}
+            >
+                <span style={{opacity: 0.9, whiteSpace: 'nowrap'}}>
+                    SignalR: {isConnected ? 'Connected' : 'Disconnected'}
+                </span>
+
+                {/* Both controls are styled inline so the styling they switch cannot restyle
+                    them out of legibility. */}
+                <select
+                    value={theme}
+                    onChange={(e) => chooseTheme(e.target.value as Theme)}
+                    title="Styling"
+                    style={{
+                        font: 'inherit',
+                        /* liststyles.css sets select { width: 100% } for the filter row. */
+                        width: 'auto',
+                        padding: '2px 6px',
+                        color: '#fff',
+                        background: 'rgba(255, 255, 255, 0.18)',
+                        border: '1px solid rgba(255, 255, 255, 0.6)',
+                        borderRadius: '3px',
+                        cursor: 'pointer'
+                    }}
+                >
+                    {themes.map(option => (
+                        <option key={option} value={option} style={{color: '#000'}}>
+                            {themeLabels[option]}
+                        </option>
+                    ))}
+                </select>
+
+                <button
+                    type="button"
+                    onClick={switchScheme}
+                    title={`Switch to ${schemeLabels[nextScheme(scheme)].toLowerCase()}`}
+                    style={{
+                        font: 'inherit',
+                        padding: '2px 10px',
+                        color: '#fff',
+                        background: 'rgba(255, 255, 255, 0.18)',
+                        border: '1px solid rgba(255, 255, 255, 0.6)',
+                        borderRadius: '3px',
+                        boxShadow: 'none',
+                        cursor: 'pointer'
+                    }}
+                >
+                    {schemeLabels[nextScheme(scheme)]}
+                </button>
             </div>
         </div>
     );

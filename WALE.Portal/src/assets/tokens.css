@@ -1,0 +1,16 @@
+/* The link and licence-set colours carry meaning the legend in LicencesTableFooters spells
+   out, so they are tokens rather than literals: the legend and the links must agree, and
+   dark needs its own values. Imported from main.tsx so they exist on every page, not only
+   the ones that pull in liststyles.css. */
+
+:root {
+    --wale-link-backlinked: #888;
+    --wale-link-in-limits: lightseagreen;
+    --wale-link-mentioned: #000;
+
+    --wale-set-limits: hotpink;
+    --wale-set-lineage: orange;
+    --wale-set-single: forestgreen;
+    --wale-set-other: #000;
+    --wale-set-unknown: red;
+}

@@ -1,0 +1,89 @@
+/* Neither govuk-frontend nor moj-frontend ships a dark scheme, so this redefines their own
+   :root tokens. Their component CSS reads those variables, so the design-system classes
+   follow without being restyled here one by one.
+
+   This reaches everything coloured by a stylesheet. It does NOT reach the ~244 inline
+   colour declarations in the components, which win the cascade: expect light panels inside
+   the verification modals until those move to classes. */
+
+html[data-scheme="dark"] {
+    /* Without this the native selects and scrollbars stay light. */
+    color-scheme: dark;
+
+    --govuk-text-colour: #e8eaed;
+    --govuk-secondary-text-colour: #9aa0a6;
+    --govuk-body-background-colour: #16191c;
+    --govuk-template-background-colour: #16191c;
+    --govuk-surface-background-colour: #1f2327;
+    --govuk-border-colour: #3c4043;
+    --govuk-surface-border-colour: #3c4043;
+    --govuk-input-border-colour: #9aa0a6;
+    --govuk-link-colour: #8ab4f8;
+    --govuk-link-visited-colour: #c58af9;
+    --govuk-link-hover-colour: #aecbfa;
+    --govuk-link-active-colour: #e8eaed;
+    --govuk-hover-colour: #24282c;
+    --govuk-error-colour: #f28b82;
+
+    /* The yellow focus state is the one GOV.UK colour that needs no dark variant - it is
+       already a deliberate maximum-contrast marker against both schemes. */
+
+    --wale-nav-bg: #24282c;
+    --wale-surface: #1f2327;
+}
+
+html[data-scheme="dark"] body {
+    background: #16191c;
+    color: #e8eaed;
+}
+
+/* The classic stylesheets predate the themes and hardcode their colours, so each surface
+   they paint needs naming here. */
+html[data-scheme="dark"] h1,
+html[data-scheme="dark"] .page-title,
+html[data-scheme="dark"] dl,
+html[data-scheme="dark"] ul {
+    color: #e8eaed;
+}
+
+html[data-scheme="dark"] h1 a { color: #8ab4f8; }
+html[data-scheme="dark"] h1 a.selected { color: #e8eaed; }
+
+html[data-scheme="dark"] table td,
+html[data-scheme="dark"] table th,
+html[data-scheme="dark"] table thead tr td {
+    border-color: #3c4043;
+    color: #e8eaed;
+}
+
+html[data-scheme="dark"] table thead tr a { color: #e8eaed; }
+
+html[data-scheme="dark"] .list-page-container { background: #16191c; }
+
+html[data-scheme="dark"] select,
+html[data-scheme="dark"] input[type="text"],
+html[data-scheme="dark"] input[type="search"],
+html[data-scheme="dark"] input[type="number"] {
+    color: #e8eaed;
+    background: #1f2327;
+    border-color: #5f6368;
+}
+
+html[data-scheme="dark"][data-theme="classic"] h1 a + a::before { color: #9aa0a6; }
+
+html[data-scheme="dark"] .row--odd { background-color: #1f2327; }
+html[data-scheme="dark"] .row--even { background-color: #16191c; }
+
+/* Same vocabulary as tokens.css, lifted to read on a dark background. Black becomes the
+   body text colour rather than an absence of colour. */
+html[data-scheme="dark"] {
+    --wale-link-backlinked: #9aa0a6;
+    --wale-link-in-limits: #4ecdc4;
+    --wale-link-mentioned: #e8eaed;
+
+    --wale-set-limits: #ff7eb6;
+    --wale-set-lineage: #ffb95a;
+    --wale-set-single: #5dd98c;
+    --wale-set-other: #e8eaed;
+    --wale-set-unknown: #ff8a80;
+}

@@ -1,0 +1,63 @@
+/* MOJ Frontend extends GOV.UK for internal caseworking tools, which is what this portal is.
+   Loaded after govuk-theme.css: the two carry equal specificity, so source order is what
+   lets these win. Only the differences live here. */
+
+/* The page renders its section links inside an h1, so the navigation bar has to be built
+   from that rather than from .moj-primary-navigation markup. */
+html[data-theme="moj"] h1,
+html[data-theme="moj"] #list-page h1 {
+    font-size: 16px;
+    font-weight: 400;
+    background: var(--wale-nav-bg);
+    margin: 0 0 16px;
+    padding: 0 20px;
+    line-height: 1;
+}
+
+html[data-theme="moj"] h1 a {
+    display: inline-block;
+    margin-right: 20px;
+    padding: 12px 0 8px;
+    color: var(--govuk-text-colour, #0b0c0c);
+    text-decoration: none;
+}
+
+html[data-theme="moj"] h1 a:hover {
+    color: var(--govuk-link-hover-colour, #0f385c);
+    box-shadow: inset 0 -4px var(--govuk-hover-colour, #cecece);
+}
+
+html[data-theme="moj"] h1 a.selected {
+    font-weight: 700;
+    box-shadow: inset 0 -4px var(--govuk-link-colour, #1a65a6);
+}
+
+/* MOJ's filter panel: a hairline box rather than a heavy border. */
+html[data-theme="moj"] .list-page-container {
+    background: var(--wale-surface);
+    box-shadow: inset 0 0 0 1px var(--govuk-border-colour, #cecece);
+    padding: 16px 20px 20px;
+}
+
+html[data-theme="moj"] {
+    --wale-nav-bg: #f3f3f3;
+    --wale-surface: #fff;
+
+    /* EnvironmentHeader is itself sticky at top: 0, so a table header stuck at 0 slides
+       underneath it. 26px at line-height 1.2 plus 10px padding each side. */
+    --wale-header-height: 51px;
+}
+
+/* A sticky header is the one thing a 20-column list page genuinely needs, and the reason
+   MOJ ships moj-scrollable-pane. Needs its own background or rows show through. */
+html[data-theme="moj"] table thead tr td,
+html[data-theme="moj"] table thead tr th {
+    position: sticky;
+    top: var(--wale-header-height);
+    z-index: 2;
+    background: var(--wale-surface);
+    box-shadow: inset 0 -2px var(--govuk-text-colour, #0b0c0c);
+    border-bottom: 0;
+}
+
+html[data-theme="moj"] table tbody tr:hover { background: var(--wale-nav-bg); }

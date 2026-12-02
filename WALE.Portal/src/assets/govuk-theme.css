@@ -1,0 +1,143 @@
+/* The compact base for both design-system themes. Maps the app's own element and id
+   selectors onto GOV.UK Frontend's tokens, so it has to
+   out-specify them rather than sit alongside. Inline style attributes still win over all of
+   this, which is why the inline-styled verification components are untouched by the toggle.
+   Colours come from govuk-frontend's :root custom properties - do not hardcode them, the v6
+   palette differs from v5 (links are #1a65a6, not #1d70b8). */
+
+html:is([data-theme="govuk"],[data-theme="moj"]) {
+    --wale-font: "GDS Transport", arial, helvetica, sans-serif;
+    --wale-button: #0f7a52;
+    --wale-button-shadow: #083d29;
+    --wale-button-hover: #0b5c3e;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) body {
+    font-family: var(--wale-font);
+    font-size: 16px;
+    line-height: 1.25;
+    color: var(--govuk-text-colour, #0b0c0c);
+    background: var(--govuk-body-background-colour, #fff);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) h1,
+html:is([data-theme="govuk"],[data-theme="moj"]) .page-title,
+html:is([data-theme="govuk"],[data-theme="moj"]) #list-page h1 {
+    font-family: var(--wale-font);
+    font-size: 24px;
+    line-height: 1.16667;
+    font-weight: 700;
+    color: var(--govuk-text-colour, #0b0c0c);
+    margin: 0 0 12px;
+}
+
+/* The nav carries no separators now, so the links need their own spacing. */
+html:is([data-theme="govuk"],[data-theme="moj"]) h1 a {
+    margin-right: 16px;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) h2 { font-family: var(--wale-font); font-size: 19px; font-weight: 700; line-height: 1.11111; }
+html:is([data-theme="govuk"],[data-theme="moj"]) h3 { font-family: var(--wale-font); font-size: 16px; font-weight: 700; line-height: 1.2; }
+
+html:is([data-theme="govuk"],[data-theme="moj"]) a,
+html:is([data-theme="govuk"],[data-theme="moj"]) dl a,
+html:is([data-theme="govuk"],[data-theme="moj"]) h1 a,
+html:is([data-theme="govuk"],[data-theme="moj"]) table thead tr a,
+html:is([data-theme="govuk"],[data-theme="moj"]) #rightPdf ul li a {
+    color: var(--govuk-link-colour, #1a65a6);
+    text-decoration: underline;
+    text-underline-offset: 0.1em;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) a:visited { color: var(--govuk-link-visited-colour, #54319f); }
+html:is([data-theme="govuk"],[data-theme="moj"]) a:hover { color: var(--govuk-link-hover-colour, #0f385c); }
+html:is([data-theme="govuk"],[data-theme="moj"]) a:active { color: var(--govuk-link-active-colour, #0b0c0c); }
+
+html:is([data-theme="govuk"],[data-theme="moj"]) a:focus,
+html:is([data-theme="govuk"],[data-theme="moj"]) button:focus,
+html:is([data-theme="govuk"],[data-theme="moj"]) select:focus,
+html:is([data-theme="govuk"],[data-theme="moj"]) input:focus {
+    outline: 3px solid transparent;
+    color: var(--govuk-focus-text-colour, #0b0c0c);
+    background-color: var(--govuk-focus-colour, #fd0);
+    box-shadow: 0 -2px var(--govuk-focus-colour, #fd0), 0 4px var(--govuk-focus-text-colour, #0b0c0c);
+    text-decoration: none;
+}
+
+/* GOV.UK tables carry no vertical rules and no zebra striping. */
+html:is([data-theme="govuk"],[data-theme="moj"]) table {
+    font-family: var(--wale-font);
+    font-size: 14px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    width: 100%;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) table td,
+html:is([data-theme="govuk"],[data-theme="moj"]) table th,
+html:is([data-theme="govuk"],[data-theme="moj"]) #licenceSets tbody tr td {
+    padding: 7px 12px 7px 0;
+    border: 0;
+    border-bottom: 1px solid var(--govuk-border-colour, #cecece);
+    text-align: left;
+    vertical-align: top;
+    color: var(--govuk-text-colour, #0b0c0c);
+    background: none;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) table thead tr td,
+html:is([data-theme="govuk"],[data-theme="moj"]) table thead tr th {
+    font-weight: 700;
+    border-bottom: 2px solid var(--govuk-text-colour, #0b0c0c);
+    background: none;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) table tbody tr:hover { background: var(--govuk-hover-colour, #cecece); }
+
+html:is([data-theme="govuk"],[data-theme="moj"]) button,
+html:is([data-theme="govuk"],[data-theme="moj"]) #backButton,
+html:is([data-theme="govuk"],[data-theme="moj"]) #continueButton {
+    font-family: var(--wale-font);
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 400;
+    padding: 6px 10px 5px;
+    border: 2px solid transparent;
+    border-radius: 0;
+    color: var(--govuk-inverse-text-colour, #fff);
+    background: var(--wale-button);
+    box-shadow: 0 2px 0 var(--wale-button-shadow);
+    cursor: pointer;
+    -webkit-appearance: none;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) button:hover { background: var(--wale-button-hover); }
+
+html:is([data-theme="govuk"],[data-theme="moj"]) select,
+html:is([data-theme="govuk"],[data-theme="moj"]) input[type="text"],
+html:is([data-theme="govuk"],[data-theme="moj"]) input[type="search"],
+html:is([data-theme="govuk"],[data-theme="moj"]) input[type="number"] {
+    font-family: var(--wale-font);
+    font-size: 16px;
+    line-height: 1.25;
+    height: auto;
+    padding: 4px;
+    border: 2px solid var(--govuk-input-border-colour, #0b0c0c);
+    border-radius: 0;
+    color: var(--govuk-text-colour, #0b0c0c);
+    background: #fff;
+}
+
+html:is([data-theme="govuk"],[data-theme="moj"]) ul,
+html:is([data-theme="govuk"],[data-theme="moj"]) td ul { font-family: var(--wale-font); }
+html:is([data-theme="govuk"],[data-theme="moj"]) td ul li { padding: 0 0 5px; }
+
+html:is([data-theme="govuk"],[data-theme="moj"]) .ai-line { color: var(--govuk-error-colour, #ca3535); }
+
+/* GOV.UK and MOJ tables carry no zebra striping. */
+html:is([data-theme="govuk"],[data-theme="moj"]) .row--odd,
+html:is([data-theme="govuk"],[data-theme="moj"]) .row--even {
+    background: none;
+}

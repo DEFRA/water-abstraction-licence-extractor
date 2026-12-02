@@ -5335,17 +5335,21 @@ public static class AbstractionLicenceSchemaConverter
                     if (otherLicence.AbstractionLimits.Aggregates != null)
                     {
                         otherLicenceLimits.AddRange(
-                            otherLicence.AbstractionLimits.Aggregates!.SelectMany(a => a.Limits));
+                            otherLicence.AbstractionLimits.Aggregates!
+                                .Where(a => a.Id != aggregate.Id)
+                                .SelectMany(a => a.Limits)
+                                .Where(l => l.PeriodType == limit.PeriodType));
                     }
 
                     if (otherLicence.AbstractionLimits.Individual != null)
                     {
                         otherLicenceLimits.AddRange(
-                            otherLicence.AbstractionLimits.Individual!.SelectMany(i => i.Limits));
+                            otherLicence.AbstractionLimits.Individual!
+                                .SelectMany(i => i.Limits)
+                                .Where(l => l.PeriodType == limit.PeriodType));
                     }
 
-                    var otherLicenceLimit = otherLicenceLimits.FirstOrDefault();
-                    if (otherLicenceLimit == null)
+                    if (otherLicenceLimits.Count == 0)
                     {
                         continue;
                     }
@@ -5353,8 +5357,8 @@ public static class AbstractionLicenceSchemaConverter
                     var units1 = limit.Units;
                     var value1 = limit.Value;
 
-                    var units2 = otherLicenceLimit.Units;
-                    var value2 = otherLicenceLimit.Value;
+                    var units2 = otherLicenceLimits.First().Units;
+                    var value2 = otherLicenceLimits.Sum(oll => oll.Value);
 
                     var differentUnits = units1?.Equals(units2) != true;
 

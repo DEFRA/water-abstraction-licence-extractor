@@ -96,11 +96,11 @@ function ProcessRunListItem({run}: ProcessRunListItemProps) {
                 </>
             )}
             &nbsp;({processRunFigures(run)})
-            {((run.filesErrored ?? 0) + (run.filesTransientErrored ?? 0) + unaccountedFiles(run)) > 0 && (
+            {((run.filesNonOk ?? 0) + unaccountedFiles(run)) > 0 && (
                 <>
                     &nbsp;
                     <Link to={{pathname: '/errors', search: `?processRunId=${run.processRunId}`}}>
-                        failed files
+                        see details
                     </Link>
                 </>
             )}

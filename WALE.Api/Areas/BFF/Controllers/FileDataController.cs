@@ -99,6 +99,15 @@ public class FileDataController(
         [FromQuery] Guid fileId,
         [FromQuery] int processRunId)
     {
+        // What the run recorded, so a converter change cannot alter a past run. A run without a
+        // stored form is converted here rather than reprojected, which would write today's output.
+        var storedForm = await wrInspectionReportSummaryReadService.GetFormAsync(fileId, processRunId);
+
+        if (storedForm != null)
+        {
+            return Ok(storedForm);
+        }
+
         var matchesResult = await outputService.GetMatchesResultAsync(fileId, processRunId);
         if (matchesResult == null) return Ok((string?)null);
 

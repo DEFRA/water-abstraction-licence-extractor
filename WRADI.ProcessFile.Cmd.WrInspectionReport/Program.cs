@@ -59,11 +59,25 @@ async Task ProgramAsync(IConfiguration configurationItem, string[] programArgs)
         ? await GetCandidatesFromS3Async(serviceProvider)
         : await GetCandidatesFromFinderAsync(serviceProvider);
 
+    var fileFilter = configurationItem.GetValue<string?>("FileFilter");
+
+    if (!string.IsNullOrWhiteSpace(fileFilter))
+    {
+        candidates = candidates
+            .Where(candidate => candidate.FilePath.StartsWith(fileFilter, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        ConsoleHelper.WriteLine(
+            $"INFO - WRADI.ProcessFile.Cmd.WrInspectionReport - FileFilter '{fileFilter}' left "
+            + $"{candidates.Count} candidate(s)");
+    }
+
     var settingsForDescription = serviceProvider.GetRequiredService<FileProcessAppSettings>();
 
     var description = (useS3Source
             ? "Local batch run from S3 wr51_ prefix"
             : "Local batch run from inspection_report_finder_result")
+        + (string.IsNullOrWhiteSpace(fileFilter) ? string.Empty : $", files matching '{fileFilter}'")
         + (!useS3Source && WrInspectionReportCandidateSelector.HasUploadWindow(
             settingsForDescription.UploadedFrom, settingsForDescription.UploadedTo)
             ? ", uploaded " + WrInspectionReportCandidateSelector.DescribeUploadWindow(

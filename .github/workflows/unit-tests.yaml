@@ -1,0 +1,41 @@
+name: Unit tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  unit-tests:
+    name: unit-tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Only the suites that need no database, no PDF corpus and no metered API. The
+      # integration suites and the accuracy harness join once the corpus is shared from S3.
+      - name: WALE.ProcessFile.Core
+        run: dotnet test WALE.ProcessFile.Core.Tests/WALE.ProcessFile.Core.Tests.csproj --nologo
+
+      - name: WRADI.ProcessFile.Local
+        run: dotnet test WRADI.ProcessFile.Local.Tests/WRADI.ProcessFile.Local.Tests.csproj --nologo
+
+      - name: WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence
+        run: >
+          dotnet test
+          WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Tests/WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Tests.csproj
+          --nologo
+
+      - name: WRADI.Services.AbstractionLicence
+        run: >
+          dotnet test
+          WRADI.Services.AbstractionLicence.Tests/WRADI.Services.AbstractionLicence.Tests.csproj
+          --nologo --filter "FullyQualifiedName~Tests.UnitTests"

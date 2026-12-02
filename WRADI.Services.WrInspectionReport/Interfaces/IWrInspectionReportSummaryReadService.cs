@@ -18,4 +18,6 @@ public interface IWrInspectionReportSummaryReadService
     Task<List<WrInspectionReportSummary>> GetForProcessRunAsync(int processRunId);
 
     Task<int> CountForProcessRunAsync(int processRunId);
+
+    Task<string?> GetFormAsync(Guid fileId, int processRunId);
 }

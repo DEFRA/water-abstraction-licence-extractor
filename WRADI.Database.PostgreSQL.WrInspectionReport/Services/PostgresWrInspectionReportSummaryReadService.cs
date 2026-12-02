@@ -98,6 +98,19 @@ public class PostgresWrInspectionReportSummaryReadService(INpgsqlDataSourceProvi
         return rows.Select(row => row.ToSummary()).ToList();
     }
 
+    public async Task<string?> GetFormAsync(Guid fileId, int processRunId)
+    {
+        await using var connection = dataSourceProvider.DataSource.CreateConnection();
+
+        return await connection.ExecuteScalarAsync<string?>(
+            """
+            SELECT form
+            FROM wr_inspection_report_summary
+            WHERE file_id = @FileId AND process_run_id = @ProcessRunId
+            """,
+            new { FileId = fileId, ProcessRunId = processRunId });
+    }
+
     public async Task<int> CountForProcessRunAsync(int processRunId)
     {
         await using var connection = dataSourceProvider.DataSource.CreateConnection();

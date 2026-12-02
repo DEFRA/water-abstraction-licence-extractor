@@ -38,10 +38,10 @@ export function LinkedLicencesListItem({linkedLicence, linkToEstate, onOpenRepor
             : "?";
 
     let color = backLink
-        ? "#888"
+        ? "var(--wale-link-backlinked)"
         : abstractionLimits
-            ? "lightseagreen"
-            : "black";
+            ? "var(--wale-link-in-limits)"
+            : "var(--wale-link-mentioned)";
 
     let linkedFileId = getFileId(licenceNumber);
     let linkedLicenceId = getLicenceId(licenceNumber);

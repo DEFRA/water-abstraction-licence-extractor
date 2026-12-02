@@ -237,9 +237,11 @@ function InspectionReportPage() {
     return (
         <div className="list-page-container">
 
-            <h1>
+            <div className="page-title">
                 Inspection Report Files - Process Run {processRunId}
-                {' | '}
+            </div>
+
+            <h1>
                 <a
                     href="#"
                     className={activeTab === 'files' ? 'selected' : ''}
@@ -249,7 +251,6 @@ function InspectionReportPage() {
                     }}>
                     Files
                 </a>
-                {' | '}
                 <a
                     href="#"
                     className={activeTab === 'actions' ? 'selected' : ''}
@@ -259,7 +260,6 @@ function InspectionReportPage() {
                     }}>
                     Actions
                 </a>
-                {' | '}
                 <a href="/inspectionReportVerification">Verification</a>
             </h1>
 

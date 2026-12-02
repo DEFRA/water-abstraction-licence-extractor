@@ -160,3 +160,23 @@ h1 a.selected {
   background-color: yellowgreen;
 }
 
+
+/* The nav separators used to be literal text nodes in the h1. They live here so the
+   design-system themes, which render the nav as a tab bar, leave them out. This file
+   loads under every theme, so the rule has to name classic rather than rely on it. */
+html[data-theme="classic"] h1 a + a::before {
+  content: ' | ';
+  color: #000;
+  font-weight: normal;
+}
+
+/* Carries what the h1 gave this text before its nav links moved out of it. */
+.page-title {
+  font-size: 14pt;
+  font-weight: bold;
+}
+
+/* Was set inline on every row, which beat the themes: a design system that wants no zebra
+   striping could not turn it off, and dark mode rendered the rows white. */
+.row--odd { background-color: #F6F6F6; }
+.row--even { background-color: #FAFAFA; }

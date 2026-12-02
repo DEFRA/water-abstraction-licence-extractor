@@ -20,18 +20,18 @@ export function LicenceSetsListItem({fileId, licenceId, matchesResultId, licence
     let others = licenceSetType === "licencesGroupedByOtherThenLimitsAndLineage";
     let lineage = licenceSetType === "licencesGroupedByLineage";
 
-    let color = groupedByAbstractionLimits ? "hotpink" : "red";
+    let color = groupedByAbstractionLimits ? "var(--wale-set-limits)" : "var(--wale-set-unknown)";
 
     if (singleLicenceOnly) {
-        color = "forestgreen";
+        color = "var(--wale-set-single)";
     }
 
     if (others) {
-        color = "black"
+        color = "var(--wale-set-other)"
     }
 
     if (lineage) {
-        color = "orange"
+        color = "var(--wale-set-lineage)"
     }
 
     return (

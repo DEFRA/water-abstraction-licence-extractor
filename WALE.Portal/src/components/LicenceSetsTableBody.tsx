@@ -164,7 +164,7 @@ function renderListRow(
     onOpenLicenceSetReport: (fileId: string, licenceId: number, matchesResultId: number, licenceSetId: string) => void
 ) {
     const oddRow = i % 2 === 0;
-    const backgroundColor = oddRow ? "#F6F6F6" : "#FAFAFA";
+    const rowClass = oddRow ? "row--odd" : "row--even";
     const licenceSetId = licenceSet.licenceSetId!;
 
     const licencesInSet = getLicencesInSet(dataSorted, licenceSetId);
@@ -173,7 +173,7 @@ function renderListRow(
     const licenceInSetType = getLicenceSetTypeClass(firstLicenceInSet.licenceSets?.find(x => x.licenceSetId === licenceSetId)?.licenceSetType);
 
     rows.push(
-        <tr key={`${licenceSetId}-0`} style={{backgroundColor}} className={`indent-level-${indentLevel}`}>
+        <tr key={`${licenceSetId}-0`} className={`${rowClass} indent-level-${indentLevel}`}>
             <td rowSpan={licencesInSet.length} style={{textAlign: 'center'}}>
                 {licencesInSet.map((item, _) => (
                     !!item.thumbnailUrl ? (
@@ -223,7 +223,7 @@ function renderListRow(
         const currentLicenceInSetType = getLicenceSetTypeClass(licenceInSet.licenceSets?.find(x => x.licenceSetId === licenceSetId)?.licenceSetType);
 
         rows.push(
-            <tr key={`${licenceSetId}-${j}`} style={{backgroundColor}} className={`indent-level-${indentLevel}`}>
+            <tr key={`${licenceSetId}-${j}`} className={`${rowClass} indent-level-${indentLevel}`}>
                 <td className={currentLicenceInSetType}>{licenceInSet.licenceNumber}</td>
                 <td className='filename-cell'>
                     {!!licenceInSet.filename && licenceInSet.filename !== '--' ? (

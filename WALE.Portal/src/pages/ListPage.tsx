@@ -284,7 +284,6 @@ function ListPageContent({processRunId}: {processRunId: number}) {
                     }}>
                     Licences
                 </a>
-                {' | '}
                 <a
                     href="#"
                     id="licenceSetsLink"
@@ -295,7 +294,6 @@ function ListPageContent({processRunId}: {processRunId: number}) {
                     }}>
                     Licence sets
                 </a>
-                {' | '}
                 <a
                     href="#"
                     id="filesLink"
@@ -306,7 +304,6 @@ function ListPageContent({processRunId}: {processRunId: number}) {
                     }}>
                     Files
                 </a>
-                {' | '}
                 <a
                     href="#"
                     id="actionsLink"

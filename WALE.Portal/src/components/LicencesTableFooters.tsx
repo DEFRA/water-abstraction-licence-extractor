@@ -53,18 +53,18 @@ export function LicencesTableFooters({ totals, cumulativeTotals }: LicencesTable
                     fontWeight: 'normal', verticalAlign: 'top', fontSize: '10pt'
                 }}>
                     <span style={{
-                        color: 'lightseagreen', fontWeight: 'bold'
+                        color: 'var(--wale-link-in-limits)', fontWeight: 'bold'
                     }}>Blue</span> - Mentioned in limits<br/>
                     &nbsp;&nbsp;
                     <span style={{
-                        color: 'lightseagreen', fontWeight: 'bold', textDecoration: 'underline'
+                        color: 'var(--wale-link-in-limits)', fontWeight: 'bold', textDecoration: 'underline'
                     }}>+underlined</span> - File found<br/>
                     <span style={{
-                        color: '#888', fontWeight: 'bold'
+                        color: 'var(--wale-link-backlinked)', fontWeight: 'bold'
                     }}>Grey</span> - Back linked<br/>
                     &nbsp;&nbsp;
                     <span style={{
-                        color: '#888', fontWeight: 'bold', textDecoration: 'underline'
+                        color: 'var(--wale-link-backlinked)', fontWeight: 'bold', textDecoration: 'underline'
                     }}>+underlined</span> - File found<br/>
                     <span style={{fontWeight: 'bold'}}>Black</span> - Mentioned<br/>
                     &nbsp;&nbsp;
@@ -76,18 +76,18 @@ export function LicencesTableFooters({ totals, cumulativeTotals }: LicencesTable
                     <span style={{
                         fontWeight: 'bold',
                         textDecoration: 'underline',
-                        color: 'deeppink'
+                        color: 'var(--wale-set-limits)'
                     }}>Pink</span> - Grouped by abstraction limits<br/>
                     <span style={{
                         fontWeight: 'bold',
                         textDecoration: 'underline',
-                        color: 'orange'
+                        color: 'var(--wale-set-lineage)'
                     }}>Orange</span> - Grouped by Lineage<br/>
                     <span
                         style={{
                             fontWeight: 'bold',
                             textDecoration: 'underline',
-                            color: 'forestgreen'
+                            color: 'var(--wale-set-single)'
                         }}>Green</span> - Single licence only<br/>
                     <span style={{fontWeight: 'bold', textDecoration: 'underline'}}>Black</span> - Other than limit or lineage<br/>
                     <span style={{

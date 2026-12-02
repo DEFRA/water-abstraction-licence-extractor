@@ -52,6 +52,20 @@ public interface ILicenceFileProcessor
     /// <exception cref="ArgumentException">Thrown when fileName is null or empty</exception>
     /// <exception cref="InvalidOperationException">Thrown when unable to create the Excel file</exception>
     string GenerateExcel<T>(T data, string fileName, Dictionary<string, string> headerMapping);
+    
+    /// <summary>
+    /// Generates an Excel memory stream from a generic entity or collection of entities.
+    /// Automatically creates appropriate headers from object properties and handles both single objects and collections.
+    /// </summary>
+    /// <typeparam name="T">The type of entity to export. Can be a single object or List&lt;T&gt; for multiple records.</typeparam>
+    /// <param name="data">The entity or collection of entities to export to Excel</param>
+    /// <param name="fileName">The name of the Excel file to create (without extension, .xlsx will be added automatically)</param>
+    /// <param name="headerMapping">Optional dictionary mapping object property names to Excel column headers. Key: Property name, Value: Excel header.</param>
+    /// <returns>The full path to the created Excel file</returns>
+    /// <exception cref="ArgumentNullException">Thrown when data is null</exception>
+    /// <exception cref="ArgumentException">Thrown when fileName is null or empty</exception>
+    /// <exception cref="InvalidOperationException">Thrown when unable to create the Excel file</exception>
+    MemoryStream GenerateExcelMemoryStream<T>(T data, string fileName, Dictionary<string, string> headerMapping);
 
     /// <summary>
     /// Generates an Excel file with multiple worksheets from a collection of tuples.
@@ -65,6 +79,15 @@ public interface ILicenceFileProcessor
     /// <exception cref="InvalidOperationException">Thrown when unable to create the Excel file</exception>
     string GenerateExcel(IEnumerable<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)> worksheetData, string fileName);
 
+   /// <summary>
+   /// Generate multiple worksheet memory stream.
+   /// </summary>
+   /// <param name="worksheetData"></param>
+   /// <param name="fileName"></param>
+   /// <returns></returns>
+    MemoryStream GenerateExcelMultipleWorksheetStream(
+        IEnumerable<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)> worksheetData, string fileName);
+    
     /// <summary>
     /// Finds files in resources folder that start with the given pattern.
     /// </summary>
@@ -72,4 +95,8 @@ public interface ILicenceFileProcessor
     /// <returns>List of file names (without path) that match the pattern</returns>
     /// <exception cref="ArgumentException">Thrown when pattern is null or empty</exception>
     List<string> FindFilesByPattern(string pattern);
+
+    MemoryStream GenerateExcel<T>(
+        T data,
+        Dictionary<string, string> headerMapping);
 }

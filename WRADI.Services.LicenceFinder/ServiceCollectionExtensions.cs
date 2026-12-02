@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WRADI.Services.LicenceFinder.Implementations;
 using WRADI.Services.LicenceFinder.Rules;
 using WALE.ProcessFile.Core.Interfaces;
+using WALE.ProcessFile.Services.AwsS3;
 
 namespace WRADI.Services.LicenceFinder;
 
@@ -16,19 +17,18 @@ public static class ServiceCollectionExtensions
     /// Registers all LicenceFinder services and dependencies
     /// </summary>
     /// <param name="services">The service collection to add services to</param>
+    /// <param name="configuration">configuration.</param>
     /// <returns>The service collection for chaining</returns>
-    public static IServiceCollection AddLicenceFinderServices(this IServiceCollection services)
+    public static IServiceCollection AddLicenceFinderServices(this IServiceCollection services, IConfiguration configuration)
     {
         // Register core services
         services.AddScoped<ILicenceFileProcessor, LicenceFileProcessor>();
         services.AddScoped<IReadExtract, FileReadExtractService>();
         services.AddScoped<ILicenceFileFinder, LicenceFileFinder>();
         services.AddScoped<IGeneralApiClient, GeneralApiClient>();
-    
-        services.AddHttpClient("GeneralApi", (serviceProvider, client) =>
+       
+        services.AddHttpClient("GeneralApi", (_, client) =>
             {
-                var configuration =
-                    serviceProvider.GetRequiredService<IConfiguration>();
 
                 var apiBaseUrl = configuration["ApiBaseUrl"]
                                  ?? throw new InvalidOperationException("ApiBaseUrl is missing.");
@@ -49,6 +49,25 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILicenceMatchingRule, ManualFolderApplicationOrRootFolderMatchRule>();
         services.AddScoped<ILicenceMatchingRule, PermitDocumentMatchRule>();
         services.AddScoped<ILicenceMatchingRule, FileNamePatternMatchRule>();
+
+        var awsRegionName = configuration.GetValue<string>("AwsRegionName")
+                            ?? configuration.GetValue<string>("AwsS3RegionName")
+                            ?? throw new NullReferenceException("AwsRegionName");
+        var s3IngressBucketName = configuration.GetValue<string>("AwsS3BucketName")
+                                  ?? throw new NullReferenceException("AwsS3BucketName");
+        var s3AssetsBucketName = configuration.GetValue<string>("AwsS3AssetsBucketName")
+                                 ?? s3IngressBucketName.Replace("ingress", "assets");
+        var awsAccessKey = configuration.GetValue<string>("AwsAccessKey");
+        var awsSecretKey = configuration.GetValue<string>("AwsSecretKey");
+        var awsSessionToken = configuration.GetValue<string>("AwsSessionToken");
+        
+        services.AddAwsS3Services(
+            awsRegionName,
+            s3IngressBucketName,
+            s3AssetsBucketName,
+            awsAccessKey,
+            awsSecretKey,
+            awsSessionToken);
 
         return services;
     }

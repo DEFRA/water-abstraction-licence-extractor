@@ -26,7 +26,7 @@ public class MessageReceivedFunction
 
        _serviceProvider = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
-            .AddLicenceFinderApplication()
+            .AddLicenceFinderApplication(configuration)
             .BuildServiceProvider();
     }
     

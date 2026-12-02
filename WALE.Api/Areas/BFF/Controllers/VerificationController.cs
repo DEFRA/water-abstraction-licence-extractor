@@ -162,6 +162,8 @@ public async Task<IActionResult> ImportCsvChunk(
                 reader,
                 new CultureInfo("en-GB"));
 
+        csv.Context.RegisterClassMap<LicenceSectionVerificationCsvMap>();
+
         var records =
             new List<LicenceSectionVerification>();
 
@@ -179,6 +181,8 @@ public async Task<IActionResult> ImportCsvChunk(
 
         var environment =
             verificationConfig.Value.PostgresqlHost;
+
+        MarkImported(records);
 
         AssignProcessRun(
             fileName,
@@ -216,6 +220,17 @@ public async Task<IActionResult> ImportCsvChunk(
         }
     }
 }
+
+    private static void MarkImported(List<LicenceSectionVerification> records)
+    {
+        var importedAt = DateTime.UtcNow;
+
+        foreach (var record in records)
+        {
+            record.ImportedFromProcessRunId ??= record.ProcessRunId;
+            record.ImportedDateTimeUtc = importedAt;
+        }
+    }
 
     private static void AssignProcessRun(string fileName, int processRunId, string? environment, List<LicenceSectionVerification> records)
     {

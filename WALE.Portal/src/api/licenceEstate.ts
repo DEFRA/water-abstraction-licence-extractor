@@ -1,7 +1,7 @@
 import { waleApiClient } from './apiClient';
 import type { LicenceEstateQuery } from '../class/LicenceEstateQuery.tsx';
 
-/// NSwag flattens the query object into 26 positional parameters, so the order is pinned here
+/// NSwag flattens the query object into 28 positional parameters, so the order is pinned here
 /// once rather than at every call site.
 export function getLicenceEstate(query: LicenceEstateQuery) {
     return waleApiClient.getLicenceEstate(
@@ -15,6 +15,7 @@ export function getLicenceEstate(query: LicenceEstateQuery) {
         query.skip,
         query.take,
         query.issuer,
+        undefined, // regionId
         query.limitsEmpty,
         query.aggregatesFilter,
         query.aggregatePrimaryTypeFilter,
@@ -30,5 +31,6 @@ export function getLicenceEstate(query: LicenceEstateQuery) {
         query.verificationType,
         query.sortField,
         query.sortAscending,
-        query.licenceNumbers);
+        query.licenceNumbers,
+        undefined); // verificationSections
 }

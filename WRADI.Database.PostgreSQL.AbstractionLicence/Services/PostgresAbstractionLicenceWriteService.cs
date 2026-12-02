@@ -738,7 +738,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                licence_section_override_value,
                                notes,
                                licence_section_item_id,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            )
                            VALUES
                            (
@@ -753,7 +755,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                NULLIF(@LicenceSectionOverrideValue, '')::jsonb,
                                @Notes,
                                @LicenceSectionItemId,
-                               @DeletedDateTimeUtc
+                               @DeletedDateTimeUtc,
+                               @ImportedDateTimeUtc,
+                               @ImportedFromProcessRunId
                            );
                            """;
 
@@ -815,7 +819,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                notes,
                                licence_section_item_id,
                                licence_section_snapshot_value,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            )
                            SELECT
                                @BackupVersion,
@@ -830,7 +836,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                notes,
                                licence_section_item_id,
                                licence_section_snapshot_value,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            FROM licence_section_verification;
                            """;
 

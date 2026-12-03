@@ -198,7 +198,7 @@ public class ProcessRunsController(
     {
         await uiProcessRunService.UpdateProcessRunNameAsync(
             processRunId,
-            request.Name);
+            request.Name?.Trim());
 
         return Ok();
     }

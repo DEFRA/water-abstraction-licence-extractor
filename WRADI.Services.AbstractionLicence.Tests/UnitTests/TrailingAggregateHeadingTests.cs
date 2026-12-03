@@ -1,6 +1,6 @@
 using WALE.ProcessFile.Core.Models;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
-using WRADI.DocumentType.AbstractionLicence.Helpers;
+using WRADI.Core.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 

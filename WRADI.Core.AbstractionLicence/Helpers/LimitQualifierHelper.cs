@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
 
-namespace WRADI.DocumentType.AbstractionLicence.Helpers;
+namespace WRADI.Core.AbstractionLicence.Helpers;
 
 /// <summary>
 /// How a limit clause names its points and purposes, and which clause its text belongs to.

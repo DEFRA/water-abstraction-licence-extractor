@@ -2,7 +2,7 @@ using FluentMigrator;
 
 namespace WALE.ProcessFile.Database.PostgreSQL.Migrations;
 
-[Migration(97)]
+[Migration(99)]
 public class AddImportColumnsToLicenceSectionVerification : Migration
 {
     public override void Up()

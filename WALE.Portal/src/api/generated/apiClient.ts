@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8080/";
+        this.baseUrl = baseUrl ?? "http://localhost:5299/";
     }
 
     /**
@@ -10970,6 +10970,8 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
     notes?: string | undefined;
     createdDateTimeUtc?: Date;
     deletedDateTimeUtc?: Date | undefined;
+    importedDateTimeUtc?: Date | undefined;
+    importedFromProcessRunId?: number | undefined;
 
     [key: string]: any;
 
@@ -11001,6 +11003,8 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
             this.notes = _data["notes"];
             this.createdDateTimeUtc = _data["createdDateTimeUtc"] ? new Date(_data["createdDateTimeUtc"].toString()) : undefined as any;
             this.deletedDateTimeUtc = _data["deletedDateTimeUtc"] ? new Date(_data["deletedDateTimeUtc"].toString()) : undefined as any;
+            this.importedDateTimeUtc = _data["importedDateTimeUtc"] ? new Date(_data["importedDateTimeUtc"].toString()) : undefined as any;
+            this.importedFromProcessRunId = _data["importedFromProcessRunId"];
         }
     }
 
@@ -11030,6 +11034,8 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
         data["notes"] = this.notes;
         data["createdDateTimeUtc"] = this.createdDateTimeUtc ? this.createdDateTimeUtc.toISOString() : undefined as any;
         data["deletedDateTimeUtc"] = this.deletedDateTimeUtc ? this.deletedDateTimeUtc.toISOString() : undefined as any;
+        data["importedDateTimeUtc"] = this.importedDateTimeUtc ? this.importedDateTimeUtc.toISOString() : undefined as any;
+        data["importedFromProcessRunId"] = this.importedFromProcessRunId;
         return data;
     }
 }
@@ -11048,6 +11054,8 @@ export interface ILicenceSectionVerification {
     notes?: string | undefined;
     createdDateTimeUtc?: Date;
     deletedDateTimeUtc?: Date | undefined;
+    importedDateTimeUtc?: Date | undefined;
+    importedFromProcessRunId?: number | undefined;
 
     [key: string]: any;
 }

@@ -281,8 +281,12 @@ async Task<List<(string FilePath, string PermitNumber, Guid FileId, string? DmsP
     var fileService = serviceProvider.GetRequiredService<IFileService>();
     var allFiles = await fileService.GetAllFilesAsync();
 
+    // A Word report is not processable - filleting rejects it - and the bucket holds the Word
+    // file beside the PDF ConvertWordInspectionReportsToPdf made from it, so taking both
+    // processes the document twice and records a failure for the copy that cannot be read.
     return allFiles
-        .Where(f => f.StartsWith(wr51Prefix, StringComparison.OrdinalIgnoreCase))
+        .Where(f => f.StartsWith(wr51Prefix, StringComparison.OrdinalIgnoreCase)
+                    && f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
         .Select(f =>
         {
             var remainder = f[wr51Prefix.Length..];

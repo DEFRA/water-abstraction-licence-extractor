@@ -47,6 +47,12 @@ switch (workflow)
         // Second argument is the required extract type: "ImportDmsData WrInspectionReport".
         return await ImportDmsData.ImportAsync(args.Length > 1 ? args[1] : null);
 
+    case "HarvestAggregateVerifications": // Write the aggregate judgements people made in the
+        // portal into the accuracy harness's ground truth
+        return await HarvestAggregateVerifications.RunAsync(
+            args.Length > 1 ? args[1] : $"{KeyConfig.PdfFolder}/truth-abstraction-licence",
+            args.Length > 2 ? args[2] : null);
+
     case "ConvertWordInspectionReportsToPdf": // FREQUENT - Convert the Word-format WR51 reports
         // already in the ingress bucket to PDF, in place, so a run can read them
         return await ConvertWordInspectionReportsToPdf.RunAsync();

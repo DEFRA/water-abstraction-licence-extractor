@@ -125,6 +125,11 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         public List<string>? AggregateIdentifiers { get; set; }
         public string? Confidence { get; set; }
         public string? Notes { get; set; }
+
+        // Harvested from portal verifications. Judged per clause, so neither list is complete.
+        public List<string>? HumanConfirmedAggregateIdentifiers { get; set; }
+        public List<string>? NotAggregateIdentifiers { get; set; }
+        public string? HumanVerificationSource { get; set; }
     }
 
     private record Row(
@@ -138,7 +143,12 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         int LicencesFound = 0,
         string? FalsePositives = null,
         string? FalseNegatives = null,
-        bool IdsComparable = false);
+        bool IdsComparable = false,
+        string? HumanConfirmedMissed = null,
+        string? HumanDeniedPresent = null,
+        int HumanConfirmedCount = 0,
+        int HumanDeniedCount = 0,
+        bool CountIsTruth = true);
 
     /// Truth identifiers are the document's own clause numbers where it has them. Older
     /// templates number nothing, so those files carry placeholders and compare on count only.
@@ -204,6 +214,17 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                     ? truthIds.Where(id => !extractedIds.Contains(id)).ToList()
                     : [];
 
+                // A harvested file states no total, so its AggregateCount of zero is an absence
+                // of information rather than a claim of none, and counting it reads as over-production.
+                var countIsTruth = truth.HumanVerificationSource is null
+                    || (truth.AggregateIdentifiers?.Count ?? 0) > 0;
+
+                var humanConfirmed = truth.HumanConfirmedAggregateIdentifiers ?? [];
+                var humanDenied = truth.NotAggregateIdentifiers ?? [];
+
+                var confirmedMissed = humanConfirmed.Where(id => !extractedIds.Contains(id)).ToList();
+                var deniedPresent = humanDenied.Where(id => extractedIds.Contains(id)).ToList();
+
                 rows.Add(new Row(
                     truth.LicenceNumber,
                     truth.Confidence ?? "?",
@@ -216,7 +237,12 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                     found,
                     falsePositives.Count > 0 ? string.Join(",", falsePositives) : null,
                     falseNegatives.Count > 0 ? string.Join(",", falseNegatives) : null,
-                    comparable));
+                    comparable,
+                    confirmedMissed.Count > 0 ? string.Join(",", confirmedMissed) : null,
+                    deniedPresent.Count > 0 ? string.Join(",", deniedPresent) : null,
+                    humanConfirmed.Count,
+                    humanDenied.Count,
+                    countIsTruth));
             }
             catch (Exception exception)
             {
@@ -323,7 +349,9 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                 + (row.Error == null ? "" : $" - {row.Error}"));
         }
 
-        var scored = rows.Where(r => r.Outcome is "match" or "over" or "under").ToList();
+        var scored = rows
+            .Where(r => r.CountIsTruth && r.Outcome is "match" or "over" or "under")
+            .ToList();
 
         if (scored.Count == 0)
         {
@@ -387,6 +415,34 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                 $"  clauses wrongly called aggregates : {idFalsePositives} of {idExtracted} reported");
             testOutputHelper.WriteLine(
                 $"  genuine aggregates missed         : {idFalseNegatives} of {idTruth} truth");
+        }
+
+        var verified = rows.Where(r => r.HumanConfirmedCount > 0 || r.HumanDeniedCount > 0).ToList();
+
+        if (verified.Count > 0)
+        {
+            testOutputHelper.WriteLine(string.Empty);
+            testOutputHelper.WriteLine(
+                $"--- against {verified.Count} licences a person verified in the portal ---");
+
+            foreach (var row in verified
+                         .Where(r => r.HumanConfirmedMissed != null || r.HumanDeniedPresent != null)
+                         .OrderBy(r => r.LicenceNumber))
+            {
+                testOutputHelper.WriteLine(
+                    $"{row.LicenceNumber,-20} missed: {row.HumanConfirmedMissed ?? "-",-14}"
+                    + $" kept though denied: {row.HumanDeniedPresent ?? "-"}");
+            }
+
+            var confirmed = verified.Sum(r => r.HumanConfirmedCount);
+            var denied = verified.Sum(r => r.HumanDeniedCount);
+            var missed = verified.Sum(r => r.HumanConfirmedMissed?.Split(',').Length ?? 0);
+            var kept = verified.Sum(r => r.HumanDeniedPresent?.Split(',').Length ?? 0);
+
+            testOutputHelper.WriteLine(
+                $"  clauses a person confirmed, that we produce : {confirmed - missed} of {confirmed}");
+            testOutputHelper.WriteLine(
+                $"  clauses a person denied, that we still produce : {kept} of {denied}");
         }
 
         var highConfidence = scored.Where(r => r.Confidence == "high").ToList();

@@ -253,6 +253,15 @@ public class FileProcessSingleService(
             
             return (false, null);
         }
+        catch (TruncatedDocumentException ex)
+        {
+            ConsoleHelper.WriteLine($"ERROR - {nameof(FileProcessSingleService)} - '{pdfFilename}' is an "
+                + $"incomplete upload - {ex.Message}");
+
+            // Recorded, not skipped: nothing in the pipeline can read the file, so it needs
+            // re-uploading and has to be visible as a failure rather than a quiet absence.
+            return (false, ex.Message);
+        }
         catch (OcrServiceTransientException ex)
         {
             // Deliberately not swallowed: the matches_result row has been left as TransientError and

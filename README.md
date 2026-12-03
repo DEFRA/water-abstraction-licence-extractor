@@ -44,6 +44,12 @@ Use the WALE.Tools.Database.PostgreSQL.Cloner tool. It copies the schema and dat
 - Ownership and grants aren't copied (`--no-owner --no-privileges`), so the restored objects are owned by the target user.
 - `INCLUDE_NALD` (default `true`): set it to `false` to keep the target's existing `nald` schema. With `false`, every other schema is dropped and replaced, and `nald` is neither dropped nor copied. If the target DB doesn't exist yet, it's created without `nald`. The tool won't proceed if anything in `nald` depends on a schema it would drop. The migration history (`VersionInfo`) still comes from the source, so any `nald` changes made by migrations may be missing locally.
 - `PARALLEL_JOBS` (default: CPU count, capped at 8) sets how many parallel jobs pg_dump and pg_restore use. The dump is staged in a temporary Docker volume, which is removed afterwards.
+- `RUNS_PER_DOCUMENT_TYPE` (default `3`; `0` = a full clone of everything) limits run-scoped data to the newest N finished process runs (`end_date_time_utc` set) per `document_type`. Unfinished runs are skipped because the portal doesn't list them:
+  - Tables with a `process_run_id` column, and their child tables (by FK, plus `match` and `licence_set_type`), are cut down to those runs. They're streamed straight from source to target, so they don't take space in the dump.
+  - Verifications (`licence_section_verification` and its backup tables) and tables with no link to a run are copied in full.
+  - The licence list read model (`licence_list_item*`) is created empty. Regenerate it locally after cloning.
+  - `page_screenshot` and `page_screenshot_thumbnail` are created empty, and `image_on_page` rows are copied with empty `data`. Image bytes are served from S3, so your local API needs access to the dev assets bucket.
+  - Before you confirm, the prompt lists the selected run ids and how each table will be handled.
 
 ## Generating TypeScript client
 (Requires NSwag CLI to be installed on your machine - `dotnet tool install --global NSwag.ConsoleCore`)

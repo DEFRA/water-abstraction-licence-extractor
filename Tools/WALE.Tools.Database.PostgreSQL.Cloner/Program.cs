@@ -16,6 +16,8 @@ var source = ReadSettings(config, "SOURCE");
 var target = ReadSettings(config, "TARGET");
 var includeNald = ReadIncludeNald(config);
 var parallelJobs = ReadParallelJobs(config);
+var runsPerDocumentType = ReadRunsPerDocumentType(config);
+string[] excludedSchemas = includeNald ? [] : [NaldSchema];
 
 if (string.Equals(source.Host, target.Host, StringComparison.OrdinalIgnoreCase)
     && source.Port == target.Port
@@ -29,21 +31,35 @@ if (await RunProcessAsync("docker", ["version", "--format", "{{.Server.Version}}
     return Fail("Docker is not available. Start Docker (e.g. Rancher Desktop) and try again.");
 }
 
-if (!Confirm(source, target, includeNald))
+SubsetPlan? subsetPlan = null;
+try
+{
+    // Only reads from the source happen before confirmation, so the prompt can show what will be copied.
+    Console.WriteLine($"Checking connection to source {source}...");
+    await using var sourceConnection = new NpgsqlConnection(source.ConnectionString(source.DbName));
+    await sourceConnection.OpenAsync();
+    await using (var versionCommand = new NpgsqlCommand("SELECT version()", sourceConnection))
+    {
+        Console.WriteLine($"  {await versionCommand.ExecuteScalarAsync()}");
+    }
+
+    if (runsPerDocumentType > 0)
+    {
+        subsetPlan = await SubsetPlan.BuildAsync(sourceConnection, runsPerDocumentType, excludedSchemas);
+    }
+}
+catch (Exception ex)
+{
+    return Fail(ex.Message);
+}
+
+if (!Confirm(source, target, includeNald, subsetPlan, runsPerDocumentType))
 {
     return Fail("Aborted. Nothing was changed.");
 }
 
 try
 {
-    Console.WriteLine($"Checking connection to source {source}...");
-    await using (var sourceConnection = new NpgsqlConnection(source.ConnectionString(source.DbName)))
-    {
-        await sourceConnection.OpenAsync();
-        await using var versionCommand = new NpgsqlCommand("SELECT version()", sourceConnection);
-        Console.WriteLine($"  {await versionCommand.ExecuteScalarAsync()}");
-    }
-
     await EnsureImageAsync();
 
     var stopwatch = Stopwatch.StartNew();
@@ -59,7 +75,7 @@ try
         await PrepareTargetKeepingNaldAsync(target);
     }
 
-    await CloneAsync(source, target, includeNald, parallelJobs);
+    await CloneAsync(source, target, excludedSchemas, parallelJobs, subsetPlan);
     stopwatch.Stop();
 
     Console.WriteLine();
@@ -72,6 +88,13 @@ try
         Console.ForegroundColor = ConsoleColor.Yellow;
         Console.WriteLine($"Note: '{NaldSchema}' was left untouched, but the migration history (VersionInfo) came from the source. " +
                           $"If migrations have changed '{NaldSchema}' (e.g. indexes), the local copy may be missing those changes.");
+        Console.ResetColor();
+    }
+
+    if (subsetPlan != null)
+    {
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        Console.WriteLine("Note: the licence list read model (licence_list_item*) was cloned empty. Regenerate it locally.");
         Console.ResetColor();
     }
 
@@ -114,7 +137,15 @@ static int ReadParallelJobs(IConfiguration config)
     return jobs;
 }
 
-static bool Confirm(DbSettings source, DbSettings target, bool includeNald)
+static int ReadRunsPerDocumentType(IConfiguration config)
+{
+    var value = config.GetValue<string>("RUNS_PER_DOCUMENT_TYPE");
+    if (string.IsNullOrWhiteSpace(value)) return 3;
+    if (!int.TryParse(value, out var runs) || runs < 0) throw new InvalidOperationException("RUNS_PER_DOCUMENT_TYPE must be 0 (all runs) or a positive integer");
+    return runs;
+}
+
+static bool Confirm(DbSettings source, DbSettings target, bool includeNald, SubsetPlan? subsetPlan, int runsPerDocumentType)
 {
     var isRemoteTarget = !target.IsLocal;
 
@@ -122,6 +153,14 @@ static bool Confirm(DbSettings source, DbSettings target, bool includeNald)
     Console.WriteLine($"  SOURCE: {source} (user: {source.Username})");
     Console.WriteLine($"  TARGET: {target} (user: {target.Username})");
     Console.WriteLine($"  INCLUDE_NALD: {includeNald}");
+    if (subsetPlan == null)
+    {
+        Console.WriteLine("  Process runs: all (full clone)");
+    }
+    else
+    {
+        subsetPlan.Print(runsPerDocumentType);
+    }
     Console.WriteLine();
     Console.ForegroundColor = ConsoleColor.Red;
     Console.WriteLine(includeNald
@@ -279,7 +318,7 @@ static async Task EnsureImageAsync()
     }
 }
 
-static async Task CloneAsync(DbSettings source, DbSettings target, bool includeNald, int parallelJobs)
+static async Task CloneAsync(DbSettings source, DbSettings target, string[] excludedSchemas, int parallelJobs, SubsetPlan? subsetPlan)
 {
     // A directory-format dump (rather than a pipe) lets both pg_dump and pg_restore run in parallel.
     // It lives in a temporary named volume inside the Docker VM, so it avoids host file-sharing.
@@ -295,30 +334,54 @@ static async Task CloneAsync(DbSettings source, DbSettings target, bool includeN
     {
         Console.WriteLine($"Dumping source with {parallelJobs} parallel jobs...");
         var phase = Stopwatch.StartNew();
+        // Data for cut-down and schema-only tables is left out of the dump; cut-down tables are streamed separately.
         string[] dumpArgs =
         [
             "--format=directory", $"--jobs={parallelJobs}", "--compress=lz4", "--no-sync",
             "--no-owner", "--no-privileges", $"--file={dumpPath}",
-            .. includeNald ? Array.Empty<string>() : [$"--exclude-schema={NaldSchema}"]
+            .. excludedSchemas.Select(s => $"--exclude-schema={TableRef.Quote(s)}"),
+            .. (subsetPlan?.TablesWithoutDumpedData ?? []).Select(t => $"--exclude-table-data={t.DumpPattern}")
         ];
         var dumpExit = await RunDockerPgAsync(source, "pg_dump", volume, dumpArgs);
         if (dumpExit != 0) throw new InvalidOperationException($"pg_dump failed with exit code {dumpExit}");
         Console.WriteLine($"  Dump finished in {phase.Elapsed:hh\\:mm\\:ss}.");
 
-        Console.WriteLine($"Restoring into target with {parallelJobs} parallel jobs...");
+        if (subsetPlan == null)
+        {
+            await RestoreAsync(target, volume, dumpPath, parallelJobs, section: null);
+            return;
+        }
+
+        // Tables first, then data, then indexes/constraints, so the streamed tables load without index or FK overhead.
+        await RestoreAsync(target, volume, dumpPath, parallelJobs, section: "pre-data");
+        await RestoreAsync(target, volume, dumpPath, parallelJobs, section: "data");
+
+        Console.WriteLine($"Copying {subsetPlan.FilteredTables.Count} tables cut down to the selected process runs...");
         phase.Restart();
-        string[] restoreArgs =
-        [
-            $"--jobs={parallelJobs}", "--no-owner", "--no-privileges", "--exit-on-error", "--verbose", dumpPath
-        ];
-        var restoreExit = await RunDockerPgAsync(target, "pg_restore", volume, restoreArgs);
-        if (restoreExit != 0) throw new InvalidOperationException($"pg_restore failed with exit code {restoreExit}");
-        Console.WriteLine($"  Restore finished in {phase.Elapsed:hh\\:mm\\:ss}.");
+        await subsetPlan.CopyFilteredTablesAsync(source, target, parallelJobs);
+        Console.WriteLine($"  Copy finished in {phase.Elapsed:hh\\:mm\\:ss}.");
+
+        await RestoreAsync(target, volume, dumpPath, parallelJobs, section: "post-data");
     }
     finally
     {
         await RunProcessAsync("docker", ["volume", "rm", "-f", volume], quiet: true);
     }
+}
+
+static async Task RestoreAsync(DbSettings target, string volume, string dumpPath, int parallelJobs, string? section)
+{
+    Console.WriteLine($"Restoring {section ?? "everything"} into target with {parallelJobs} parallel jobs...");
+    var stopwatch = Stopwatch.StartNew();
+    string[] restoreArgs =
+    [
+        $"--jobs={parallelJobs}", "--no-owner", "--no-privileges", "--exit-on-error", "--verbose",
+        .. section == null ? Array.Empty<string>() : [$"--section={section}"],
+        dumpPath
+    ];
+    var exitCode = await RunDockerPgAsync(target, "pg_restore", volume, restoreArgs);
+    if (exitCode != 0) throw new InvalidOperationException($"pg_restore ({section ?? "all"}) failed with exit code {exitCode}");
+    Console.WriteLine($"  Restore ({section ?? "all"}) finished in {stopwatch.Elapsed:hh\\:mm\\:ss}.");
 }
 
 static Task<int> RunDockerPgAsync(DbSettings db, string tool, string volume, string[] toolArgs)
@@ -384,7 +447,7 @@ internal record DbSettings(string Host, int Port, string DbName, string Username
 
     public string DockerHost => IsLocal ? "host.docker.internal" : Host;
 
-    public string ConnectionString(string database) => new NpgsqlConnectionStringBuilder
+    public string ConnectionString(string database, int commandTimeout = 300) => new NpgsqlConnectionStringBuilder
     {
         Host = Host,
         Port = Port,
@@ -392,7 +455,7 @@ internal record DbSettings(string Host, int Port, string DbName, string Username
         Username = Username,
         Password = Password,
         Timeout = 30,
-        CommandTimeout = 300,
+        CommandTimeout = commandTimeout,
     }.ConnectionString;
 
     public override string ToString() => $"{Host}:{Port}/{DbName}";

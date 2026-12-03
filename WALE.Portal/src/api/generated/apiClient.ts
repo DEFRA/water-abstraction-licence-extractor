@@ -13153,6 +13153,9 @@ export class ProcessRun implements IProcessRun {
     filesProcessed?: number;
     filesErrored?: number;
     filesTransientErrored?: number;
+    filesNonOk?: number;
+    filesSkipped?: number;
+    filesUnfinished?: number;
     licenceCount?: number;
     liveLicenceCount?: number;
     documentType?: string;
@@ -13185,6 +13188,9 @@ export class ProcessRun implements IProcessRun {
             this.filesProcessed = _data["filesProcessed"];
             this.filesErrored = _data["filesErrored"];
             this.filesTransientErrored = _data["filesTransientErrored"];
+            this.filesNonOk = _data["filesNonOk"];
+            this.filesSkipped = _data["filesSkipped"];
+            this.filesUnfinished = _data["filesUnfinished"];
             this.licenceCount = _data["licenceCount"];
             this.liveLicenceCount = _data["liveLicenceCount"];
             this.documentType = _data["documentType"];
@@ -13215,6 +13221,9 @@ export class ProcessRun implements IProcessRun {
         data["filesProcessed"] = this.filesProcessed;
         data["filesErrored"] = this.filesErrored;
         data["filesTransientErrored"] = this.filesTransientErrored;
+        data["filesNonOk"] = this.filesNonOk;
+        data["filesSkipped"] = this.filesSkipped;
+        data["filesUnfinished"] = this.filesUnfinished;
         data["licenceCount"] = this.licenceCount;
         data["liveLicenceCount"] = this.liveLicenceCount;
         data["documentType"] = this.documentType;
@@ -13234,6 +13243,9 @@ export interface IProcessRun {
     filesProcessed?: number;
     filesErrored?: number;
     filesTransientErrored?: number;
+    filesNonOk?: number;
+    filesSkipped?: number;
+    filesUnfinished?: number;
     licenceCount?: number;
     liveLicenceCount?: number;
     documentType?: string;
@@ -13515,6 +13527,7 @@ export class ProcessRunNonOkFilesResponse implements IProcessRunNonOkFilesRespon
     declaredFileCount?: number;
     processedFileCount?: number;
     failureGroups?: ProcessRunFailureGroup[];
+    filesWithNoResult?: string[];
 
     [key: string]: any;
 
@@ -13546,6 +13559,11 @@ export class ProcessRunNonOkFilesResponse implements IProcessRunNonOkFilesRespon
                 for (let item of _data["failureGroups"])
                     this.failureGroups!.push(ProcessRunFailureGroup.fromJS(item));
             }
+            if (Array.isArray(_data["filesWithNoResult"])) {
+                this.filesWithNoResult = [] as any;
+                for (let item of _data["filesWithNoResult"])
+                    this.filesWithNoResult!.push(item);
+            }
         }
     }
 
@@ -13575,6 +13593,11 @@ export class ProcessRunNonOkFilesResponse implements IProcessRunNonOkFilesRespon
             for (let item of this.failureGroups)
                 data["failureGroups"].push(item ? item.toJSON() : undefined as any);
         }
+        if (Array.isArray(this.filesWithNoResult)) {
+            data["filesWithNoResult"] = [];
+            for (let item of this.filesWithNoResult)
+                data["filesWithNoResult"].push(item);
+        }
         return data;
     }
 }
@@ -13585,6 +13608,7 @@ export interface IProcessRunNonOkFilesResponse {
     declaredFileCount?: number;
     processedFileCount?: number;
     failureGroups?: ProcessRunFailureGroup[];
+    filesWithNoResult?: string[];
 
     [key: string]: any;
 }

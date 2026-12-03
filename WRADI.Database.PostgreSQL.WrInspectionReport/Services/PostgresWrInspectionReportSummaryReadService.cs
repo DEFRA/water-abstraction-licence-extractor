@@ -9,12 +9,13 @@ namespace WRADI.Database.PostgreSQL.WrInspectionReport.Services;
 public class PostgresWrInspectionReportSummaryReadService(INpgsqlDataSourceProvider dataSourceProvider)
     : IWrInspectionReportSummaryReadService
 {
-    public async Task<List<WrInspectionReportSummary>> GetLatestPerFileAsync(
+    public async Task<List<WrInspectionReportSummary>> GetPerFileAsync(
         DateOnly? from,
         DateOnly? to,
         string? template,
         int skip,
-        int take)
+        int take,
+        int? processRunId = null)
     {
         await using var connection = dataSourceProvider.DataSource.CreateConnection();
 
@@ -29,6 +30,7 @@ public class PostgresWrInspectionReportSummaryReadService(INpgsqlDataSourceProvi
                                    date_source, date_warning, permit_number, template,
                                    completeness, is_scan
                                FROM wr_inspection_report_summary
+                               WHERE (@ProcessRunId IS NULL OR process_run_id = @ProcessRunId)
                                ORDER BY file_id, process_run_id DESC
                            )
                            SELECT process_run_id AS ProcessRunId,
@@ -64,7 +66,8 @@ public class PostgresWrInspectionReportSummaryReadService(INpgsqlDataSourceProvi
                 To = to?.ToDateTime(TimeOnly.MinValue),
                 Template = template,
                 Skip = skip,
-                Take = take
+                Take = take,
+                ProcessRunId = processRunId
             });
 
         return rows.Select(row => row.ToSummary()).ToList();
@@ -96,6 +99,19 @@ public class PostgresWrInspectionReportSummaryReadService(INpgsqlDataSourceProvi
         var rows = await connection.QueryAsync<SummaryRow>(sql, new { ProcessRunId = processRunId });
 
         return rows.Select(row => row.ToSummary()).ToList();
+    }
+
+    public async Task<string?> GetFormAsync(Guid fileId, int processRunId)
+    {
+        await using var connection = dataSourceProvider.DataSource.CreateConnection();
+
+        return await connection.ExecuteScalarAsync<string?>(
+            """
+            SELECT form
+            FROM wr_inspection_report_summary
+            WHERE file_id = @FileId AND process_run_id = @ProcessRunId
+            """,
+            new { FileId = fileId, ProcessRunId = processRunId });
     }
 
     public async Task<int> CountForProcessRunAsync(int processRunId)

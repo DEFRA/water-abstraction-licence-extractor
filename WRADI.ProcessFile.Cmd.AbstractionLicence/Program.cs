@@ -311,7 +311,17 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
     
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd:{pdfDataExtractor.Id} - Started {pdfFilename} ({fileNumber} of " +
         $"{totalNumber}) at {dtStart:yyyy-MM-dd HH:mm:ss}");
-    
+
+    // The per-file record the single-file service already writes on the SQS path. Without it a
+    // run has no list of what it dispatched, so a file that produced no result of any kind can
+    // be counted but never named. The insert is ON CONFLICT DO UPDATE, so a retry is safe.
+    var processRunFile = await lookupConfig.OutputService.AddProcessRunFileAsync(
+        new ProcessRunFile
+        {
+            ProcessRunId = processRun.ProcessRunId,
+            FileName = pdfFilename
+        });
+
     try
     {
         var previouslyParsedFiles = new List<string>
@@ -359,19 +369,34 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
         
         return licenceSets;
     }
-    catch (TooManyPagesException)
+    // NotScraped rather than Error: the file was not attempted, and rather than leaving the
+    // claim stub at InProgress, which cannot be told from a file that died mid-flight.
+    catch (TooManyPagesException ex)
     {
-        ConsoleHelper.WriteLine($"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many pages");
+        var reason = $"Skipped: {ex.NumberOfPages} pages";
+
+        ConsoleHelper.WriteLine(
+            $"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many pages");
+
+        await RecordSkippedAsync(reason);
         return [];
     }
-    catch (TooManyImagesException)
+    catch (TooManyImagesException ex)
     {
-        ConsoleHelper.WriteLine($"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many pages");
+        var reason = $"Skipped: {ex.NumberOfImages} images on one page of {ex.NumberOfPages}";
+
+        ConsoleHelper.WriteLine(
+            $"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many images");
+
+        await RecordSkippedAsync(reason);
         return [];
     }
     catch (Exception ex)
     {
         ConsoleHelper.WriteLine($"FATAL ERROR - WALE.Cmd:{pdfDataExtractor.Id}  - {pdfFilename} threw fatal error - {ex}");
+
+        processRunFile.ErrorMessage = ex.Message;
+        await lookupConfig.OutputService.ReportErrorProcessRunFileAsync(processRunFile);
 
         // The result is already saved Ok by this point, so without this a post-extraction failure
         // reads as a clean success and a re-run skips the file. Status mapping mirrors
@@ -400,6 +425,28 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
     finally
     {
         pdfDataExtractor.InUse = false;
+    }
+
+    async Task RecordSkippedAsync(string reason)
+    {
+        processRunFile.ErrorMessage = reason;
+        await lookupConfig.OutputService.ReportErrorProcessRunFileAsync(processRunFile);
+
+        try
+        {
+            await lookupConfig.OutputService.SaveErrorMatchesResultAsync(
+                pdfFilename,
+                dmsDataForFile.FileId,
+                processRun.ProcessRunId,
+                reason,
+                lookupConfig.UseLockExclusivity,
+                ScrapeStatus.NotScraped);
+        }
+        catch (Exception saveEx)
+        {
+            ConsoleHelper.WriteLine(
+                $"WARNING - WALE.Cmd:{pdfDataExtractor.Id} - could not record the skip for {pdfFilename}: {saveEx.Message}");
+        }
     }
 }
 

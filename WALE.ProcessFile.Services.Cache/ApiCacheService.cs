@@ -744,6 +744,10 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                         "Too many images on this page (in this file) - it is being skipped",
                         skipped.NumberOfImages,
                         skipped.NumberOfPages);
+
+                case FilletSkippedResponse.Truncated:
+                    throw new TruncatedDocumentException(
+                        skipped.Detail ?? $"{pdfFileName} is an incomplete upload");
             }
         }
 

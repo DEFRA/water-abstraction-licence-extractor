@@ -3747,16 +3747,16 @@ public static class AbstractionLicenceSchemaConverter
             })
             .ToArray();
 
-        var aggregateLinkedLicences = abstractionLinkedLicences
+        var aggregateLinkedLicencesWithoutFollowOns = abstractionLinkedLicences
             .GroupBy(lln => lln.LicenceNumber!)
             .Select(lln => lln.First())
             .ToArray();
 
-        var newAggregateLinkedLicences = new List<LinkedLicence>();
+        var aggregateLinkedLicencesIncludingFollowOns = new List<LinkedLicence>();
 
-        foreach (var aggregateLinkedLicence in aggregateLinkedLicences)
+        foreach (var aggregateLinkedLicence in aggregateLinkedLicencesWithoutFollowOns)
         {
-            newAggregateLinkedLicences.Add(aggregateLinkedLicence);
+            aggregateLinkedLicencesIncludingFollowOns.Add(aggregateLinkedLicence);
             
             var (hasSuccessor, history) =
                 lookupConfiguration.LicenceNumberService.AnyNewerLicenceNumber(aggregateLinkedLicence.LicenceNumber);
@@ -3774,7 +3774,7 @@ public static class AbstractionLicenceSchemaConverter
 
             foreach (var followOn in followOns)
             {
-                if (aggregateLinkedLicences.Any(ll => ll.LicenceNumber == followOn))
+                if (aggregateLinkedLicencesWithoutFollowOns.Any(ll => ll.LicenceNumber == followOn))
                 {
                     continue;
                 }
@@ -3788,31 +3788,35 @@ public static class AbstractionLicenceSchemaConverter
                     extendedHistory);
                 
                 ContainedInHelper.AddFollowOnContainedIns(clonedLinkedLicence, clonedLinkedLicence);
-                newAggregateLinkedLicences.Add(clonedLinkedLicence);
+                aggregateLinkedLicencesIncludingFollowOns.Add(clonedLinkedLicence);
             }
         }
 
         // Extracting the same linked licence twice is not grounds to lose the whole licence, and
         // the guard below is deliberate and tested - so dedupe here rather than weakening it.
-        aggregateLinkedLicences = newAggregateLinkedLicences
+        aggregateLinkedLicencesIncludingFollowOns = aggregateLinkedLicencesIncludingFollowOns
             .GroupBy(lln => lln.LicenceNumber!)
             .Select(lln => lln.First())
-            .ToArray();
+            .ToList();
 
-        if (aggregateLinkedLicences.Length != newAggregateLinkedLicences.Count)
+        if (aggregateLinkedLicencesWithoutFollowOns.Length != aggregateLinkedLicencesIncludingFollowOns.Count)
         {
             ConsoleHelper.WriteLine(
                 $"WARNING - {nameof(AbstractionLicenceSchemaConverter)} - dropped "
-                + $"{newAggregateLinkedLicences.Count - aggregateLinkedLicences.Length} duplicate "
+                + $"{aggregateLinkedLicencesIncludingFollowOns.Count - aggregateLinkedLicencesWithoutFollowOns.Length} duplicate "
                 + $"linked licence(s) for {licenceNumber}");
         }
 
-        var aggregateLinkedLicenceStrings = aggregateLinkedLicences
+        var aggregateLinkedLicenceStrings = aggregateLinkedLicencesWithoutFollowOns
             .Select(ll => ll.LicenceNumber!)
             .ToArray();
         
         LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(aggregateLinkedLicenceStrings);
 
+        var linkedLicencesToUse = containsLegalText
+            ? (aggregateLinkedLicenceStrings.Length > 0 ? aggregateLinkedLicenceStrings : null)
+            : (aggregateLinkedLicenceStrings.Length > 0 ? aggregateLinkedLicenceStrings : null);
+        
         var aggregate = new Aggregate
         {
             LicenceSetId = abstractionLinkedLicences.Count > 0
@@ -3862,7 +3866,7 @@ public static class AbstractionLicenceSchemaConverter
             allAggregates.Add(aggregate);
         }
 
-        sectionLinkedLicences.AddRange(aggregateLinkedLicences);
+        sectionLinkedLicences.AddRange(aggregateLinkedLicencesWithoutFollowOns);
     }
 
     private static int GetPositionRelativeToDateLines(

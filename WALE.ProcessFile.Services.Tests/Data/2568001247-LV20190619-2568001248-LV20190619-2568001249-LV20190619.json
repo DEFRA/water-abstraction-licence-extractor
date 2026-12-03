@@ -14,7 +14,15 @@
       ],
       "variations": [
         {
-          "difference": "Different source licence / different order",
+          "variationReasons": [
+            {
+              "name": "DifferentOrderOnly",
+              "detail": [
+                "Aggregates are the same (only different by the perspective of which licence they were found in)"
+              ]
+            }
+          ],
+          "percentageSimilarity": 100,
           "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/247",
@@ -63,7 +71,15 @@
           ]
         },
         {
-          "difference": "Different source licence / different order",
+          "variationReasons": [
+            {
+              "name": "DifferentOrderOnly",
+              "detail": [
+                "Aggregates are the same (only different by the perspective of which licence they were found in)"
+              ]
+            }
+          ],
+          "percentageSimilarity": 100,
           "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/248",
@@ -296,7 +312,15 @@
             ],
             "variations": [
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
@@ -345,7 +369,15 @@
                 ]
               },
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
@@ -686,7 +718,15 @@
             ],
             "variations": [
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
@@ -735,7 +775,15 @@
                 ]
               },
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
@@ -1074,7 +1122,15 @@
             ],
             "variations": [
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
@@ -1123,7 +1179,15 @@
                 ]
               },
               {
-                "difference": "Different source licence / different order",
+                "variationReasons": [
+                  {
+                    "name": "DifferentOrderOnly",
+                    "detail": [
+                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                    ]
+                  }
+                ],
+                "percentageSimilarity": 100,
                 "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",

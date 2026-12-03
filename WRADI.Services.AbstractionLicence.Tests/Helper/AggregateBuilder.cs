@@ -81,10 +81,14 @@ public class AggregateBuilder
 
     public Aggregate Build() => Fill(new Aggregate());
 
-    public AggregateVariation BuildVariation(string? difference = null)
+    public AggregateVariation BuildVariation(
+        AggregateDifferenceReasonName reasonName = AggregateDifferenceReasonName.CombinedTotalDifferent)
     {
         var variation = Fill(new AggregateVariation());
-        variation.Difference = difference;
+        variation.VariationReasons = [new AggregateDifferenceReason
+        {
+            Name = reasonName
+        }];
 
         return variation;
     }

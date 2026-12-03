@@ -262,4 +262,60 @@ public static class LinkedLicenceAssertions
             }
         }
     }
+
+    public static void FixNowIncorrectDiscrepancies(List<Licence> licences)
+    {
+        var okayLicences = licences
+            .Where(l => l.Status == ScrapeStatus.Ok)
+            .ToList();
+
+        foreach (var licence in okayLicences)
+        {
+            if (licence.LicenceNumber == null)
+            {
+                continue;
+            }
+
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates!)
+            {
+                if (aggregate.Discrepancies?.HasDiscrepancies != true)
+                {
+                    continue;
+                }
+
+                var wasNotAllLicencesAvailableMatches = aggregate.Discrepancies.DiscrepancyReasons
+                    .Where(dr =>
+                        dr.Name == AggregateDifferenceReasonName.NoIncomingVersionOfAggregateNotAllLicencesAvailable)
+                    .ToList();
+
+                var wasNotAllLicencesAvailable = wasNotAllLicencesAvailableMatches.Count >= 1;
+
+                if (!wasNotAllLicencesAvailable)
+                {
+                    continue;
+                }
+
+                var allLicencesAvailable = aggregate.LinkedLicences?
+                    .All(ll => okayLicences.Any(l => l.LicenceNumber?.Value == ll)) == true;
+
+                if (!allLicencesAvailable)
+                {
+                    continue;
+                }
+
+                aggregate.Discrepancies.DiscrepancyReasons = aggregate.Discrepancies.DiscrepancyReasons
+                    .Except(wasNotAllLicencesAvailableMatches).ToArray();
+
+                if (aggregate.Discrepancies.DiscrepancyReasons.Length == 0)
+                {
+                    aggregate.Discrepancies = null;
+                }
+            }
+        }
+    }
 }

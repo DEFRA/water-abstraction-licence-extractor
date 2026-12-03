@@ -8,6 +8,9 @@ interface ProcessRunListItemProps {
     run: ProcessRun;
 }
 
+// Mirrors MaxLength on ProcessRunNameRequest.Name; the API rejects anything longer.
+const MaximumNameLength = 50;
+
 function ProcessRunListItem({run}: ProcessRunListItemProps) {
     const linkTo = run.documentType === 'WrInspectionReport'
         ? {pathname: '/inspectionReport', search: `?processRunId=${run.processRunId}`}
@@ -57,6 +60,7 @@ function ProcessRunListItem({run}: ProcessRunListItemProps) {
             {isEditing ? (
                 <>
                     <input
+                        maxLength={MaximumNameLength}
                         autoFocus
                         value={draft}
                         disabled={isSaving}

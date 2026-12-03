@@ -716,14 +716,17 @@ public static class AggregateHelper
             .Distinct()
             .ToList();
         
+        // Does not vary per candidate, and GetCombinedLimitValue walks every limit. Recomputing it
+        // inside the loop made one licence carrying ~20 aggregates take 360s of a 366s run.
+        var combinedValueOfOthers = otherAggregates.Sum(a => a.GetCombinedLimitValue());
+
         foreach (var otherAggregate in otherAggregates)
         {
-            var otherAggregateSetLicenceIds = (otherAggregate.LinkedLicences ?? []).ToList();
-            
-            otherAggregateSetLicenceIds.AddRange(
-                otherAggregates.Select(a => a.SourceLicenceNumber!));
-            
-            otherAggregateSetLicenceIds = otherAggregateSetLicenceIds
+            // Its own source licence, not every candidate's. Pooling them let a sibling in the same
+            // call supply the licence this candidate was missing, and rebuilding the pooled list per
+            // candidate was the other half of the 360s.
+            var otherAggregateSetLicenceIds = (otherAggregate.LinkedLicences ?? [])
+                .Append(otherAggregate.SourceLicenceNumber!)
                 .Distinct()
                 .ToList();
 
@@ -747,9 +750,7 @@ public static class AggregateHelper
             
             var hasMoreLicences = otherAggregateSetLicenceIds.Count > aggregateLinkedLicenceIds.Count;
             
-            var sameCombinedValue = FloatingEqualTo(
-                otherAggregates.Sum(a => a.GetCombinedLimitValue()),
-                aggregate.GetCombinedLimitValue());
+            var sameCombinedValue = FloatingEqualTo(combinedValueOfOthers, aggregate.GetCombinedLimitValue());
             
             if (!notFound
                 && hasMoreLicences

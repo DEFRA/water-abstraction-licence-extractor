@@ -1381,7 +1381,15 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Single(abstractionLimitsSection9.SubResults);
 
         var section9Sub1 = abstractionLimitsSection9.SubResults[0];
-        Assert.Equal(9, section9Sub1.SubResults.Count);
+        Assert.Equal(10, section9Sub1.SubResults.Count);
+
+        // The tenth is the clause identifier. The hand-enumerated possibilities stopped at .8, so
+        // 6.9's limits were extracted with nothing saying which clause they belonged to.
+        Assert.Equal(
+            "6.9",
+            section9Sub1.SubResults
+                .FirstOrDefault(subResult => subResult.MatchedLabel!.Name == "DocumentIdentifier")
+                ?.Text?.FirstOrDefault()?.Text);
         
         perHour = section9Sub1.SubResults
             .FirstOrDefault(subResult =>

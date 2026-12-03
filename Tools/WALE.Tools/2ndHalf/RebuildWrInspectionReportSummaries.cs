@@ -45,7 +45,7 @@ public static class RebuildWrInspectionReportSummaries
         ConsoleHelper.WriteLine($"Read back {await readService.CountForProcessRunAsync(processRunId)} rows "
             + "for this run; newest by inspection date:");
 
-        foreach (var summary in await readService.GetLatestPerFileAsync(null, null, null, 0, 3))
+        foreach (var summary in await readService.GetPerFileAsync(null, null, null, 0, 3))
         {
             ConsoleHelper.WriteLine($"  {summary.InspectionDate?.ToString("yyyy-MM-dd") ?? "no date"} "
                 + $"({summary.DateSource}) {summary.PermitNumber} {summary.Template} {summary.Completeness}%");

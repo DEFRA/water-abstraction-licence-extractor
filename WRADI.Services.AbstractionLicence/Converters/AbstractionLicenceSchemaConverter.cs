@@ -148,7 +148,6 @@ public static class AbstractionLicenceSchemaConverter
                 matchesResult.RegionCode,
                 noneSchemaData,
                 lookupConfiguration,
-                cacheService,
                 naldDataLookupService);
 
         var companyNameMatch = matchesResult.Matches!
@@ -515,32 +514,13 @@ public static class AbstractionLicenceSchemaConverter
                     continue;
                 }
 
-                var followOnDmsFileDataTask = lookupConfiguration.DmsLookupService.GetDmsFileDataAsync(
-                    scrapedLicenceNumber,
-                    lookupConfiguration.CacheService);
-
-                var (_, _, followOnLicenceType, followOnLicenceStatus) = await GetNaldLicenceDataAsync(
+                var clonedLinkedLicence = await FollowOnStringToLinkedLicenceAsync(
+                    linkedLicence,
                     followOnLicenceNumber,
-                    followOnLicenceNumber,
-                    linkedLicence.LicenceType.ToString(),
+                    lookupConfiguration,
                     regionCode,
-                    naldDataLookupService);
-
-                var followOnDmsFileData = await followOnDmsFileDataTask;
-
-                var clonedLinkedLicence = linkedLicence.Clone();
-
-                clonedLinkedLicence.LicenceNumber = followOnLicenceNumber;
-                clonedLinkedLicence.LicenceType = followOnLicenceType;
-                clonedLinkedLicence.NaldStatus = followOnLicenceStatus;
-                clonedLinkedLicence.DmsFileId = followOnDmsFileData?.FileId;
-                clonedLinkedLicence.DmsPath = followOnDmsFileData?.DmsPath;
-                clonedLinkedLicence.DmsPermitNumber = followOnDmsFileData?.PermitNumber;
-
-                foreach (var containedIn in clonedLinkedLicence.ContainedIn!)
-                {
-                    containedIn.History = extendedHistory;
-                }
+                    naldDataLookupService,
+                    extendedHistory);
 
                 linkedLicencesWithAddedFollowOns.Add(clonedLinkedLicence);
             }
@@ -641,6 +621,44 @@ public static class AbstractionLicenceSchemaConverter
             ProcessRunId = processRunId,
             Status = matchesResult.Status
         };
+    }
+
+    private static async Task<LinkedLicence> FollowOnStringToLinkedLicenceAsync(
+        LinkedLicence linkedLicence,
+        string followOnLicenceNumber,
+        LookupConfiguration lookupConfiguration,
+        int regionCode,
+        INaldDataLookupService naldDataLookupService,
+        List<NaldLicenceNumberHistoryOutput> extendedHistory)
+    {
+        var followOnDmsFileDataTask = lookupConfiguration.DmsLookupService.GetDmsFileDataAsync(
+            followOnLicenceNumber,
+            lookupConfiguration.CacheService);
+
+        var (_, _, followOnLicenceType, followOnLicenceStatus) = await GetNaldLicenceDataAsync(
+            followOnLicenceNumber,
+            followOnLicenceNumber,
+            linkedLicence.LicenceType.ToString(),
+            regionCode,
+            naldDataLookupService);
+
+        var followOnDmsFileData = await followOnDmsFileDataTask;
+
+        var clonedLinkedLicence = linkedLicence.Clone();
+
+        clonedLinkedLicence.LicenceNumber = followOnLicenceNumber;
+        clonedLinkedLicence.LicenceType = followOnLicenceType;
+        clonedLinkedLicence.NaldStatus = followOnLicenceStatus;
+        clonedLinkedLicence.DmsFileId = followOnDmsFileData?.FileId;
+        clonedLinkedLicence.DmsPath = followOnDmsFileData?.DmsPath;
+        clonedLinkedLicence.DmsPermitNumber = followOnDmsFileData?.PermitNumber;
+
+        foreach (var containedIn in clonedLinkedLicence.ContainedIn!)
+        {
+            containedIn.History = extendedHistory;
+        }
+        
+        return clonedLinkedLicence;
     }
 
     private static List<NaldLicenceNumberHistoryOutput> ExtendedHistory(
@@ -2782,7 +2800,6 @@ public static class AbstractionLicenceSchemaConverter
             int regionCode,
             Dictionary<string, object?> noneSchemaData,
             LookupConfiguration lookupConfiguration,
-            IAbstractionLicenceCacheService cacheService,
             INaldDataLookupService naldDataLookupService)
     {
         var abstractionLimitsSection = matches
@@ -3731,43 +3748,56 @@ public static class AbstractionLicenceSchemaConverter
             .ToArray();
 
         var aggregateLinkedLicences = abstractionLinkedLicences
-            .Select(lln => lln.LicenceNumber!)
-            .GroupBy(lln => lln)
+            .GroupBy(lln => lln.LicenceNumber!)
             .Select(lln => lln.First())
             .ToArray();
 
-        var newAggregateLinkedLicences = new List<string>();
+        var newAggregateLinkedLicences = new List<LinkedLicence>();
 
         foreach (var aggregateLinkedLicence in aggregateLinkedLicences)
         {
             newAggregateLinkedLicences.Add(aggregateLinkedLicence);
             
             var (hasSuccessor, history) =
-                lookupConfiguration.LicenceNumberService.AnyNewerLicenceNumber(aggregateLinkedLicence);
+                lookupConfiguration.LicenceNumberService.AnyNewerLicenceNumber(aggregateLinkedLicence.LicenceNumber);
 
             if (!hasSuccessor)
             {
                 continue;
             }
 
+            var extendedHistory = ExtendedHistory(aggregateLinkedLicence, history);
+            
             var followOns = history
                 .SelectMany(h => h.FollowOnLicenceNumbers)
                 .ToList();
 
             foreach (var followOn in followOns)
             {
-                if (aggregateLinkedLicences.Contains(followOn))
+                if (aggregateLinkedLicences.Any(ll => ll.LicenceNumber == followOn))
                 {
                     continue;
                 }
                 
-                newAggregateLinkedLicences.Add(followOn);
+                var clonedLinkedLicence = await FollowOnStringToLinkedLicenceAsync(
+                    aggregateLinkedLicence,
+                    followOn,
+                    lookupConfiguration,
+                    regionCode,
+                    naldDataLookupService,
+                    extendedHistory);
+                
+                ContainedInHelper.AddFollowOnContainedIns(clonedLinkedLicence, clonedLinkedLicence);
+                newAggregateLinkedLicences.Add(clonedLinkedLicence);
             }
         }
 
         // Extracting the same linked licence twice is not grounds to lose the whole licence, and
         // the guard below is deliberate and tested - so dedupe here rather than weakening it.
-        aggregateLinkedLicences = newAggregateLinkedLicences.Distinct().ToArray();
+        aggregateLinkedLicences = newAggregateLinkedLicences
+            .GroupBy(lln => lln.LicenceNumber!)
+            .Select(lln => lln.First())
+            .ToArray();
 
         if (aggregateLinkedLicences.Length != newAggregateLinkedLicences.Count)
         {
@@ -3777,7 +3807,11 @@ public static class AbstractionLicenceSchemaConverter
                 + $"linked licence(s) for {licenceNumber}");
         }
 
-        LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(aggregateLinkedLicences);
+        var aggregateLinkedLicenceStrings = aggregateLinkedLicences
+            .Select(ll => ll.LicenceNumber!)
+            .ToArray();
+        
+        LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(aggregateLinkedLicenceStrings);
 
         var aggregate = new Aggregate
         {
@@ -3790,7 +3824,7 @@ public static class AbstractionLicenceSchemaConverter
                 ? PrimaryType.LicenceToLicence
                 : PrimaryType.InLicence,
             NaldType = GetNaldType(naldDataLine),
-            LinkedLicences = abstractionLinkedLicences.Count > 0 ? aggregateLinkedLicences : null,
+            LinkedLicences = aggregateLinkedLicenceStrings.Length > 0 ? aggregateLinkedLicenceStrings : null,
             Limits = aggregateAbstractionLimits,
             Points = pointsLoop?.ToArray() ?? [],
             Purposes = purposesLoop?.ToArray() ?? [],
@@ -3828,7 +3862,7 @@ public static class AbstractionLicenceSchemaConverter
             allAggregates.Add(aggregate);
         }
 
-        sectionLinkedLicences.AddRange(linkedLicenceNumbers);
+        sectionLinkedLicences.AddRange(aggregateLinkedLicences);
     }
 
     private static int GetPositionRelativeToDateLines(

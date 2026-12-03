@@ -30,6 +30,7 @@ function ProcessRunErrorsPage() {
     const [declared, setDeclared] = useState(0);
     const [processed, setProcessed] = useState(0);
     const [groups, setGroups] = useState<ProcessRunFailureGroup[]>([]);
+    const [filesWithNoResult, setFilesWithNoResult] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [expanded, setExpanded] = useState<number[]>([]);
@@ -58,9 +59,10 @@ function ProcessRunErrorsPage() {
                 setDeclared(response.declaredFileCount ?? 0);
                 setProcessed(response.processedFileCount ?? 0);
                 setGroups(response.failureGroups ?? []);
+                setFilesWithNoResult(response.filesWithNoResult ?? []);
             } catch (err) {
                 if (!cancelled) {
-                    setError(err instanceof Error ? err.message : 'Failed to fetch failed files');
+                    setError(err instanceof Error ? err.message : 'Failed to fetch the file details');
                 }
             } finally {
                 if (!cancelled) {
@@ -94,7 +96,7 @@ function ProcessRunErrorsPage() {
         <div className="list-page-container">
             <h1 style={{marginBottom: '10px'}}>
                 <Link to="/">Process runs</Link>
-                {` / run ${searchParams.get('processRunId') ?? '?'} / failed files`}
+                {` / run ${searchParams.get('processRunId') ?? '?'} / file details`}
             </h1>
 
             <div style={{marginBottom: '10px'}}>
@@ -132,14 +134,34 @@ function ProcessRunErrorsPage() {
                 {totalPages > 1 && ` · page ${pageNumber} of ${totalPages}`}
             </div>
 
+            {filesWithNoResult.length > 0 && (
+                <>
+                    <p>
+                        <strong>{filesWithNoResult.length.toLocaleString()}</strong> of the{' '}
+                        {processed.toLocaleString()} files this run dispatched produced no result
+                        row of any kind, so they do not appear in the failures table below:
+                    </p>
+
+                    <ul>
+                        {filesWithNoResult.map(fileName => (
+                            <li key={fileName}>
+                                <strong>{fileName.split('__')[0]}</strong> - {fileName}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+
             {/* Run 267 processed 1,926 files against 1,831 declared, cause unknown, so a
-                negative shortfall is withheld rather than shown as a figure. */}
-            {declared > processed && (
+                negative shortfall is withheld rather than shown as a figure. The Cmd runner
+                writes no process_run_file rows, so it can only ever give the count. */}
+            {filesWithNoResult.length === 0 && declared > processed && (
                 <p>
                     <strong>{(declared - processed).toLocaleString()}</strong> of the{' '}
-                    {declared.toLocaleString()} files in this run's work list produced no result
-                    row of any kind, so they are not listed below - the run never took a lock on
-                    them.
+                    {declared.toLocaleString()} files in this run's work list are unaccounted
+                    for. This runner did not record which files it dispatched, so they cannot be
+                    named - and on a run this old the difference can be a document shared by two
+                    licences, processed once, rather than a file that produced nothing.
                 </p>
             )}
 
@@ -187,7 +209,7 @@ function ProcessRunErrorsPage() {
             {loading && <p>Loading...</p>}
             {error && <p className="error">Error: {error}</p>}
 
-            {!loading && !error && items.length === 0 && <p>No failed files for this run.</p>}
+            {!loading && !error && items.length === 0 && <p>Every file in this run completed Ok.</p>}
 
             {!loading && !error && items.length > 0 && (
                 <table>

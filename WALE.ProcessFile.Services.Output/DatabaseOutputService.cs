@@ -158,6 +158,11 @@ public class DatabaseOutputService(
         return databaseReadService.GetProcessRunFailureGroupsAsync(processRunId);
     }
 
+    public Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId)
+    {
+        return databaseReadService.GetProcessRunFilesWithNoResultAsync(processRunId);
+    }
+
     public Task<ProcessRunFileCounts> GetProcessRunFileCountsAsync(int processRunId)
     {
         return databaseReadService.GetProcessRunFileCountsAsync(processRunId);

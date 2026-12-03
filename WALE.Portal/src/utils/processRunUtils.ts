@@ -27,6 +27,14 @@ export function processRunFigures(run: ProcessRun) {
         parts.push(`${count(run.filesTransientErrored)} transient`);
     }
 
+    if ((run.filesSkipped ?? 0) > 0) {
+        parts.push(`${count(run.filesSkipped)} skipped`);
+    }
+
+    if ((run.filesUnfinished ?? 0) > 0) {
+        parts.push(`${count(run.filesUnfinished)} unfinished`);
+    }
+
     if (unaccountedFiles(run) > 0) {
         parts.push(`${count(unaccountedFiles(run))} unaccounted`);
     }

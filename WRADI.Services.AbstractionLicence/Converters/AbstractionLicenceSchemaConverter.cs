@@ -639,7 +639,8 @@ public static class AbstractionLicenceSchemaConverter
             NaldHasAggregateCondition = naldHasAggCondition,
             LicenceType = licenceType,
             RegionId = naldAbstractionDataLine?.FgacRegionCode ?? regionCode,
-            ProcessRunId = processRunId
+            ProcessRunId = processRunId,
+            Status = matchesResult.Status
         };
     }
 
@@ -1136,7 +1137,7 @@ public static class AbstractionLicenceSchemaConverter
                 agg.LinkedLicences == null || agg.LinkedLicences.Length == 0) == true;
 
             var hasNoAggregates = licence.AbstractionLimits.Aggregates == null
-                                  || licence.AbstractionLimits.Aggregates.Length == 0;
+                || licence.AbstractionLimits.Aggregates.Length == 0;
 
             if (hasInLicenceAggregate
                 || (hasNoAggregates && licence.LicenceNumber?.Value == primaryLicence.LicenceNumber?.Value))
@@ -1196,16 +1197,20 @@ public static class AbstractionLicenceSchemaConverter
                     }
 
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesFundamentallyEqual(agg, aggregate)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _)))
                     {
+                        var percentageLikeness = (int?)null;
+                        AggregateDifferenceReason[] variationReasons = [];
+                        
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesFundamentallyEqual(agg, aggregate));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out variationReasons));
 
                         var variations = new List<AggregateVariation>();
                         variations.AddRange(primary.Variations ?? []);
                         variations.Add(AggregateVariation.FromAggregate(
                             aggregate,
-                            AggregateVariation.DifferentOrder));
+                            variationReasons,
+                            percentageLikeness));
 
                         primary.Variations = variations.ToArray();
                         continue;
@@ -1443,11 +1448,10 @@ public static class AbstractionLicenceSchemaConverter
             true,
             primaryLicence.LicenceNumber?.Value);
 
+        AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
+        
         return returnLicenceSets;
     }
-
-    
-
 
     private static List<LicenceSet> RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
         IEnumerable<LicenceSet> licenceSets,
@@ -1732,7 +1736,13 @@ public static class AbstractionLicenceSchemaConverter
                         .ToList();
 
                     var missingAggregatesFromThisInstance = allAggregatesFromAllInstances
-                        .Where(agg => (licence.AbstractionLimits.Aggregates ?? []).All(agg2 => agg2.Id != agg.Id))
+                        .Where(agg => (licence.AbstractionLimits.Aggregates ?? []).All(agg2 =>
+                        {
+                            var matchesId = agg2.Id == agg.Id;
+                            var containedInVariations = agg2.Variations?.Any(v => v.Id == agg.Id) == true;
+
+                            return !matchesId && !containedInVariations;
+                        }))
                         .ToList();
 
                     if (missingAggregatesFromThisInstance.Count > 0)
@@ -4974,14 +4984,15 @@ public static class AbstractionLicenceSchemaConverter
 
         var distinctLicenceSets = LicenceSetHelper.AsDistinctLicenceSets(licenceSetGroups);
 
-        var allLicences = distinctLicenceSets
+        var allLicencesIncludingDuplicates = distinctLicenceSets
             .SelectMany(lsg => lsg.Licences)
+            .Distinct()
             .ToList();
 
-        LogStep($"{distinctLicenceSets.Count} distinct sets over {allLicences.Count} licences");
+        LogStep($"{distinctLicenceSets.Count} distinct sets over {allLicencesIncludingDuplicates.Count} licences");
 
-        LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicences);
-        LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicences);
+        LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);
+        LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicencesIncludingDuplicates);
 
         LogStep("linked licence assertions");
 
@@ -4993,11 +5004,13 @@ public static class AbstractionLicenceSchemaConverter
 
         LogStep("incoming links and set references");
 
-        LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicences);
-        LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicences);
+        LinkedLicenceAssertions.FixNowIncorrectDiscrepancies(allLicencesIncludingDuplicates);
+        
+        LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);
+        LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicencesIncludingDuplicates);
 
-        AggregateVariationHelper.RemoveDuplicateVariations(allLicences);
-        AggregateAssertions.AssertNoDuplicateVariations(allLicences);
+        AggregateVariationHelper.RemoveDuplicateVariations(allLicencesIncludingDuplicates);
+        AggregateAssertions.AssertNoDuplicateVariations(allLicencesIncludingDuplicates);
 
         LogStep("duplicate variations");
         
@@ -5008,7 +5021,7 @@ public static class AbstractionLicenceSchemaConverter
         
         LogStep("redundant single sets");
 
-        /*distinctLicenceSets =*/ AssertMissingLicenceSetsReferencedInLicence(allLicences, distinctLicenceSets);
+        /*distinctLicenceSets =*/ AssertMissingLicenceSetsReferencedInLicence(allLicencesIncludingDuplicates, distinctLicenceSets);
 
         LogStep("missing set assertions");
 
@@ -5244,17 +5257,21 @@ public static class AbstractionLicenceSchemaConverter
                     if (otherLicence.AbstractionLimits.Aggregates != null)
                     {
                         otherLicenceLimits.AddRange(
-                            otherLicence.AbstractionLimits.Aggregates!.SelectMany(a => a.Limits));
+                            otherLicence.AbstractionLimits.Aggregates!
+                                .Where(a => a.Id != aggregate.Id)
+                                .SelectMany(a => a.Limits)
+                                .Where(l => l.PeriodType == limit.PeriodType));
                     }
 
                     if (otherLicence.AbstractionLimits.Individual != null)
                     {
                         otherLicenceLimits.AddRange(
-                            otherLicence.AbstractionLimits.Individual!.SelectMany(i => i.Limits));
+                            otherLicence.AbstractionLimits.Individual!
+                                .SelectMany(i => i.Limits)
+                                .Where(l => l.PeriodType == limit.PeriodType));
                     }
 
-                    var otherLicenceLimit = otherLicenceLimits.FirstOrDefault();
-                    if (otherLicenceLimit == null)
+                    if (otherLicenceLimits.Count == 0)
                     {
                         continue;
                     }
@@ -5262,8 +5279,8 @@ public static class AbstractionLicenceSchemaConverter
                     var units1 = limit.Units;
                     var value1 = limit.Value;
 
-                    var units2 = otherLicenceLimit.Units;
-                    var value2 = otherLicenceLimit.Value;
+                    var units2 = otherLicenceLimits.First().Units;
+                    var value2 = otherLicenceLimits.Sum(oll => oll.Value);
 
                     var differentUnits = units1?.Equals(units2) != true;
 

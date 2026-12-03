@@ -1,8 +1,9 @@
 import { waleApiClient } from './apiClient';
 import type { LicenceEstateQuery } from '../class/LicenceEstateQuery.tsx';
 
-/// NSwag flattens the query object into 26 positional parameters, so the order is pinned here
-/// once rather than at every call site.
+/// NSwag flattens the query object into positional parameters, so the order is pinned here once
+/// rather than at every call site. regionId and verificationSections exist on the API and are
+/// unused by the portal; they sit mid-signature, so they cannot simply be omitted.
 export function getLicenceEstate(query: LicenceEstateQuery) {
     return waleApiClient.getLicenceEstate(
         query.projectedStatus,
@@ -15,6 +16,7 @@ export function getLicenceEstate(query: LicenceEstateQuery) {
         query.skip,
         query.take,
         query.issuer,
+        undefined,
         query.limitsEmpty,
         query.aggregatesFilter,
         query.aggregatePrimaryTypeFilter,
@@ -30,5 +32,6 @@ export function getLicenceEstate(query: LicenceEstateQuery) {
         query.verificationType,
         query.sortField,
         query.sortAscending,
-        query.licenceNumbers);
+        query.licenceNumbers,
+        undefined);
 }

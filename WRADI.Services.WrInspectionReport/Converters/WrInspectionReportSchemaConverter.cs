@@ -540,6 +540,22 @@ public static class WrInspectionReportSchemaConverter
         if (year.Success)
         {
             yield return $"{cleanedDayMonth} {year.Value}";
+
+            yield break;
+        }
+
+        // "25th Feb 25" - the form writes a two-digit year, and the column wraps so it lands on
+        // another line. Digits attached to '.' or ':' are time fragments ("16.45", "10:00"),
+        // not years.
+        foreach (Match twoDigitYear in Regex.Matches(text, @"(?<![0-9.:])\d{2}(?![0-9.:])"))
+        {
+            if (twoDigitYear.Index >= dayMonth.Index
+                && twoDigitYear.Index < dayMonth.Index + dayMonth.Length)
+            {
+                continue;
+            }
+
+            yield return $"{cleanedDayMonth} {twoDigitYear.Value}";
         }
     }
 
@@ -576,6 +592,7 @@ public static class WrInspectionReportSchemaConverter
     // row grouping has already merged both fields into a single DocumentLineColumn before label
     // matching runs, so there is no second column to bound. Truncating the joined text works
     // whatever the column structure.
+
     private static string? TruncateAtKnownSiblingLabel(string? text, string siblingLabel)
     {
         if (string.IsNullOrEmpty(text))

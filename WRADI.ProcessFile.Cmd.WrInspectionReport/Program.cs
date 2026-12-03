@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using WALE.ProcessFile.Core.Constants;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -59,11 +60,25 @@ async Task ProgramAsync(IConfiguration configurationItem, string[] programArgs)
         ? await GetCandidatesFromS3Async(serviceProvider)
         : await GetCandidatesFromFinderAsync(serviceProvider);
 
+    var fileFilter = configurationItem.GetValue<string?>("FileFilter");
+
+    if (!string.IsNullOrWhiteSpace(fileFilter))
+    {
+        candidates = candidates
+            .Where(candidate => candidate.FilePath.StartsWith(fileFilter, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        ConsoleHelper.WriteLine(
+            $"INFO - WRADI.ProcessFile.Cmd.WrInspectionReport - FileFilter '{fileFilter}' left "
+            + $"{candidates.Count} candidate(s)");
+    }
+
     var settingsForDescription = serviceProvider.GetRequiredService<FileProcessAppSettings>();
 
     var description = (useS3Source
             ? "Local batch run from S3 wr51_ prefix"
             : "Local batch run from inspection_report_finder_result")
+        + (string.IsNullOrWhiteSpace(fileFilter) ? string.Empty : $", files matching '{fileFilter}'")
         + (!useS3Source && WrInspectionReportCandidateSelector.HasUploadWindow(
             settingsForDescription.UploadedFrom, settingsForDescription.UploadedTo)
             ? ", uploaded " + WrInspectionReportCandidateSelector.DescribeUploadWindow(
@@ -103,7 +118,7 @@ async Task ProgramAsync(IConfiguration configurationItem, string[] programArgs)
 
             // "Done" means a real result, not just a row - an Error row (e.g. from a bug since
             // fixed) should be retried, not treated as complete.
-            if (existingResult == null || string.Equals(existingResult.Status, "Error", StringComparison.OrdinalIgnoreCase))
+            if (existingResult == null || existingResult.Status == ScrapeStatus.Error)
             {
                 remainingCandidates.Add(candidate);
             }
@@ -267,8 +282,12 @@ async Task<List<(string FilePath, string PermitNumber, Guid FileId, string? DmsP
     var fileService = serviceProvider.GetRequiredService<IFileService>();
     var allFiles = await fileService.GetAllFilesAsync();
 
+    // A Word report is not processable - filleting rejects it - and the bucket holds the Word
+    // file beside the PDF ConvertWordInspectionReportsToPdf made from it, so taking both
+    // processes the document twice and records a failure for the copy that cannot be read.
     return allFiles
-        .Where(f => f.StartsWith(wr51Prefix, StringComparison.OrdinalIgnoreCase))
+        .Where(f => f.StartsWith(wr51Prefix, StringComparison.OrdinalIgnoreCase)
+                    && f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
         .Select(f =>
         {
             var remainder = f[wr51Prefix.Length..];

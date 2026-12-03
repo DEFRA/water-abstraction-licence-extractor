@@ -36,7 +36,7 @@ public class PostgresWrInspectionReportSummaryWriteService(INpgsqlDataSourceProv
             COPY wr_inspection_report_summary (
                 process_run_id, file_id, matches_result_id, inspection_date, form_date,
                 dms_document_date, dms_upload_date, sort_date, date_source, date_warning,
-                permit_number, template, completeness, is_scan, date_time_utc)
+                permit_number, template, completeness, is_scan, date_time_utc, form)
             FROM STDIN (FORMAT BINARY)
             """))
         {
@@ -67,6 +67,15 @@ public class PostgresWrInspectionReportSummaryWriteService(INpgsqlDataSourceProv
                 await writer.WriteAsync(summary.Completeness, NpgsqlTypes.NpgsqlDbType.Integer);
                 await writer.WriteAsync(summary.IsScan, NpgsqlTypes.NpgsqlDbType.Boolean);
                 await writer.WriteAsync(writtenAt, NpgsqlTypes.NpgsqlDbType.Timestamp);
+
+                if (summary.Form == null)
+                {
+                    await writer.WriteNullAsync();
+                }
+                else
+                {
+                    await writer.WriteAsync(summary.Form, NpgsqlTypes.NpgsqlDbType.Jsonb);
+                }
             }
 
             await writer.CompleteAsync();

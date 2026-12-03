@@ -1,6 +1,6 @@
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
-using WRADI.DocumentType.AbstractionLicence.Helpers;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
@@ -51,11 +51,15 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
     public void WhenTheLicencesAggregateIsAVariationOfTheSetsAndLinksAreMissing_ThenItIsReplaced()
     {
         var ownAggregate = AggregateBuilder.An().For("1/2/3").Build();
+        var diffReason = new AggregateDifferenceReason
+        {
+            Name = AggregateDifferenceReasonName.CombinedTotalDifferent
+        };
 
         var setAggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(ownAggregate, "known variation"))
+            .Varying(AggregateVariation.FromAggregate(ownAggregate, [diffReason], null))
             .Build();
 
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();
@@ -204,7 +208,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var setAggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
 
         var licence = LicenceBuilder.A()
-            .Numbered("1/2/3")
+            .Numbered("6/7/8")
             .LinkedTo(LicenceBuilder.LinkTo("4/5/6"))
             .Build();
 

@@ -1,5 +1,6 @@
 using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.DocumentType.AbstractionLicence.Helpers;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 
@@ -135,12 +136,12 @@ public class AggregateDeDuplicationTests
     {
         var deduped = AggregateVariationHelper.DeDupeVariations(
         [
-            AggregateBuilder.An().For("9/9/9").BuildVariation("first"),
-            AggregateBuilder.An().For("9/9/9").BuildVariation("second")
+            AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.IsSuperset),
+            AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences)
         ]);
 
         var survivor = Assert.Single(deduped!);
-        Assert.Equal("first", survivor.Difference);
+        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.VariationReasons[0].Name);
     }
 
     [Fact]
@@ -149,15 +150,15 @@ public class AggregateDeDuplicationTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildVariation("first"),
-                AggregateBuilder.An().For("9/9/9").BuildVariation("second"))
+                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences),
+                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.IsSuperset))
             .Build();
 
         AggregateVariationHelper.RemoveDuplicateVariations(
             [LicenceBuilder.A().Holding(aggregate).Build()]);
 
         var survivor = Assert.Single(aggregate.Variations!);
-        Assert.Equal("first", survivor.Difference);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.VariationReasons[0].Name);
     }
 
     [Theory]
@@ -168,8 +169,8 @@ public class AggregateDeDuplicationTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildVariation("first"),
-                AggregateBuilder.An().For("9/9/9").BuildVariation("second"))
+                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate),
+                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences))
             .Build();
 
         AggregateVariationHelper.RemoveDuplicateVariations(

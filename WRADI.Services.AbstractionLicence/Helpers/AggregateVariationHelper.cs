@@ -1,5 +1,6 @@
 using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
@@ -140,10 +141,14 @@ public static class AggregateVariationHelper
 
                 foreach (var otherAggregate in otherAggregates)
                 {
+                    int? percentageLikeness = null;
+                    
                     var matchingSourceAggregate = sourceAggregates
-                        .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesFundamentallyEqual(
+                        .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
-                            otherAggregate));
+                            otherAggregate,
+                            out percentageLikeness,
+                            out _));
 
                     if (matchingSourceAggregate == null)
                     {
@@ -165,13 +170,34 @@ public static class AggregateVariationHelper
                     
                     variations.Add(AggregateVariation.FromAggregate(
                         otherAggregate,
-                        AggregateVariation.DifferentOrder));
+                        [new AggregateDifferenceReason()],
+                        percentageLikeness));
 
                     variations = SquashTwoLevelVariations(variations)
                         .Where(v => v.Id != matchingSourceAggregate.Id)
                         .ToList();
+                    
+                    // Decouple instances of the variations
+                    matchingSourceAggregate.Variations = variations.Count >= 1 ? variations
+                        .Select(v => v.Clone())
+                        .ToArray() : null;
+
+                    if (matchingSourceAggregate.Variations == null)
+                    {
+                        continue;
+                    }
+                    
+                    foreach (var variation in matchingSourceAggregate.Variations)
+                    {
+                        _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            variation,
+                            matchingSourceAggregate,
+                            out percentageLikeness,
+                            out var variationReasons);
                         
-                    matchingSourceAggregate.Variations = variations.Count >= 1 ? variations.ToArray() : null;
+                        variation.VariationReasons = variationReasons;
+                        variation.PercentageSimilarity = percentageLikeness;
+                    }
                 }
             }
         }

@@ -62,12 +62,17 @@ public class TabulaTableExtractorService(ICacheService cacheService) : ITableExt
             return cachedTables!;
         }
         
-        var internalDocument = await pdfDocument.OpenInternalDocumentAsync();
+        // A caller may pass a bytes-only PdfDocument whose services are null, as the WR51 grid
+        // overlay does in BuildTableLookupDocument, so opening the internal document cannot be
+        // the first choice. Dispose only what is opened here, never the caller's document.
+        using var openedFromBytes = pdfDocument.Bytes is { Length: > 0 }
+            ? UglyToad.PdfPig.PdfDocument.Open(pdfDocument.Bytes)
+            : null;
 
-        if (internalDocument?.UnderlyingDocument is not UglyToad.PdfPig.PdfDocument document)
-        {
-            throw new Exception("Tabula can only be used when provider is PdfPig");
-        }
+        var document = openedFromBytes
+            ?? (await pdfDocument.OpenInternalDocumentAsync())?.UnderlyingDocument
+                as UglyToad.PdfPig.PdfDocument
+            ?? throw new Exception("Tabula can only be used when provider is PdfPig");
         
         var tables = new List<DocumentTable>();
         var latticeAlgorithm = new SpreadsheetExtractionAlgorithm();

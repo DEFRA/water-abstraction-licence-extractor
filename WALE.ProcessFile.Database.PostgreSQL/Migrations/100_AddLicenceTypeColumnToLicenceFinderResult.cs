@@ -2,7 +2,7 @@ using FluentMigrator;
 
 namespace WALE.ProcessFile.Database.PostgreSQL.Migrations;
 
-[Migration(97)]
+[Migration(100)]
 public class AddLicenceTypeColumnToLicenceFinderResult : Migration
 {
     private const string LicenceFinderResultTable = "licence_finder_result";

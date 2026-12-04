@@ -2,7 +2,7 @@ using FluentMigrator;
 
 namespace WALE.ProcessFile.Database.PostgreSQL.Migrations;
 
-[Migration(99)]
+[Migration(102)]
 public class AddLicenceTypeColumnToVersionFilesResult : Migration
 {
     private const string VersionFilesTable = "version_files";

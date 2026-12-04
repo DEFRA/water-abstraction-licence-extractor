@@ -2,13 +2,13 @@ using FluentMigrator;
 
 namespace WALE.ProcessFile.Database.PostgreSQL.Migrations;
 
-[Migration(98)]
-public class PopulateLicenceTypeColumnInLicenceFinderResult : Migration
+[Migration(105)]
+public class PopulateLicenceTypeColumnInVersionFilesToDownloadTable : Migration
 {
     public override void Up()
     {
         Execute.Sql("""
-                        UPDATE licence_finder_result
+                        UPDATE version_files_to_download
                         SET licence_type = 'Abstraction'
                         WHERE licence_type is null
                     """);
@@ -17,7 +17,7 @@ public class PopulateLicenceTypeColumnInLicenceFinderResult : Migration
     public override void Down()
     {
         Execute.Sql("""
-                        UPDATE licence_finder_result
+                        UPDATE version_files_to_download
                         SET licence_type = null
                     """);
     }

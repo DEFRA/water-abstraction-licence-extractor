@@ -552,6 +552,7 @@ ConfiguredServices ConfigureServices(
                 regionName,
                 ingressBucketName,
                 assetsBucketName,
+                assetsBucketName.Replace("assets", "licencefiles"),
                 accessKey,
                 secretKey,
                 null);

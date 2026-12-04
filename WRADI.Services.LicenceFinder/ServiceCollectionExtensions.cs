@@ -57,6 +57,9 @@ public static class ServiceCollectionExtensions
                                   ?? throw new NullReferenceException("AwsS3BucketName");
         var s3AssetsBucketName = configuration.GetValue<string>("AwsS3AssetsBucketName")
                                  ?? s3IngressBucketName.Replace("ingress", "assets");
+        
+        var s3LicenceFinderBucketName = configuration.GetValue<string>("AwsS3LicenceFinderBucketName")
+                                        ?? s3IngressBucketName.Replace("ingress", "licencefiles");
         var awsAccessKey = configuration.GetValue<string>("AwsAccessKey");
         var awsSecretKey = configuration.GetValue<string>("AwsSecretKey");
         var awsSessionToken = configuration.GetValue<string>("AwsSessionToken");
@@ -65,6 +68,7 @@ public static class ServiceCollectionExtensions
             awsRegionName,
             s3IngressBucketName,
             s3AssetsBucketName,
+            s3LicenceFinderBucketName,
             awsAccessKey,
             awsSecretKey,
             awsSessionToken);

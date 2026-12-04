@@ -59,20 +59,13 @@ public static class JsonHelper
         return jsonElement.GetDouble();
     }
     
-    public static JsonSerializerOptions GetWireSerializerOptions()
-    {
-        _wireOptions ??= new JsonSerializerOptions(GetSerializerOptions()) { WriteIndented = false };
-
-        return _wireOptions;
-    }
-
-    private static JsonSerializerOptions? _wireOptions;
-
     public static JsonSerializerOptions GetSerializerOptions()
     {
         _options ??= new JsonSerializerOptions
         {
-            WriteIndented = true,
+            // Indentation is about half the bytes in the text caches and matches_result, and the
+            // API escapes a stored payload again on the way out. Indented rows read back fine.
+            WriteIndented = false,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             Converters =

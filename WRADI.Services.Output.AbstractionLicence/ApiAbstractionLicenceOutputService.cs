@@ -25,8 +25,8 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         {
             fileId,
             processRunId,
-            licenceSets = JsonSerializer.Serialize(licenceSets, JsonHelper.GetWireSerializerOptions())
-        }, JsonHelper.GetWireSerializerOptions());
+            licenceSets = JsonSerializer.Serialize(licenceSets, JsonHelper.GetSerializerOptions())
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -43,14 +43,14 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         
         var path = "/Extractor/Licence/SaveLicenceSet";
         
-        var licenceSetSerialised = JsonSerializer.Serialize(licenceSet, JsonHelper.GetWireSerializerOptions());
+        var licenceSetSerialised = JsonSerializer.Serialize(licenceSet, JsonHelper.GetSerializerOptions());
 
         var json = JsonSerializer.Serialize(new
         {
             fileId,
             processRunId,
             licenceSet = licenceSetSerialised
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -66,8 +66,8 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         {
             fileId = licence.DmsFileId,
             processRunId,
-            licence = JsonSerializer.Serialize(licence, JsonHelper.GetWireSerializerOptions())
-        }, JsonHelper.GetWireSerializerOptions());
+            licence = JsonSerializer.Serialize(licence, JsonHelper.GetSerializerOptions())
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -86,8 +86,8 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         {
             licenceId,
             processRunId,
-            licence = JsonSerializer.Serialize(licence, JsonHelper.GetWireSerializerOptions())
-        }, JsonHelper.GetWireSerializerOptions());
+            licence = JsonSerializer.Serialize(licence, JsonHelper.GetSerializerOptions())
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -108,7 +108,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         var json = JsonSerializer.Serialize(new
         {
             processRun.ProcessRunId
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -126,7 +126,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
 
         var json = JsonSerializer.Serialize(
             licenceNumbers,
-            JsonHelper.GetWireSerializerOptions());
+            JsonHelper.GetSerializerOptions());
 
         using var httpContent = new StringContent(
             json,
@@ -160,7 +160,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         var content = await response.Content.ReadAsStringAsync();
         return JsonSerializer.Deserialize<List<DocumentNaldPurposeMap>>(
             content,
-            JsonHelper.GetWireSerializerOptions())!;
+            JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task AddDocumentNaldPurposeMapAsync(
@@ -177,7 +177,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
                 NaldPurpose = naldPurpose,
                 MatchType = matchType
             },
-            JsonHelper.GetWireSerializerOptions());
+            JsonHelper.GetSerializerOptions());
 
         using var httpContent = new StringContent(
             json,
@@ -208,7 +208,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
                 NaldPurpose = naldPurpose,
                 MatchType = matchType
             },
-            JsonHelper.GetWireSerializerOptions());
+            JsonHelper.GetSerializerOptions());
 
         using var httpContent = new StringContent(
             json,
@@ -234,7 +234,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         {
             fileIds,
             templateUrl = "thumbnail_{0}.jpg"
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(requestBodyJson, Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -257,7 +257,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
             throw new NullReferenceException("Get all licences returned null");
         }
 
-        return JsonSerializer.Deserialize<List<Licence>>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<List<Licence>>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery)
@@ -283,7 +283,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
 
         var content = await response.Content.ReadAsStringAsync();
 
-        var licenceSets = JsonSerializer.Deserialize<Dictionary<string, LicenceSet>>(content, JsonHelper.GetWireSerializerOptions());
+        var licenceSets = JsonSerializer.Deserialize<Dictionary<string, LicenceSet>>(content, JsonHelper.GetSerializerOptions());
         
         if (licenceSets == null)
         {
@@ -318,7 +318,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
             return null;
         }
 
-        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task<Licence?> GetLicenceAsync(Guid fileId, int processRunId, bool applyVerifications = false)
@@ -336,7 +336,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
             return null;
         }
 
-        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task<Licence?> GetLicenceAsync(string licenceNumber, int processRunId, bool applyVerifications = false)
@@ -354,7 +354,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
             return null;
         }
 
-        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<Licence>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public Task<LinkedLicence[]?> GetLinkedLicencesAsync(string permitNumber)
@@ -372,7 +372,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
 
         var content = await response.Content.ReadAsStringAsync();
 
-        var licenceSectionVerifications = JsonSerializer.Deserialize<IEnumerable<LicenceSectionVerification>>(content, JsonHelper.GetWireSerializerOptions());
+        var licenceSectionVerifications = JsonSerializer.Deserialize<IEnumerable<LicenceSectionVerification>>(content, JsonHelper.GetSerializerOptions());
         
         if (licenceSectionVerifications == null)
         {
@@ -392,7 +392,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
 
         var content = await response.Content.ReadAsStringAsync();
 
-        var licenceSectionVerifications = JsonSerializer.Deserialize<IEnumerable<LicenceSectionVerification>>(content, JsonHelper.GetWireSerializerOptions());
+        var licenceSectionVerifications = JsonSerializer.Deserialize<IEnumerable<LicenceSectionVerification>>(content, JsonHelper.GetSerializerOptions());
         
         if (licenceSectionVerifications == null)
         {
@@ -471,7 +471,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
             throw new NullReferenceException("Total licence count returned null");
         }
 
-        return JsonSerializer.Deserialize<int>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<int>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public Task<List<string>> GetDistinctIssuersAsync(int processRunId)

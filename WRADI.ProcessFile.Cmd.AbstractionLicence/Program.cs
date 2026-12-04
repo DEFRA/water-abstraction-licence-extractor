@@ -88,8 +88,8 @@ async Task ProgramAsync(IConfiguration configurationItem)
 
     // For debugging uncheck sections of the following
     filesToProcess = filesToProcess
-        //.Where(x => x.Key.Contains("141", StringComparison.OrdinalIgnoreCase))
-       //     || x.Key.Contains("12203007__8a2eb5b8-4455-4acf-bae7-e9431522e92b.pdf", StringComparison.OrdinalIgnoreCase)
+        //.Where(x => x.Key.Contains("12205026__4056f2d8-018a-4b86-8475-43cfca9f05c8.pdf", StringComparison.OrdinalIgnoreCase)
+        //            || x.Key.Contains("12205074r01__026c84d5-1fd0-49a0-ad1c-80e5a66acb54.pdf", StringComparison.OrdinalIgnoreCase))
        //     || x.Key.Contains("12100052__3ac7b78d-5f02-136b-a52a-15b8148f1c12.pdf", StringComparison.OrdinalIgnoreCase))
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
         .Where(x => regionCodes.Count == 0 || regionCodes.Contains(x.Value.Item2.RegionCode))
@@ -149,7 +149,7 @@ async Task ProgramAsync(IConfiguration configurationItem)
         DateTime.Now,
         naldLinkedLicenceHelper: naldLinkedLicenceHelper,
         lockInProcess: true,
-        savePurposeMapping: true);
+        savePurposeMapping: false);
     
     try
     {
@@ -538,8 +538,6 @@ ConfiguredServices ConfigureServices(
         configurationForServices.GetValue<int?>(
             "ApiRequestsPerSecond")
         ?? 50;
-
-    apiRequestsPerSecond = 100;
     
     // One process, so it takes the whole budget; the Lambda path divides it across instances.
     var reservedConcurrency =

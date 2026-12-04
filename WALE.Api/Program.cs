@@ -1,3 +1,4 @@
+using WALE.Api.ModelBinding;
 using WALE.ProcessFile.Services.Services;
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -71,7 +72,8 @@ return;
 static void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
 {
     services.AddResponseCaching();
-    services.AddControllers();
+    services.AddControllers(options =>
+        options.ModelBinderProviders.Insert(0, new DateOnlyModelBinderProvider()));
     services.AddOpenApi();
     services.AddHealthChecks();
     services.AddMemoryCache();

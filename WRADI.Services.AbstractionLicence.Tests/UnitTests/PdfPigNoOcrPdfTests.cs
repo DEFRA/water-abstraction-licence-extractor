@@ -894,20 +894,20 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 is a superset of its variations", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.AdditionalLinkedLicences, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
-        Assert.Equal("There are 1 more linked licences (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations!.Length);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Variations![0].Id);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name); 
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence1.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Variations![1].Id);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name); 
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence1.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);        
         Assert.True(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -957,13 +957,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence2.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Variations![1].Id);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence2.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         Assert.Equal("1/01/01/003", licence2.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -1006,21 +1006,21 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 is a superset of its variations", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.AdditionalLinkedLicences, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
-        Assert.Equal("There are 1 more linked licences (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);        
+        Assert.Equal("There is 1 more linked licence (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/004) in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);        
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].Variations);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Variations!.Length);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].Id);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence3.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].Id);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence3.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -1063,7 +1063,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licenceSets[0].AggregateSets![0].Variations![0].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licenceSets[0].AggregateSets![0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licenceSets[0].AggregateSets![0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licenceSets[0].AggregateSets![0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licenceSets[0].AggregateSets![0].Variations![0].PercentageSimilarity);
         
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licenceSets[0].AggregateSets![0].Variations![1].Id);
@@ -1078,13 +1078,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence3.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].Id);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons);
         Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licences (1/01/01/004) that are in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30 is missing 1 linked licence (1/01/01/004) that is in in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(95, licence3.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
     }
     
@@ -1201,7 +1201,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
         Assert.Equal("1/01/01/004", licence1.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
         Assert.True(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -1255,7 +1255,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(4, licence2.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence2.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -1308,7 +1308,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(4, licence3.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence3.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -1341,7 +1341,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.Equal("There are 2 more linked licences (1/01/01/005, 1/01/01/004) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
-        Assert.Equal("There are 1 more linked licences (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
+        Assert.Equal("There is 1 more linked licence (1/01/01/005) in 10101004-LVUNKNOWN-LL-10101001-10101002-10101003-10101005-C30 than in 10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[1].Detail[2]);
         Assert.True(licenceSets[0].AggregateSets![0].ContainsLegalText);
         Assert.Equal("1/01/01/004", licenceSets[0].AggregateSets![0].SourceLicenceNumber);
         Assert.Equal(4, licenceSets[0].AggregateSets![0].LinkedLicences!.Length);

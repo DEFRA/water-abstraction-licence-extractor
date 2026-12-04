@@ -111,12 +111,18 @@ public static class AggregateHelper
                     .ToList() ?? [];
                 
                 var additionalStr = string.Join(", ", additional);
+                var isMultiple = diff != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
-                    Detail = [$"There are {diff} more linked licences ({additionalStr}) in {sourceAggregate.Id} than " +
-                        $"in {otherAggregate.Id}"]
+                    Detail = [
+                        isMultiple
+                            ? $"There are {diff} more linked licences ({additionalStr}) in {sourceAggregate.Id} than " +
+                                $"in {otherAggregate.Id}"
+                            : $"There is {diff} more linked licence ({additionalStr}) in {sourceAggregate.Id} than " +
+                                $"in {otherAggregate.Id}"
+                    ]
                 });    
             }
             else
@@ -126,12 +132,18 @@ public static class AggregateHelper
                     .ToList() ?? [];
                 
                 var missingStr = string.Join(", ", missing);
+                var isMultiple = Math.Abs(diff) != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.MissingLinkedLicences,
-                    Detail = [$"{sourceAggregate.Id} is missing {Math.Abs(diff)} linked licences ({missingStr}) that are in " +
-                        $"in {otherAggregate.Id}"]
+                    Detail = [
+                        isMultiple
+                        ? $"{sourceAggregate.Id} is missing {Math.Abs(diff)} linked licences ({missingStr}) that are in " +
+                            $"in {otherAggregate.Id}"
+                        : $"{sourceAggregate.Id} is missing {Math.Abs(diff)} linked licence ({missingStr}) that is in " +
+                          $"in {otherAggregate.Id}"
+                    ]
                 });  
             }
         }
@@ -215,12 +227,18 @@ public static class AggregateHelper
                     .ToList();
                 
                 var additionalStr = string.Join(", ", additional);
+                var isMultiple = diff != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.AdditionalLimits,
-                    Detail = [$"There are {diff} more limits in {sourceAggregate.Id} ({additionalStr})" +
-                        $"than in {otherAggregate.Id}"]
+                    Detail = [
+                        isMultiple
+                            ? $"There are {diff} more limits in {sourceAggregate.Id} ({additionalStr})" +
+                                $"than in {otherAggregate.Id}"
+                            : $"There is {diff} more limit in {sourceAggregate.Id} ({additionalStr})" +
+                              $"than in {otherAggregate.Id}"
+                    ]
                 });
             }
             else
@@ -231,12 +249,18 @@ public static class AggregateHelper
                     .ToList();
                 
                 var missingStr = string.Join(", ", missing);
+                var isMultiple = Math.Abs(diff) != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.MissingLimits,
-                    Detail = [$"There are {Math.Abs(diff)} less limits ({missingStr}) in {sourceAggregate.Id} " +
-                             $"than in {otherAggregate.Id}"]
+                    Detail = [
+                        isMultiple
+                            ? $"There are {Math.Abs(diff)} less limits ({missingStr}) in {sourceAggregate.Id} " +
+                                $"than in {otherAggregate.Id}"
+                            : $"There is {Math.Abs(diff)} less limit ({missingStr}) in {sourceAggregate.Id} " +
+                             $"than in {otherAggregate.Id}"
+                    ]
                 });
             }
         }
@@ -321,87 +345,58 @@ public static class AggregateHelper
             });
         }
 
-        if (sourceAggregate.Points?.Length != otherAggregate.Points?.Length)
-        {
-            var diff = sourceAggregate.Points?.Length - otherAggregate.Points?.Length;
-            var hasMore = sourceAggregate.Points?.Length > otherAggregate.Points?.Length;
-
-            if (hasMore)
-            {
-                var additional = sourceAggregate.Points?
-                    .Where(p => otherAggregate.Points?.Any(op => op.Id == p.Id) == false)
-                    .Select(p => p.Id)
-                    .ToList() ?? [];
-
-                var additionalStr = string.Join(", ", additional);
-
-                reasons.Add(new AggregateDifferenceReason
-                {
-                    Name = AggregateDifferenceReasonName.PointsAreDifferent,
-                    Detail =
-                    [
-                        $"There are {diff} more points ({additionalStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
-                    ]
-                });
-            }
-            else
-            {
-                var missing = otherAggregate.Points?
-                    .Where(p => sourceAggregate.Points?.Any(op => op.Id == p.Id) == false)
-                    .Select(p => p.Id)
-                    .ToList() ?? [];
-
-                var missingStr = string.Join(", ", missing);
-
-                reasons.Add(new AggregateDifferenceReason
-                {
-                    Name = AggregateDifferenceReasonName.PointsAreDifferent,
-                    Detail =
-                    [
-                        $"There are {Math.Abs(diff ?? 0)} less points ({missingStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
-                    ]
-                });                
-            }
-        }
+        var explicitSourceAggregatePurposes = sourceAggregate.Purposes?
+            .Where(p => p.IsImplicit == false)
+            .ToList() ?? [];
         
-        if (sourceAggregate.Purposes?.Length != otherAggregate.Purposes?.Length)
+        var explicitOtherAggregatePurposes = otherAggregate.Purposes?
+            .Where(p => p.IsImplicit == false)
+            .ToList() ?? [];
+        
+        if (explicitSourceAggregatePurposes.Count != explicitOtherAggregatePurposes.Count)
         {
-            var diff = sourceAggregate.Purposes?.Length - otherAggregate.Purposes?.Length;
-            var hasMore = sourceAggregate.Purposes?.Length > otherAggregate.Purposes?.Length;
+            var diff = explicitSourceAggregatePurposes.Count - explicitOtherAggregatePurposes.Count;
+            var hasMore = explicitSourceAggregatePurposes.Count > explicitOtherAggregatePurposes.Count;
 
             if (hasMore)
             {
-                var additional = sourceAggregate.Purposes?
-                    .Where(p => otherAggregate.Purposes?.Any(op => op.Id == p.Id) == false)
+                var additional = explicitSourceAggregatePurposes
+                    .Where(p => explicitOtherAggregatePurposes.Any(op => op.Id == p.Id) == false)
                     .Select(p => p.Id)
                     .ToList() ?? [];
 
                 var additionalStr = string.Join(", ", additional);
+                var isMultiple = diff != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.PurposesAreDifferent,
                     Detail =
                     [
-                        $"There are {diff} more purposes ({additionalStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                        isMultiple
+                            ? $"There are {diff} more purposes ({additionalStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                            : $"There is {diff} more purpose ({additionalStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
                     ]
                 });
             }
             else
             {
-                var missing = otherAggregate.Purposes?
-                    .Where(p => sourceAggregate.Purposes?.Any(op => op.Id == p.Id) == false)
+                var missing = explicitOtherAggregatePurposes
+                    .Where(p => explicitSourceAggregatePurposes.Any(op => op.Id == p.Id) == false)
                     .Select(p => p.Id)
                     .ToList() ?? [];
 
                 var missingStr = string.Join(", ", missing);
+                var isMultiple = Math.Abs(diff) != 1;
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.PurposesAreDifferent,
                     Detail =
                     [
-                        $"There are {Math.Abs(diff ?? 0)} more purposes ({missingStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                        isMultiple
+                            ? $"There are {Math.Abs(diff)} more purposes ({missingStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
+                            : $"There is {Math.Abs(diff)} more purpose ({missingStr}) in {sourceAggregate.Id} compared with {otherAggregate.Id}"
                     ]
                 });
             }

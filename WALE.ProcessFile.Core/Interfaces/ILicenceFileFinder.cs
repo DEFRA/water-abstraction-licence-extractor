@@ -29,35 +29,19 @@ public interface ILicenceFileFinder
         string overridesImportDate,
         string naldDate,
         string dmsDate);
-
-    public Task<bool> FindLicenceFilesWithoutFileGenerationAsync(
-        Dictionary<string, List<WALE.ProcessFile.Core.Models.Dms.DmsExtract>> dmsRecords,
-        Dictionary<string, DmsManualFixExtract> dmsManualFixes,
-        List<Override> dmsChangeAuditOverrides,
-        ConcurrentDictionary<Guid, List<DmsFileIdInformation>> dmsFileIdInformation,
-        IGeneralApiClient generalApiClient,
-        List<NaldSimpleRecord> naldRecordsToProcess,
-        Dictionary<string, List<NaldLicenceVersion>> naldData,
-        List<DmsFileReaderResult> wradiToolScrapeResults,
-        List<LicenceMatchResult> licenceFinderPreviousIterationMatches,
-        Dictionary<string, FileInventory> wradiLocalFilesInventory,
-        string? regionName,
-        string overridesImportDate,
-        string naldDate,
-        string dmsDate);
     
     /// <summary>
     /// Finds all potential duplicates in DMS extract
     /// </summary>
     /// <returns>The path to the generated Excel results file</returns>
-    string FindDuplicateLicenceFiles(List<DmsExtract> dmsRecords, List<NaldSimpleRecord> naldRecords);
+    Task<string> FindDuplicateLicenceFiles(List<DmsExtract> dmsRecords, List<NaldSimpleRecord> naldRecords);
 
-    string BuildFileTemplateIdentificationExtract(
+    Task<string> BuildFileTemplateIdentificationExtract(
         List<LicenceMatchResult> previousIterationMatches,
         List<Override> overrides,
         List<UnmatchedLicenceMatchResult> fileVersionResults);
 
-    string FindLicenceFilesToDownload_SpreadsheetCompareOnly(
+    Task<string> FindLicenceFilesToDownload_SpreadsheetCompareOnly(
         List<DmsExtract> dmsRecords,
         List<LicenceMatchResult> previousIterationMatches,
         List<LicenceMatchResult> currentIterationMatches,
@@ -69,7 +53,7 @@ public interface ILicenceFileFinder
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,
         IGeneralApiClient apiClient);
     
-    string FindLicenceFilesToDownload(
+    Task<string> FindLicenceFilesToDownload(
         List<DmsExtract> dmsRecords,
         List<LicenceMatchResult> currentIterationMatches,
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,

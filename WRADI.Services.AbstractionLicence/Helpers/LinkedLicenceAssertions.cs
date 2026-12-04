@@ -222,8 +222,13 @@ public static class LinkedLicenceAssertions
         }
     }
 
-    public static void AssertNoDuplicateLinkedLicences(string[] linkedLicences)
+    public static void AssertNoDuplicateLinkedLicences(string[]? linkedLicences)
     {
+        if (linkedLicences == null)
+        {
+            return;
+        }
+        
         var grouped = linkedLicences.GroupBy(l => l);
         
         foreach (var group in grouped)

@@ -517,7 +517,7 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
             config,
             AbsLicCacheService, NaldDataLookupService);
         
-        Assert.Equal(1, agreedSchemaLicenceGroup.Count);
+        Assert.Single(agreedSchemaLicenceGroup);
         Assert.Equal(2, agreedSchemaLicenceGroup.First().Licences.Length);
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.First().Licences.First();
@@ -546,7 +546,9 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
         AbstractionLicenceSchemaConverter.CalculateCombinedAggregates(licenceSetGroups);
         
         var agreedSchemaLicence2 = licenceSetGroups.First().Licences.First();
-        Assert.Equal(16684000, agreedSchemaLicence2.AbstractionLimits.Aggregates![0].Limits[0].Value);
+        Assert.Equal("2/27/22/027", agreedSchemaLicence2.LicenceNumber!.Value);
+        
+        Assert.Equal(16684000, agreedSchemaLicence2.AbstractionLimits.Aggregates![0].Limits[0].Value); // If it still says 3500 its wrong
     }
     
     [Fact]

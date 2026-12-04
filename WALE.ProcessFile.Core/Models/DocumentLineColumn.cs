@@ -164,13 +164,23 @@ public class DocumentLineColumn
 
                 if (position == -1)
                 {
+                    if (!throwIfMissing)
+                    {
+                        return outputWords;
+                    }
+
                     throw new Exception("Issue (1) with difference between punctuation and none-punctuation versions");
                 }
-                
+
                 startPos = inputWordsCopy[position].Text.IndexOf(inputTextWord.Text, StringComparison.OrdinalIgnoreCase);
-                
+
                 if (startPos == -1)
                 {
+                    if (!throwIfMissing)
+                    {
+                        return outputWords;
+                    }
+
                     throw new Exception("Issue (2) with difference between punctuation and none-punctuation versions");
                 }
             }

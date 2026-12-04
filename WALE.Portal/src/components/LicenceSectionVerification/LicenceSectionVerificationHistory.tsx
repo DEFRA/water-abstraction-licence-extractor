@@ -27,6 +27,12 @@ export function LicenceSectionVerificationHistory({ verification, children, init
     const isDeleted = !!verification.deletedDateTimeUtc;
     const deletedLabel = isDeleted ? `Deleted ${new Date(verification.deletedDateTimeUtc!).toLocaleString()}` : null;
 
+    const isImported = !!verification.importedDateTimeUtc;
+    const importedDateTime = isImported ? new Date(verification.importedDateTimeUtc!).toLocaleString() : null;
+    const verifiedAgainstProcessRunId = isImported
+        ? verification.importedFromProcessRunId ?? verification.processRunId
+        : verification.processRunId;
+
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
@@ -51,6 +57,9 @@ export function LicenceSectionVerificationHistory({ verification, children, init
                         <span style={isDeleted ? { textDecoration: 'line-through' } : undefined}>
                             <span style={{ color: getVerificationTypeColor(verificationType) }}>{verificationType}</span>{verification.processRunId && (<> - PR {verification.processRunId}</>)}{itemId && (<> -  {itemId}</>)} - {date}
                         </span>
+                        {isImported && (
+                            <span style={{ marginLeft: '8px', color: '#666', fontStyle: 'italic' }}> Imported</span>
+                        )}
                         {isDeleted && (
                             <span style={{ marginLeft: '8px', color: '#666', fontStyle: 'italic' }}> {deletedLabel}</span>
                         )}
@@ -76,7 +85,13 @@ export function LicenceSectionVerificationHistory({ verification, children, init
                     >
                         {notes && (<span>Notes: {notes}<br/></span>)}
                         Verified at: {dateTime}<br/>
-                        Verified against process run: {verification.processRunId}<br/>
+                        Verified against process run: {verifiedAgainstProcessRunId}<br/>
+                        {isImported && (
+                            <>
+                                Imported at: {importedDateTime}<br/>
+                                Imported into process run: {verification.processRunId}<br/>
+                            </>
+                        )}
                     </div>
                 )}
                 {canDelete && !isDeleted && (

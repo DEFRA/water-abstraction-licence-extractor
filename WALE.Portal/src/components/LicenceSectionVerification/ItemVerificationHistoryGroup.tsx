@@ -84,7 +84,7 @@ export function ItemVerificationHistoryGroup({itemId, sectionName, verifications
                             const date = v.createdDateTimeUtc ? new Date(v.createdDateTimeUtc).toLocaleDateString() : 'N/A';
                             return (
                                 <li key={v.licenceSectionVerificationId || index}>
-                                    <span style={{ color: getVerificationTypeColor(verificationType) }}>{verificationType}</span>{v.processRunId && (<> - PR {v.processRunId}</>)} - {date}
+                                    <span style={{ color: getVerificationTypeColor(verificationType) }}>{verificationType}</span>{v.processRunId && (<> - PR {v.processRunId}</>)} - {date}{v.importedDateTimeUtc && ' (imported)'}
                                 </li>
                             );
                         })}

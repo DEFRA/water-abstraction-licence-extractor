@@ -75,17 +75,14 @@ public static class SplitAtLabel
 
         var rightPartLines = request.nextLines!.ToList();
 
-        if (lineContainsLabel)
+        var firstWord = request.line!.FirstWordOrNull();
+
+        if (lineContainsLabel && firstWord != null)
         {
             var noPreviousLines = leftPartLines.Count == 0;
             var noNextLines = rightPartLines.Count == 0;
 
-            var coords = request.line!
-                .Columns
-                .FirstOrDefault()!
-                .Words
-                .FirstOrDefault()!
-                .Coordinates;
+            var coords = firstWord.Coordinates;
             
             if (noPreviousLines || noNextLines)
             {

@@ -1959,7 +1959,9 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                licence_section_item_id AS LicenceSectionItemId,
                                notes AS Notes,
                                created_date_time_utc AS CreatedDateTimeUtc,
-                               deleted_date_time_utc AS DeletedDateTimeUtc
+                               deleted_date_time_utc AS DeletedDateTimeUtc,
+                               imported_date_time_utc AS ImportedDateTimeUtc,
+                               imported_from_process_run_id AS ImportedFromProcessRunId
                            FROM licence_section_verification
                            ORDER BY
                                licence_file_id,
@@ -3049,7 +3051,9 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                licence_section_item_id AS LicenceSectionItemId,
                                notes AS Notes,
                                created_date_time_utc AS CreatedDateTimeUtc,
-                               deleted_date_time_utc AS DeletedDateTimeUtc
+                               deleted_date_time_utc AS DeletedDateTimeUtc,
+                               imported_date_time_utc AS ImportedDateTimeUtc,
+                               imported_from_process_run_id AS ImportedFromProcessRunId
                            FROM licence_section_verification
                            WHERE licence_file_id = @LicenceFileId
                              AND source_licence_number = @SourceLicenceNumber
@@ -3080,7 +3084,9 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                licence_section_item_id AS LicenceSectionItemId,
                                notes AS Notes,
                                created_date_time_utc AS CreatedDateTimeUtc,
-                               deleted_date_time_utc AS DeletedDateTimeUtc
+                               deleted_date_time_utc AS DeletedDateTimeUtc,
+                               imported_date_time_utc AS ImportedDateTimeUtc,
+                               imported_from_process_run_id AS ImportedFromProcessRunId
                            FROM licence_section_verification
                            WHERE process_run_id <= @MaxProcessRunId
                              AND deleted_date_time_utc IS NULL

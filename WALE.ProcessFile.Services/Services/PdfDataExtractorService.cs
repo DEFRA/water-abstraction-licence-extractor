@@ -59,7 +59,7 @@ public class PdfDataExtractorService(
             }
 
             var reclaimingTransientError =
-                matchesResult?.Status == nameof(ScrapeStatus.TransientError);
+                matchesResult?.Status == ScrapeStatus.TransientError;
 
             if (matchesResult != null && !reclaimingTransientError)
             {
@@ -87,6 +87,13 @@ public class PdfDataExtractorService(
         }
         catch (Exception ex)
         {
+            // A threshold skip is deliberate and the caller already logs it, so saving a row here
+            // as well counts a skipped file as a failed one.
+            if (ex is TooManyPagesException or TooManyImagesException)
+            {
+                throw;
+            }
+
             // Transient (e.g. OCR throttling): leave the row reclaimable so the queue's retry of this
             // message re-OCRs the file. Anything else is terminal for this run, as before.
             var status = ex is OcrServiceTransientException
@@ -161,7 +168,7 @@ public class PdfDataExtractorService(
             return (false ,null);
         }
         
-        if (existingLicenceInRun.Status != nameof(ScrapeStatus.InProgress))
+        if (existingLicenceInRun.Status != ScrapeStatus.InProgress)
         {
             return (false, existingLicenceInRun);
         }
@@ -178,7 +185,7 @@ public class PdfDataExtractorService(
             const int maxWaitTimeSeconds = 50;
             var maxFinishDateTime = DateTime.Now.AddSeconds(maxWaitTimeSeconds);
             
-            while (existingLicenceInRun?.Status == nameof(ScrapeStatus.InProgress)
+            while (existingLicenceInRun?.Status == ScrapeStatus.InProgress
                 && DateTime.Now <= maxFinishDateTime)
             {
                 await Task.Delay(delayInSeconds * 1000);
@@ -188,7 +195,7 @@ public class PdfDataExtractorService(
                     outputService.GetMatchesResultAsync(dmsDataForFile.FileId, processRunId);
             }
 
-            if (existingLicenceInRun?.Status != nameof(ScrapeStatus.InProgress))
+            if (existingLicenceInRun?.Status != ScrapeStatus.InProgress)
             {
                 ConsoleHelper.WriteLine($"INFO - {nameof(PdfDataExtractorService)} - Lock now released for {dmsDataForFile.FileId}");
                 return (false, existingLicenceInRun);
@@ -285,7 +292,7 @@ public class PdfDataExtractorService(
             MatchesResultId = -1,
             FileId = fileId,
             RegionCode = configuration.RegionId,
-            Status = nameof(ScrapeStatus.Ok),
+            Status = ScrapeStatus.Ok,
             ServicesUsed =
             [
                 noOcrDataExtractorService.Name,

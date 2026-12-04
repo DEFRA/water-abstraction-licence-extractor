@@ -6,10 +6,12 @@ import LicencesPage from './pages/LicencesPage';
 import ProcessRunErrorsPage from './pages/ProcessRunErrorsPage.tsx';
 import InspectionReportPage from "./pages/InspectionReportPage";
 import InspectionReportVerificationPage from "./pages/InspectionReportVerificationPage";
+import {EnvironmentHeader} from "./components/EnvironmentHeader.tsx";
 
 function App() {
     return (
         <BrowserRouter>
+            <EnvironmentHeader/>
             <Routes>
                 <Route path="/" element={<ProcessRunsPage />} />
                 <Route path="/list" element={<ListPage />} />

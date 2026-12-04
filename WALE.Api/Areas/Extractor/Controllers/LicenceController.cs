@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using WALE.Api.Areas.Extractor.Controllers.Models;
 using WALE.ProcessFile.Core.Configuration;
+using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -157,18 +158,50 @@ public class LicenceController(
             return BadRequest($"{nameof(request.fileId)} is not set");
         }
         
-        var pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
-            request.pdfFileName!,
-            request.fileId,
-            outputService,
-            cacheService,
-            noOcrPdfDocumentService,
-            noOcrAlternativePdfDocumentService,
-            GetMinimalLookupConfiguration(
-                request.skipFileWhenMoreThenPages,
-                request.regionId),
-            request.processRunId,
-            false);
+        PdfDocument? pdfDocument;
+
+        // Both exceptions are control flow: the pipeline skips these files on purpose, so they
+        // must not escape as a 500.
+        try
+        {
+            pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
+                request.pdfFileName!,
+                request.fileId,
+                outputService,
+                cacheService,
+                noOcrPdfDocumentService,
+                noOcrAlternativePdfDocumentService,
+                GetMinimalLookupConfiguration(
+                    request.skipFileWhenMoreThenPages,
+                    request.regionId),
+                request.processRunId,
+                false);
+        }
+        catch (TooManyPagesException ex)
+        {
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = FilletSkippedResponse.TooManyPages,
+                NumberOfPages = ex.NumberOfPages
+            });
+        }
+        catch (TooManyImagesException ex)
+        {
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = FilletSkippedResponse.TooManyImages,
+                NumberOfPages = ex.NumberOfPages,
+                NumberOfImages = ex.NumberOfImages
+            });
+        }
+        catch (TruncatedDocumentException ex)
+        {
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = FilletSkippedResponse.Truncated,
+                Detail = ex.Message
+            });
+        }
 
         if (pdfDocument == null)
         {

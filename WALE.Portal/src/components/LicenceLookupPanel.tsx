@@ -95,6 +95,7 @@ export default function LicenceLookupPanel({licenceNumber, onClear, onLookUp}: L
                                             <th style={{textAlign: 'left', padding: '1px 8px'}}>Item</th>
                                             <th style={{textAlign: 'left', padding: '1px 8px'}}>Type</th>
                                             <th style={{textAlign: 'left', padding: '1px 8px'}}>Notes</th>
+                                            <th style={{textAlign: 'left', padding: '1px 8px'}}>Imported</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -105,6 +106,14 @@ export default function LicenceLookupPanel({licenceNumber, onClear, onLookUp}: L
                                                 <td style={{padding: '1px 8px'}}>{verification.licenceSectionItemId}</td>
                                                 <td style={{padding: '1px 8px'}}>{verification.verificationType}</td>
                                                 <td style={{padding: '1px 8px'}}>{verification.notes}</td>
+                                                <td style={{padding: '1px 8px'}}>
+                                                    {verification.importedDateTimeUtc && (
+                                                        <>
+                                                            {formatDate(verification.importedDateTimeUtc)}
+                                                            {verification.importedFromProcessRunId && <> from PR {verification.importedFromProcessRunId}</>}
+                                                        </>
+                                                    )}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>

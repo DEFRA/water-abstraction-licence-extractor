@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using WALE.ProcessFile.Core.Configuration;
+using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -720,7 +722,43 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                 new Uri(httpClient.BaseAddress!, path),
                 httpContent));
         
-        var responseJson =  await response.Content.ReadAsStringAsync();
+        var responseJson = await response.Content.ReadAsStringAsync();
+
+        // 422 is a deliberate skip. Rethrowing the original type puts it in front of the caller's
+        // existing TooManyPages/TooManyImages handling, which records a skip rather than a fatal.
+        if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+        {
+            var skipped = JsonSerializer.Deserialize<FilletSkippedResponse>(
+                responseJson,
+                JsonHelper.GetSerializerOptions());
+
+            switch (skipped?.Reason)
+            {
+                case FilletSkippedResponse.TooManyPages:
+                    throw new TooManyPagesException(
+                        "Too many pages in this file - it is being skipped",
+                        skipped.NumberOfPages);
+
+                case FilletSkippedResponse.TooManyImages:
+                    throw new TooManyImagesException(
+                        "Too many images on this page (in this file) - it is being skipped",
+                        skipped.NumberOfImages,
+                        skipped.NumberOfPages);
+
+                case FilletSkippedResponse.Truncated:
+                    throw new TruncatedDocumentException(
+                        skipped.Detail ?? $"{pdfFileName} is an incomplete upload");
+            }
+        }
+
+        // On failure the body is the API's own plain-text message, not JSON, so the status has to
+        // be checked before anything tries to deserialise it.
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"{(int)response.StatusCode} filleting {pdfFileName}: {responseJson}");
+        }
+
         var responseDeserialised = JsonSerializer.Deserialize<FilletDocumentResponse>(
             responseJson,
             JsonHelper.GetSerializerOptions());
@@ -728,8 +766,7 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
         var tsDuration = DateTime.UtcNow - dtStart;
         ConsoleHelper.WriteLine($"INFO - {nameof(ApiCacheService)} - {nameof(FilletDocumentAsync)} for " +
             $"{pdfFileName} responded '{responseDeserialised?.Result}', took {tsDuration.TotalMilliseconds}ms");
-        
-        response.EnsureSuccessStatusCode();
+
         return responseDeserialised!.Metadata;
     }
 }

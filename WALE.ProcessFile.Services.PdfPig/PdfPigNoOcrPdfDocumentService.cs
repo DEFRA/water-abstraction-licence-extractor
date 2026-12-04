@@ -30,7 +30,7 @@ public class PdfPigNoOcrPdfDocumentService : INoOcrPdfDocumentService
                 UseLenientParsing = true,
                 SkipMissingFonts = true,
                 FilterProvider = ExpandedPdfPigFilterProvider.Instance,
-                ClipPaths = true
+                ClipPaths = false
             });
 
         document.AddSkiaPageFactory();

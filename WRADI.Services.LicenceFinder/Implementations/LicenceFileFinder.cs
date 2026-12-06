@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Core.Models.Dms;
@@ -21,6 +22,9 @@ public class LicenceFileFinder : ILicenceFileFinder
 {
     private readonly ILicenceFileProcessor _fileProcessor;
     private readonly List<ILicenceMatchingRule> _rulesToMatch;
+    private readonly IFileService _fileService;
+    const string ExcelContentType = 
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     /// <summary>
     /// Common header mapping for LicenseMatchResult - maps property names to Excel header names
@@ -145,8 +149,10 @@ public class LicenceFileFinder : ILicenceFileFinder
 
     public LicenceFileFinder(
         ILicenceFileProcessor fileProcessor,
+        IFileService fileService,
         IEnumerable<ILicenceMatchingRule> rulesToMatch)
     {
+        _fileService = fileService;
         _fileProcessor = fileProcessor ?? throw new ArgumentNullException(nameof(fileProcessor));
 
         ArgumentNullException.ThrowIfNull(rulesToMatch);
@@ -162,8 +168,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
     }
 
-    public async Task<string> FindLicenceFilesAsync(
-        Dictionary<string, List<WALE.ProcessFile.Core.Models.Dms.DmsExtract>> dmsRecords,
+    public async Task<string> FindLicenceFilesAsync(Dictionary<string, List<DmsExtract>> dmsRecords,
         Dictionary<string, DmsManualFixExtract> dmsManualFixes,
         List<Override> dmsChangeAuditOverrides,
         ConcurrentDictionary<Guid, List<DmsFileIdInformation>> dmsFileIdInformation,
@@ -200,14 +205,14 @@ public class LicenceFileFinder : ILicenceFileFinder
             // Save to DB
             await generalApiClient.ClearLicenceFinderResultsAsync();
             const int chunkSize = 1_000;
-            
+
             var chunks = licenceMatchResults.Chunk(chunkSize);
 
             foreach (var chunk in chunks)
             {
                 await generalApiClient.SaveLicenceFinderResultsAsync(chunk.ToList());
             }
-            
+
             // Generate output Excel file
             var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
             {
@@ -227,13 +232,19 @@ public class LicenceFileFinder : ILicenceFileFinder
                 ($"Overrides ({overridesImportDate})", OverrideMapping, dmsChangeAuditOverrides),
                 ("Local files", S3FilesMapping, wradiLocalFilesInventory.Select(x => x.Value))
             };
-            
+
             var outputFileName = $"LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
-            var firstFile = _fileProcessor.GenerateExcel(worksheetData, outputFileName);
+            var firstFileMemoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
 
             if (string.IsNullOrEmpty(regionName))
             {
-                return firstFile;
+                await _fileService.UploadFileAsStreamAsync(outputFileName, firstFileMemoryStream, ExcelContentType,
+                    StorageFolder.LicenceFinder);
+                
+                Console.WriteLine(
+                    $"Completed FindLicenceFilesAsync (without file generation) with licence matches results count - {licenceMatchResults.Count} saved to DB.");
+
+                return outputFileName;
             }
 
             // OPTIONAL - Filter to only 1 region
@@ -255,64 +266,15 @@ public class LicenceFileFinder : ILicenceFileFinder
             outputFileName =
                 $"{regionName.Replace(" ", string.Empty)}Only_LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
 
-            _fileProcessor.GenerateExcel(worksheetData, outputFileName);
-            return firstFile;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException($"Error occurred while finding licence files: {ex.Message}", ex);
-        }
-    }
-    
-        public async Task<bool> FindLicenceFilesWithoutFileGenerationAsync(
-        Dictionary<string, List<WALE.ProcessFile.Core.Models.Dms.DmsExtract>> dmsRecords,
-        Dictionary<string, DmsManualFixExtract> dmsManualFixes,
-        List<Override> dmsChangeAuditOverrides,
-        ConcurrentDictionary<Guid, List<DmsFileIdInformation>> dmsFileIdInformation,
-        IGeneralApiClient generalApiClient,
-        List<NaldSimpleRecord> naldRecordsToProcess,
-        Dictionary<string, List<NaldLicenceVersion>> naldData,
-        List<DmsFileReaderResult> wradiToolScrapeResults,
-        List<LicenceMatchResult> licenceFinderPreviousIterationMatches,
-        Dictionary<string, FileInventory> wradiLocalFilesInventory,
-        string? regionName,
-        string overridesImportDate,
-        string naldDate,
-        string dmsDate)
-    {
-        try
-        {
-            // Process each NALD record and find matches using rules
-            var (
-                    licenceMatchResults,
-                    unmatchedLicenceMatchResults,
-                    deltaResults)
-                = await ProcessLicenceMatchingAsync(
-                    dmsRecords,
-                    dmsManualFixes,
-                    dmsChangeAuditOverrides,
-                    dmsFileIdInformation,
-                    generalApiClient,
-                    naldRecordsToProcess,
-                    naldData,
-                    wradiToolScrapeResults,
-                    licenceFinderPreviousIterationMatches,
-                    wradiLocalFilesInventory);
+            var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
 
-            // Save to DB
-            await generalApiClient.ClearLicenceFinderResultsAsync();
-            const int chunkSize = 1_000;
-            
-            var chunks = licenceMatchResults.Chunk(chunkSize);
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+                StorageFolder.LicenceFinder);
 
-            foreach (var chunk in chunks)
-            {
-                await generalApiClient.SaveLicenceFinderResultsAsync(chunk.ToList());
-            }
-            
-            Console.WriteLine($"Completed FindLicenceFilesWithoutFileGenerationAsync with licence matches results count - {licenceMatchResults.Count} saved to DB.");
-           
-            return true;
+            Console.WriteLine(
+                $"Completed FindLicenceFilesAsync with licence matches results count - {licenceMatchResults.Count} saved to DB.");
+
+            return outputFileName;
         }
         catch (Exception ex)
         {
@@ -320,7 +282,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
     }
 
-    public string FindLicenceFilesToDownload_SpreadsheetCompareOnly(
+    public async Task<string> FindLicenceFilesToDownload_SpreadsheetCompareOnly(
         List<WALE.ProcessFile.Core.Models.Dms.DmsExtract> dmsRecords,
         List<LicenceMatchResult> prevMatches,
         List<LicenceMatchResult> currentMatches,
@@ -448,16 +410,20 @@ public class LicenceFileFinder : ILicenceFileFinder
             { "Reason", "Reason" }
         };
 
-        var outputFileName = _fileProcessor.GenerateExcel(
+        var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+        
+        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(
             downloadInfoRecords,
             $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}",
             headerMapping);
+ 
+        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+            StorageFolder.LicenceFinder);
         
         return outputFileName;
     }
     
-    public async Task<string> FindAllFilesToDownloadAsync(
-        Dictionary<string, List<DmsExtract>> dmsRecords,
+    public async Task<string> FindAllFilesToDownloadAsync(Dictionary<string, List<DmsExtract>> dmsRecords,
         List<LicenceMatchResult> currentMatches,
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,
         IGeneralApiClient apiClient)
@@ -582,7 +548,16 @@ public class LicenceFileFinder : ILicenceFileFinder
                 };
             })
             .ToList();
+        
+        Console.WriteLine("Starting saving version files");
+        
+        var saveVersionAllTask = SaveVersionFilesAsync(apiClient, allRecords);
+        await SaveVersionFilesToDownloadAsync(apiClient, missingRecords);
 
+        await saveVersionAllTask;
+        
+        Console.WriteLine("Starting Csv preparations.");
+        
         var missingHeaderMapping = new Dictionary<string, string>
         {
             { "PermitNumber", "PermitNumber" },
@@ -608,21 +583,20 @@ public class LicenceFileFinder : ILicenceFileFinder
             ("Missing", missingHeaderMapping, missingRecords),
             ("All", allHeaderMapping, allRecords)
         };
-
         
-        Console.WriteLine("Starting saving version files");
-        
-        var saveVersionAllTask = SaveVersionFilesAsync(apiClient, allRecords);
-        await SaveVersionFilesToDownloadAsync(apiClient, missingRecords);
-
-        await saveVersionAllTask;
         
         // NOTE! 2026-May-21 - The number we get for missing is less then the number JP calculated - we need to
         // look at this in the future to see where the difference in logic is
 
-        return _fileProcessor.GenerateExcel(
-            worksheetData,
-            $"Version_Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}");
+        var outputFileName = $"Version_Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+        var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(
+            worksheetData, outputFileName
+            );
+
+        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
+
+        return outputFileName;
     }
 
     private static async Task SaveVersionFilesAsync(
@@ -663,7 +637,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
     }
 
-    public string FindLicenceFilesToDownload(
+    public async Task<string> FindLicenceFilesToDownload(
         List<DmsExtract> dmsRecords,
         List<LicenceMatchResult> currentMatches,
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,
@@ -784,12 +758,21 @@ public class LicenceFileFinder : ILicenceFileFinder
             ("Missing", headerMappingMissing, downloadInfoRecords),
             ("Have", headerMappingHave, wradiAllLocalFilesInventory)
         };
-        
-        var outputFileName = _fileProcessor.GenerateExcel(
-            worksheetData,
-            $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}");
 
+        var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+        
+        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(worksheetData, outputFileName, new Dictionary<string, string>()
+        {
+            { "PermitNumber", "Permit Number" },
+            { "FileUrl", "File URL" },
+            { "FileName", "File Name" },
+            { "Region", "Region" }
+        });
+            
+        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
+             
         return outputFileName;
+        
     }
 
     /// <summary>
@@ -828,7 +811,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         return string.Empty;
     }
 
-    public string FindDuplicateLicenceFiles(List<DmsExtract> dmsRecords, List<NaldSimpleRecord> naldRecords)
+    public async Task<string> FindDuplicateLicenceFiles(List<DmsExtract> dmsRecords, List<NaldSimpleRecord> naldRecords)
     {
         try
         {
@@ -840,13 +823,17 @@ public class LicenceFileFinder : ILicenceFileFinder
             // Step 3: Generate output Excel file
             var outputFileName = $"DuplicateResults_{DateTime.Now:yyyyMMdd_HHmmss}";
             
-            return _fileProcessor.GenerateExcel(results, outputFileName, new Dictionary<string, string>()
+            var memoryStream = _fileProcessor.GenerateExcelMemoryStream(results, outputFileName, new Dictionary<string, string>()
             {
                 { "PermitNumber", "Permit Number" },
                 { "FileUrl", "File URL" },
                 { "FileName", "File Name" },
                 { "Region", "Region" }
             });
+            
+             await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
+             
+             return outputFileName;
         }
         catch (Exception ex)
         {
@@ -978,8 +965,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         || OtherWrFormNumber.IsMatch(fileName);
 
     /// <inheritdoc/>
-    public async Task<string> FindInspectionReportFilesAsync(
-        List<DmsExtract> dmsRecords,
+    public async Task<string> FindInspectionReportFilesAsync(List<DmsExtract> dmsRecords,
         IGeneralApiClient generalApiClient,
         Dictionary<string, FileInventory> wradiLocalFilesInventory)
     {
@@ -1052,7 +1038,14 @@ public class LicenceFileFinder : ILicenceFileFinder
                 ("Word Files (All)", wordMapping, wordResults)
             };
 
-            return _fileProcessor.GenerateExcel(worksheetData, outputFileName);
+            var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
+            
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
+
+            Console.WriteLine($"Completed FindInspectionReportFilesAsync for {outputFileName}.");
+
+            return outputFileName;
+ 
         }
         catch (Exception ex)
         {
@@ -1392,7 +1385,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         return orderedUnmatchedResults;
     }
 
-    public string BuildFileTemplateIdentificationExtract(
+    public async Task<string> BuildFileTemplateIdentificationExtract(
         List<LicenceMatchResult> previousIterationMatches,
         List<Override> overrides,
         List<UnmatchedLicenceMatchResult> fileVersionResults)
@@ -1553,22 +1546,22 @@ public class LicenceFileFinder : ILicenceFileFinder
             "NE0270024065",
             "NE0270027025"
         };
-        
+
         // Step 1: Read all PreviousExtract
         var prevMatchResults = previousIterationMatches
             .Where(d => !string.IsNullOrWhiteSpace(d.DateOfIssue)
-                && d.DateOfIssue.Equals(d.SignatureDate,  StringComparison.OrdinalIgnoreCase))
+                        && d.DateOfIssue.Equals(d.SignatureDate, StringComparison.OrdinalIgnoreCase))
             .ToList();
-        
+
         // Step 2: Receive Overrides
-        
+
         // Step 3: Read previous iteration version files
         var previousFileVersionMatches = fileVersionResults
             .Where(d => passResults.Contains(d.PermitNumber.Trim()))
             .ToList();
-        
+
         var results = new List<FileTemplateFinderResult>();
-        
+
         results.AddRange(prevMatchResults.Select(p => new FileTemplateFinderResult
         {
             PermitNumber = p.PermitNumber,
@@ -1579,7 +1572,7 @@ public class LicenceFileFinder : ILicenceFileFinder
             NaldIncrementNumber = p.NaldIncrementNo,
             FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
         }));
-        
+
         results.AddRange(previousFileVersionMatches.Select(p => new FileTemplateFinderResult
         {
             PermitNumber = p.PermitNumber,
@@ -1590,7 +1583,7 @@ public class LicenceFileFinder : ILicenceFileFinder
             NaldIncrementNumber = p.NaldIncrementNo,
             FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
         }));
-        
+
         results.AddRange(overrides.Select(p => new FileTemplateFinderResult
         {
             PermitNumber = p.PermitNumber,
@@ -1599,7 +1592,7 @@ public class LicenceFileFinder : ILicenceFileFinder
             NaldIncrementNumber = p.IncrementNo,
             FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
         }));
-        
+
         // Generate output Excel file with appropriate header mapping for TemplateFinderResult
         var templateHeaderMapping = new Dictionary<string, string>
         {
@@ -1612,16 +1605,18 @@ public class LicenceFileFinder : ILicenceFileFinder
         };
 
         var outputFileName = $"TemplateIdentificationResults_{DateTime.Now:yyyyMMdd_HHmmss}";
-        var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
-        {
-            ("Template Results", templateHeaderMapping, results
+
+        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(results
                 .DistinctBy(f => f.FileUrl)
                 .OrderBy(p => p.PermitNumber)
-                .ToList())
-        };
+                .ToList(),
+            "Template",
+            templateHeaderMapping);
 
-        return _fileProcessor.GenerateExcel(worksheetData, outputFileName);
-
+        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+            StorageFolder.LicenceFinder);
+        
+        return outputFileName;
     }
 
     /// <summary>

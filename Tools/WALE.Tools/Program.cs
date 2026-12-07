@@ -157,6 +157,13 @@ switch (workflow)
         await GenerateS3Thumbnails.RunAsync(processRunId);
         break;
 
+    // The run id is the third argument here, not the second: that slot holds the file list path.
+    case "RegeneratePageScreenshots":
+        await RegeneratePageScreenshots.RunAsync(
+            args[1],
+            args.Length > 2 && int.TryParse(args[2], out var screenshotRunId) ? screenshotRunId : processRunId);
+        break;
+
     case "GenerateS3ThumbnailsWrInspectionReport": // Backfill - WR51 equivalent of the above
         await GenerateS3ThumbnailsWrInspectionReport.RunAsync(processRunId);
         break;

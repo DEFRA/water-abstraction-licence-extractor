@@ -1688,18 +1688,50 @@ public static class AbstractionLicenceSchemaConverter
         LicenceSet sourceLicenceSet,
         LicenceSet otherLicenceSet)
     {
+        if (sourceLicenceSet.LicenceSetType != otherLicenceSet.LicenceSetType)
+        {
+            return (0, [
+                new LicenceSetDifferenceReason
+                {
+                    Name = LicenceSetDifferenceReasonName.DifferentTypes,
+                    Detail =
+                    [
+                       $"{sourceLicenceSet.LicenceSetId} is {sourceLicenceSet.LicenceSetType}, where as "
+                       + $"{otherLicenceSet.LicenceSetId} is {otherLicenceSet.LicenceSetType}"
+                    ]
+                }]);
+        }
+        
         if (sourceLicenceSet.LicenceSetId == otherLicenceSet.LicenceSetId)
         {
             return (100, []);
         }
-
-        var reasons = new List<(LicenceSetDifferenceReason Reason, int Instances)>();
-
+        
         var additional = sourceLicenceSet.Licences
             .Where(ll => otherLicenceSet.Licences.Any(oll => oll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
             .Select(ll => ll.LicenceNumber?.Value)
             .ToList();
 
+        var missing = otherLicenceSet.Licences
+            .Where(ll => sourceLicenceSet.Licences.Any(sll => sll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
+            .Select(ll => ll.LicenceNumber?.Value)
+            .ToList();
+
+        if (sourceLicenceSet.Licences.Length == 1 && additional.Count == 1 && missing.Count == 1)
+        {
+            return (0, [
+                new LicenceSetDifferenceReason
+                {
+                    Name = LicenceSetDifferenceReasonName.TotallyDifferent,
+                    Detail =
+                    [
+                        $"{sourceLicenceSet.LicenceSetId} is totally different to {otherLicenceSet.LicenceSetId}"
+                    ]
+                }]);
+        }
+        
+        var reasons = new List<(LicenceSetDifferenceReason Reason, int Instances)>();
+        
         if (additional.Count > 0)
         {
             var additionalStr = string.Join(", ", additional);
@@ -1718,11 +1750,6 @@ public static class AbstractionLicenceSchemaConverter
                 ]
             }, additional.Count));
         }
-        
-        var missing = otherLicenceSet.Licences
-            .Where(ll => sourceLicenceSet.Licences.Any(sll => sll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
-            .Select(ll => ll.LicenceNumber?.Value)
-            .ToList();
 
         if (missing.Count > 0)
         {

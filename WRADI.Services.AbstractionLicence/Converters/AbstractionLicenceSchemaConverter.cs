@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
@@ -17,6 +16,7 @@ using WRADI.DocumentType.AbstractionLicence.Enums;
 using WRADI.DocumentType.AbstractionLicence.Formats;
 using WRADI.DocumentType.AbstractionLicence.Helpers;
 using WRADI.DocumentType.AbstractionLicence.Interfaces;
+using WRADI.DocumentType.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using Date = WALE.ProcessFile.Services.Formats.Date;
 using JsonHelper = WALE.ProcessFile.Core.Helpers.JsonHelper;
@@ -1359,9 +1359,6 @@ public static class AbstractionLicenceSchemaConverter
 
                 if (returnLicenceSets.Any(ls => AreLicenceSetsSimilarEnoughToGroup(ls, licenceSet, out _, out _)))
                 {
-                    // TODO, which of the two to group under
-                    // TODO if this is better then the other, swap them?
-
                     LicenceSetDifferenceReason[] licenceSetReasons = [];
                     
                     var matchingLicenceSet = returnLicenceSets.First(ls => AreLicenceSetsSimilarEnoughToGroup(
@@ -1798,14 +1795,6 @@ public static class AbstractionLicenceSchemaConverter
             .ToArray();
         
         return (percentageLikeness, uniqueReasons);
-    }
-
-    private class LicenceSetDifferenceReason
-    {
-        [JsonConverter(typeof(JsonStringEnumConverter))]
-        public LicenceSetDifferenceReasonName Name { get; set; }
-
-        public string[] Detail { get; set; } = [];
     }
 
     private static List<LicenceSet> RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(

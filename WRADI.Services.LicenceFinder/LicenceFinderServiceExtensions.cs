@@ -12,10 +12,10 @@ namespace WRADI.Services.LicenceFinder;
 
 public static class LicenceFinderServiceExtensions
 {
-    public static IServiceCollection AddLicenceFinderApplication(this IServiceCollection services)
+    public static IServiceCollection AddLicenceFinderApplication(this IServiceCollection services, IConfiguration configuration)
     {
         // Existing registration extension from your solution.
-        services.AddLicenceFinderServices();
+        services.AddLicenceFinderServices(configuration);
         services.AddScoped<ILicenceFinderService, LicenceFinderService>();
         return services;
     }
@@ -62,7 +62,7 @@ public static IServiceCollection AddLicenceFinderApplicationLocalHosted(
         sp.GetRequiredService<IOptions<FileProcessAppSettings>>().Value);
     
     // Existing application services
-    services.AddLicenceFinderServices();
+    services.AddLicenceFinderServices(configuration);
     services.AddScoped<ILicenceFinderService, LicenceFinderService>();
 
     // AWS SQS client

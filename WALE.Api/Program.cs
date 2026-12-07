@@ -1,3 +1,4 @@
+using WALE.Api.ModelBinding;
 using WALE.ProcessFile.Services.Services;
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -71,7 +72,8 @@ return;
 static void ConfigureServices(IServiceCollection services, IConfigurationRoot config)
 {
     services.AddResponseCaching();
-    services.AddControllers();
+    services.AddControllers(options =>
+        options.ModelBinderProviders.Insert(0, new DateOnlyModelBinderProvider()));
     services.AddOpenApi();
     services.AddHealthChecks();
     services.AddMemoryCache();
@@ -112,6 +114,8 @@ static void ConfigureServices(IServiceCollection services, IConfigurationRoot co
         ?? throw new NullReferenceException("AwsS3BucketName");
     var s3AssetsBucketName = config.GetValue<string>("AwsS3AssetsBucketName")
         ?? s3IngressBucketName.Replace("ingress", "assets");
+    var s3LicenceFinderBucketName = config.GetValue<string>("AwsS3LicenceFinderBucketName")
+                             ?? s3IngressBucketName.Replace("ingress", "licencefiles");
     var awsAccessKey = config.GetValue<string>("AwsAccessKey");
     var awsSecretKey = config.GetValue<string>("AwsSecretKey");
     var awsSessionToken = config.GetValue<string>("AwsSessionToken");
@@ -137,6 +141,7 @@ static void ConfigureServices(IServiceCollection services, IConfigurationRoot co
             awsRegionName,
             s3IngressBucketName,
             s3AssetsBucketName,
+            s3LicenceFinderBucketName,
             awsAccessKey,
             awsSecretKey,
             awsSessionToken)

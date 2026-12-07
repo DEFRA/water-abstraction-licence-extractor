@@ -1,4 +1,3 @@
-using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Core.Models.Nald;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Core.AbstractionLicence.Models;
@@ -40,6 +39,26 @@ public class DatabaseAbstractionLicenceCacheService(
         };
     }
 
+    public async Task<NaldImpoundmentDataCollection> GetImpoundmentNaldDataAsync(
+        short? regionCode,
+        bool allVersions,
+        int skip,
+        int take)
+    {
+        var impoundmentLicencesTask = databaseReadService.GetNaldImpoundmentLicencesAsync(skip, take);
+        var impoundmentLicencesVersionsTask = databaseReadService.GetNaldImpoundmentLicenceVersionsAsync(
+            regionCode,
+            allVersions,
+            skip,
+            take);
+        
+        return new NaldImpoundmentDataCollection
+        {
+            ImpoundmentLicences = await impoundmentLicencesTask,
+            ImpoundmentLicenceVersions = await impoundmentLicencesVersionsTask,
+        };
+    }
+
     public Task<NaldLicenceStatusData> GetNaldLicenceStatusDataAsync(short? regionCode = null)
     {
         throw new NotImplementedException();
@@ -55,7 +74,16 @@ public class DatabaseAbstractionLicenceCacheService(
     {
         return databaseReadService.GetNaldLicenceNumbersAsync(regionCode);
     }
-    
+
+    public  Task<(
+            HashSet<(string, int)> Live,
+            HashSet<(string, int)> Terminated,
+            HashSet<(string, int)> Revoked)>
+        GetNaldImpoundmentLicenceNumbersAsync(short? regionCode)
+    {
+        return databaseReadService.GetNaldImpoundmentLicenceNumbersAsync(regionCode);
+    }
+
     public Task<int> GetNaldLicenceIncrementNumberAsync(string permitNumber, int issueNumber)
     {
         return databaseReadService.GetNaldLicenceIncrementNumberAsync(permitNumber, issueNumber);
@@ -71,44 +99,44 @@ public class DatabaseAbstractionLicenceCacheService(
         return databaseReadService.GetLicenceFinderResultsAsync(skip, take);
     }
 
-    public Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results)
+    public Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results, string licenceType)
     {
-        return databaseWriteService.SaveLicenceFinderResultsAsync(results);
+        return databaseWriteService.SaveLicenceFinderResultsAsync(results, licenceType);
+    }
+    
+    public Task ClearLicenceFinderResultsAsync(string licenceType)
+    {
+        return databaseWriteService.ClearLicenceFinderResultsAsync(licenceType);
     }
 
-    public Task ClearLicenceFinderResultsAsync()
+    public Task<List<VersionFileToDownload>> GetVersionFilesToDownloadAsync(string licenceType)
     {
-        return databaseWriteService.ClearLicenceFinderResultsAsync();
+        return databaseReadService.GetVersionFilesToDownloadAsync(licenceType);
     }
 
-    public Task<List<VersionFileToDownload>> GetVersionFilesToDownloadAsync()
+    public Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results, string licenceType)
     {
-        return databaseReadService.GetVersionFilesToDownloadAsync();
+        return databaseWriteService.SaveVersionFilesToDownloadAsync(results, licenceType);
     }
 
-    public Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results)
+    public Task<List<VersionFile>> GetVersionFilesAsync(string licenceType)
     {
-        return databaseWriteService.SaveVersionFilesToDownloadAsync(results);
+        return databaseReadService.GetVersionFilesAsync(licenceType);
     }
 
-    public Task<List<VersionFile>> GetVersionFilesAsync()
+    public Task SaveVersionFilesAsync(List<VersionFile> results, string licenceType)
     {
-        return databaseReadService.GetVersionFilesAsync();
+        return databaseWriteService.SaveVersionFilesAsync(results, licenceType);
     }
 
-    public Task SaveVersionFilesAsync(List<VersionFile> results)
+    public Task ClearVersionFilesAsync(string licenceType)
     {
-        return databaseWriteService.SaveVersionFilesAsync(results);
+        return databaseWriteService.ClearVersionFilesAsync(licenceType);
     }
 
-    public Task ClearVersionFilesAsync()
+    public Task ClearVersionFilesToDownloadAsync(string licenceType)
     {
-        return databaseWriteService.ClearVersionFilesAsync();
-    }
-
-    public Task ClearVersionFilesToDownloadAsync()
-    {
-        return databaseWriteService.ClearVersionFilesToDownloadAsync();
+        return databaseWriteService.ClearVersionFilesToDownloadAsync(licenceType);
     }
     
     public Task<List<NaldLicence>> GetNaldImpoundmentAndAbstractionLicencesAsync()

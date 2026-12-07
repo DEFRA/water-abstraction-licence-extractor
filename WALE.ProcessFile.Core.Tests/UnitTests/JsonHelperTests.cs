@@ -15,23 +15,13 @@ public class JsonHelperTests
         public string? Absent { get; init; }
     }
 
-    /// The wire options are the standard ones with indentation turned off, so anything added to
-    /// GetSerializerOptions has to reach them too.
     [Fact]
-    public void WireOptionsDifferFromTheStandardOnesOnlyByIndentation()
+    public void TheSerializerOptionsAreCompactCamelCaseAndOmitNulls()
     {
         var payload = new Payload { Shape = Shape.RoundedCorner, Present = "x" };
 
-        var standard = JsonSerializer.Serialize(payload, JsonHelper.GetSerializerOptions());
-        var wire = JsonSerializer.Serialize(payload, JsonHelper.GetWireSerializerOptions());
+        var json = JsonSerializer.Serialize(payload, JsonHelper.GetSerializerOptions());
 
-        Assert.Contains("\n", standard);
-        Assert.DoesNotContain("\n", wire);
-
-        // camelCase names, camelCase enum values and null omission all survive the copy
-        Assert.Equal("""{"shape":"roundedCorner","present":"x"}""", wire);
-        Assert.Equal(
-            standard.Replace(" ", "").Replace("\n", "").Replace("\r", ""),
-            wire.Replace(" ", ""));
+        Assert.Equal("""{"shape":"roundedCorner","present":"x"}""", json);
     }
 }

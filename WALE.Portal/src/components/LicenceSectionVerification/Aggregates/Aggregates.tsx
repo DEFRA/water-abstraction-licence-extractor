@@ -383,8 +383,8 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                 </div>
                 <div style={{marginTop: '16px'}}>
                     <p style={{color: '#888', marginBottom: '16px', textAlign: "center"}}> {hasIncomingAggregates
-                        ? "Incoming aggregates:"
-                        : "No incoming-only aggregates"} </p>
+                        ? "Incoming Only aggregates:"
+                        : "No Incoming Only aggregates"} </p> 
                  
                         {!isLoading && !error && (editingIndex !== null && frozenOrder ? frozenOrder : getSortedIndices())
                             .map((index) => {

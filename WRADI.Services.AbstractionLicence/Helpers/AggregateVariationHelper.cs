@@ -119,6 +119,36 @@ public static class AggregateVariationHelper
         return newVariations;
     }
 
+    public static void SwapOutInstancesOfAggregates(
+        List<Licence> allLicences,
+        Aggregate fromAggregate,
+        Aggregate toAggregate)
+    {
+        foreach (var licence in allLicences)
+        {
+            var aggregates = licence.AbstractionLimits.Aggregates;
+            if (aggregates == null || aggregates.Length == 0)
+            {
+                continue;
+            }
+            
+            var newAggregates = new List<Aggregate>();
+
+            foreach (var aggregate in aggregates)
+            {
+                if (aggregate.Id != fromAggregate.Id)
+                {
+                    newAggregates.Add(aggregate);
+                    continue;
+                }
+                
+                newAggregates.Add(toAggregate);
+            }
+
+            licence.AbstractionLimits.Aggregates = newAggregates.ToArray();
+        }
+    }
+
     public static void AddVariationsToLicenceAggregates(List<Licence> allLicences)
     {
         foreach (var sourceLicence in allLicences)

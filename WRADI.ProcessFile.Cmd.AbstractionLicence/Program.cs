@@ -88,12 +88,12 @@ async Task ProgramAsync(IConfiguration configurationItem)
 
     // For debugging uncheck sections of the following
     filesToProcess = filesToProcess
-        //.Where(x => x.Key.Contains("12205026__4056f2d8-018a-4b86-8475-43cfca9f05c8.pdf", StringComparison.OrdinalIgnoreCase)
+        .Where(x => x.Key.Contains("ne0260034067", StringComparison.OrdinalIgnoreCase))
         //            || x.Key.Contains("12205074r01__026c84d5-1fd0-49a0-ad1c-80e5a66acb54.pdf", StringComparison.OrdinalIgnoreCase))
        //     || x.Key.Contains("12100052__3ac7b78d-5f02-136b-a52a-15b8148f1c12.pdf", StringComparison.OrdinalIgnoreCase))
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
         .Where(x => regionCodes.Count == 0 || regionCodes.Contains(x.Value.Item2.RegionCode))
-        //.Where(x => x.Value.Item2.RegionCode == 4)
+        .Where(x => x.Value.Item2.RegionCode == 3)
         .Where(x => string.IsNullOrWhiteSpace(fileFilter)
             || x.Key.StartsWith(fileFilter, StringComparison.OrdinalIgnoreCase))
         .Take(maxFiles ?? int.MaxValue)

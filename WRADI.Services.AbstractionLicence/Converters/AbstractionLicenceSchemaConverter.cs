@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
@@ -1356,10 +1357,35 @@ public static class AbstractionLicenceSchemaConverter
                     AggregateSets = [aggregate]
                 };
 
-                if (returnLicenceSets.Any(ls => ls.LicenceSetId == licenceSet.LicenceSetId))
+                if (returnLicenceSets.Any(ls => AreLicenceSetsSimilarEnoughToGroup(ls, licenceSet, out _, out _)))
                 {
-                    var matchingLicenceSet = returnLicenceSets.First(x => x.LicenceSetId == licenceSet.LicenceSetId);
+                    // TODO, which of the two to group under
+                    // TODO if this is better then the other, swap them?
 
+                    LicenceSetDifferenceReason[] licenceSetReasons = [];
+                    int? similarity = null;
+                    
+                    var matchingLicenceSet = returnLicenceSets.First(ls => AreLicenceSetsSimilarEnoughToGroup(
+                        ls,
+                        licenceSet,
+                        out similarity,
+                        out licenceSetReasons));
+
+                    var existingIsSubSet = licenceSetReasons
+                        .Any(r => r.Name == LicenceSetDifferenceReasonName.MissingLicences);
+
+                    if (existingIsSubSet)
+                    {
+                        // Use new set as it's a superset
+                        var previouslyMatched = matchingLicenceSet;
+
+                        matchingLicenceSet = licenceSet;
+                        matchingLicenceSet.AggregateSets = previouslyMatched.AggregateSets?.ToArray();
+
+                        returnLicenceSets.Remove(previouslyMatched);
+                        returnLicenceSets.Add(matchingLicenceSet);
+                    }
+                    
                     if (matchingLicenceSet.AggregateSets == null)
                     {
                         continue;
@@ -1374,12 +1400,37 @@ public static class AbstractionLicenceSchemaConverter
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out variationReasons));
 
+                        existingIsSubSet = variationReasons
+                            .Any(r => r.Name == AggregateDifferenceReasonName.MissingLinkedLicences);
+
                         var variations = new List<AggregateVariation>();
                         variations.AddRange(primary.Variations ?? []);
-                        variations.Add(AggregateVariation.FromAggregate(
-                            aggregate,
-                            variationReasons,
-                            percentageLikeness));
+                        
+                        if (existingIsSubSet)
+                        {
+                            // Use new set as it's a superset
+                            var previouslyMatched = primary;
+                            primary = aggregate;
+                            
+                            variations.Add(AggregateVariation.FromAggregate(
+                                previouslyMatched,
+                                variationReasons,
+                                percentageLikeness));
+                            
+                            // Update licence aggregate set
+                            var newAggregateSet = matchingLicenceSet.AggregateSets.ToList();
+                            newAggregateSet.Remove(previouslyMatched);
+                            newAggregateSet.Add(primary);
+                                
+                            matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
+                        }
+                        else
+                        {
+                            variations.Add(AggregateVariation.FromAggregate(
+                                aggregate,
+                                variationReasons,
+                                percentageLikeness));
+                        }
 
                         primary.Variations = variations.ToArray();
                         continue;
@@ -1500,7 +1551,6 @@ public static class AbstractionLicenceSchemaConverter
             }
         }
         
-
         var tStart = DateTime.Now;
         await AddIncomingLinksAndLicenceSetReferencesAsync(
             [returnLicenceSets],
@@ -1620,6 +1670,105 @@ public static class AbstractionLicenceSchemaConverter
         AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
         
         return returnLicenceSets;
+    }
+
+    private static bool AreLicenceSetsSimilarEnoughToGroup(
+        LicenceSet sourceLicenceSet,
+        LicenceSet otherLicenceSet,
+        out int? percentageLikeness,
+        out LicenceSetDifferenceReason[] reasons)
+    {
+        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSet, otherLicenceSet);
+        const int similarCutoff = 90;
+        
+        return percentageLikeness >= similarCutoff;
+    }
+
+    private static (int PercentageLikeness, LicenceSetDifferenceReason[] Reasons) CalculateLicenceSetSimilarity(
+        LicenceSet sourceLicenceSet,
+        LicenceSet otherLicenceSet)
+    {
+        if (sourceLicenceSet.LicenceSetId == otherLicenceSet.LicenceSetId)
+        {
+            return (100, []);
+        }
+
+        var reasons = new List<(LicenceSetDifferenceReason Reason, int Instances)>();
+
+        var additional = sourceLicenceSet.Licences
+            .Where(ll => otherLicenceSet.Licences.Any(oll => oll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
+            .Select(ll => ll.LicenceNumber?.Value)
+            .ToList();
+
+        if (additional.Count > 0)
+        {
+            var additionalStr = string.Join(", ", additional);
+            var isMultiple = additional.Count != 1;
+
+            reasons.Add((new LicenceSetDifferenceReason
+            {
+                Name = LicenceSetDifferenceReasonName.AdditionalLicences,
+                Detail =
+                [
+                    isMultiple
+                        ? $"There are {additional.Count} additional licences ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
+                          $"in {otherLicenceSet.LicenceSetId}"
+                        : $"There is {additional.Count} additional licence ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
+                          $"in {otherLicenceSet.LicenceSetId}"
+                ]
+            }, additional.Count));
+        }
+        
+        var missing = otherLicenceSet.Licences
+            .Where(ll => sourceLicenceSet.Licences.Any(sll => sll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
+            .Select(ll => ll.LicenceNumber?.Value)
+            .ToList();
+
+        if (missing.Count > 0)
+        {
+            var missingStr = string.Join(", ", missing);
+            var isMultiple = missing.Count != 1;
+
+            reasons.Add((new LicenceSetDifferenceReason
+            {
+                Name = LicenceSetDifferenceReasonName.MissingLicences,
+                Detail =
+                [
+                    isMultiple
+                        ? $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licences ({missingStr}) that are in " +
+                          $"in {otherLicenceSet.LicenceSetId}"
+                        : $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licence ({missingStr}) that is " +
+                          $"in {otherLicenceSet.LicenceSetId}"
+                ]
+            }, missing.Count));
+        }
+        
+        var percentageLikeness = 100;
+        
+        foreach (var reason in reasons)
+        {
+            percentageLikeness -= reason.Reason.Name switch
+            {
+                LicenceSetDifferenceReasonName.MissingLicences
+                    or LicenceSetDifferenceReasonName.AdditionalLicences => 5 * reason.Instances,
+                _ => throw new Exception($"Unknown aggregate type: {reason}")
+            };
+        }
+        
+        var uniqueReasons = reasons
+            .GroupBy(reason => reason.Reason.Name)
+            .Select(group => group.First().Reason)
+            .ToArray();
+        
+        return (percentageLikeness, uniqueReasons);
+    }
+
+    private class LicenceSetDifferenceReason
+    {
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public LicenceSetDifferenceReasonName Name { get; set; }
+
+        public string[] Detail { get; set; } = [];
     }
 
     private static List<LicenceSet> RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(

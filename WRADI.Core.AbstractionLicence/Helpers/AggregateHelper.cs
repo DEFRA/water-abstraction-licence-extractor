@@ -96,18 +96,18 @@ public static class AggregateHelper
             });
         }
 
-        var allSource = AllLicenceNumbers(sourceAggregate);
-        var allOther = AllLicenceNumbers(otherAggregate);
+        var allSourceLicenceNumbers = AllLicenceNumbers(sourceAggregate);
+        var allOtherLicenceNumbers = AllLicenceNumbers(otherAggregate);
         
-        if (allSource.Count != allOther.Count)
+        if (allSourceLicenceNumbers.Count != allOtherLicenceNumbers.Count)
         {
-            var hasMore = allSource.Count > allOther.Count;
-            var diff = allSource.Count - allOther.Count;
+            var hasMore = allSourceLicenceNumbers.Count > allOtherLicenceNumbers.Count;
+            var diff = allSourceLicenceNumbers.Count - allOtherLicenceNumbers.Count;
 
             if (hasMore)
             {
-                var additional = allSource
-                    .Where(ll => allOther.Any(oll => oll == ll) == false)
+                var additional = allSourceLicenceNumbers
+                    .Where(ll => allOtherLicenceNumbers.Any(oll => oll == ll) == false)
                     .ToList() ?? [];
                 
                 var additionalStr = string.Join(", ", additional);
@@ -118,17 +118,17 @@ public static class AggregateHelper
                     Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
                     Detail = [
                         isMultiple
-                            ? $"There are {diff} more linked licences ({additionalStr}) in {sourceAggregate.Id} than " +
+                            ? $"There are {diff} more licences ({additionalStr}) in {sourceAggregate.Id} than " +
                                 $"in {otherAggregate.Id}"
-                            : $"There is {diff} more linked licence ({additionalStr}) in {sourceAggregate.Id} than " +
+                            : $"There is {diff} more licence ({additionalStr}) in {sourceAggregate.Id} than " +
                                 $"in {otherAggregate.Id}"
                     ]
                 });    
             }
             else
             {
-                var missing = allOther
-                    .Where(ll => allSource.Any(sll => sll == ll) == false)
+                var missing = allOtherLicenceNumbers
+                    .Where(ll => allSourceLicenceNumbers.Any(sll => sll == ll) == false)
                     .ToList() ?? [];
                 
                 var missingStr = string.Join(", ", missing);
@@ -139,12 +139,12 @@ public static class AggregateHelper
                     Name = AggregateDifferenceReasonName.MissingLinkedLicences,
                     Detail = [
                         isMultiple
-                        ? $"{sourceAggregate.Id} is missing {Math.Abs(diff)} linked licences ({missingStr}) that are in " +
+                        ? $"{sourceAggregate.Id} is missing {Math.Abs(diff)} licences ({missingStr}) that are in " +
                             $"in {otherAggregate.Id}"
-                        : $"{sourceAggregate.Id} is missing {Math.Abs(diff)} linked licence ({missingStr}) that is in " +
+                        : $"{sourceAggregate.Id} is missing {Math.Abs(diff)} licence ({missingStr}) that is " +
                           $"in {otherAggregate.Id}"
                     ]
-                });  
+                });
             }
         }
 

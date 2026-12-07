@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 
 namespace WRADI.Core.AbstractionLicence.Models;
 
@@ -93,9 +94,11 @@ public class Aggregate : AbstractionLimitGroup
     public string? NaldType { get; set; }
     
     public string[]? LinkedLicences { get; set; } = [];
-    
+
     public AggregateVariation[]? Variations { get; set; }
 
+    public AggregateDiscrepancies? Discrepancies { get; set; }
+    
     // Placeholder for user-entered aggregate description - not populated in scrape output.
     public string? Description { get; set; }
 

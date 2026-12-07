@@ -11,6 +11,8 @@ export const LicenceSectionVerificationInfo = ({ verification }: LicenceSectionV
     const createdDateTimeUtc = isVerification ? verification.createdDateTimeUtc : undefined;
     const processRunId = isVerification ? verification.processRunId : undefined;
     const notes = isVerification ? verification.notes : undefined;
+    const importedDateTimeUtc = isVerification ? verification.importedDateTimeUtc : undefined;
+    const importedFromProcessRunId = isVerification ? verification.importedFromProcessRunId : undefined;
 
     return (
         <div style={{ marginRight: 'auto', fontSize: '0.75rem', color: '#666', fontStyle: 'italic', overflowWrap: 'anywhere' }}>
@@ -24,6 +26,12 @@ export const LicenceSectionVerificationInfo = ({ verification }: LicenceSectionV
             </span>
             {createdDateTimeUtc && <><br/>{new Date(createdDateTimeUtc).toLocaleString()}</>}
             {processRunId && <><br/>Process run {processRunId}</>}
+            {importedDateTimeUtc && (
+                <>
+                    <br/>Imported {new Date(importedDateTimeUtc).toLocaleString()}
+                    {importedFromProcessRunId && <> from process run {importedFromProcessRunId}</>}
+                </>
+            )}
             {notes && (
                 <>
                     <br/>Notes: {notes}

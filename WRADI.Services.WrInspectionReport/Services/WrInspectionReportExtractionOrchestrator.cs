@@ -1,3 +1,4 @@
+using WALE.ProcessFile.Core.Models.OcrService;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Interfaces;
@@ -115,8 +116,15 @@ public static class WrInspectionReportExtractionOrchestrator
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"ERROR - {nameof(ApplyTableBasedGridMatchesAsync)} - {ex.Message}");
-                
+                Console.WriteLine($"ERROR - {nameof(ApplyTableBasedGridMatchesAsync)} - {ex}");
+
+                scrapeResult.ServicesFailed.Add(new OcrServiceFailure
+                {
+                    ServiceName = tableExtractorService.Name,
+                    ErrorType = (ex.InnerException ?? ex).GetType().Name,
+                    Message = ex.Message
+                });
+
                 // Never discard an already-good result, so carry on
             }
         }
@@ -177,6 +185,7 @@ public static class WrInspectionReportExtractionOrchestrator
     {
         var (allMatches, tables, usedServiceName) =
             await GetTableMatchesAsync(
+                item,
                 tableExtractorService,
                 labelLookups,
                 pdfBytes,
@@ -187,6 +196,7 @@ public static class WrInspectionReportExtractionOrchestrator
             && fallbackTableExtractorService != null)
         {
             (allMatches, tables, usedServiceName) = await GetTableMatchesAsync(
+                item,
                 fallbackTableExtractorService,
                 labelLookups,
                 pdfBytes,
@@ -257,6 +267,7 @@ public static class WrInspectionReportExtractionOrchestrator
         IReadOnlyList<DocumentTable>? Tables,
         string? ServiceName)>
             GetTableMatchesAsync(
+                MatchesResult item,
                 ITableExtractorService tableExtractorService,
                 List<(string LabelGroupName, List<LabelToMatch> Labels)> labelLookups,
                 byte[] pdfBytes,
@@ -286,7 +297,18 @@ public static class WrInspectionReportExtractionOrchestrator
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"ERROR - {nameof(GetTableMatchesAsync)} - {ex.Message}");
+            // The whole exception, because the message alone cannot say which call threw.
+            Console.WriteLine($"ERROR - {nameof(GetTableMatchesAsync)} - {ex}");
+
+            // Same reason PdfDataExtractorService records a lost OCR provider: without this the
+            // file saves as a plain success that merely happens to have no table fields.
+            item.ServicesFailed.Add(new OcrServiceFailure
+            {
+                ServiceName = tableExtractorService.Name,
+                ErrorType = (ex.InnerException ?? ex).GetType().Name,
+                Message = ex.Message
+            });
+
             return ([], null, null);
         }
     }

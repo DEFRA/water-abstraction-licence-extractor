@@ -8,9 +8,13 @@ public class FilletSkippedResponse
 
     public const string TooManyImages = nameof(TooManyImages);
 
+    public const string Truncated = nameof(Truncated);
+
     public string? Reason { get; set; }
 
     public int NumberOfPages { get; set; }
 
     public int NumberOfImages { get; set; }
+
+    public string? Detail { get; set; }
 }

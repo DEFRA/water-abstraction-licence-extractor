@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using WALE.ProcessFile.Core.Constants;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -575,9 +576,13 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                                document_type,
                                number_of_files,
                                success_count,
-                               files.files_processed AS FilesProcessed,
+                               COALESCE(NULLIF(dispatched.dispatched, 0), files.distinct_documents)
+                                   AS FilesProcessed,
                                files.files_errored AS FilesErrored,
                                files.files_transient_errored AS FilesTransientErrored,
+                               files.files_non_ok AS FilesNonOk,
+                               files.files_skipped AS FilesSkipped,
+                               files.files_unfinished AS FilesUnfinished,
                                licences.licence_count AS LicenceCount,
                                licences.live_licence_count AS LiveLicenceCount
                            FROM process_run
@@ -586,15 +591,36 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                            CROSS JOIN LATERAL (
                                SELECT
                                    -- Distinct, not COUNT(*): the duplicate-processing race puts
-                                   -- two rows on one file, and this figure is subtracted from the
-                                   -- declared work list in the portal.
-                                   COUNT(DISTINCT file_id) AS files_processed,
+                                   -- two rows on one file.
+                                   COUNT(DISTINCT file_id) AS distinct_documents,
                                    COUNT(*) FILTER (WHERE status = 'Error') AS files_errored,
                                    COUNT(*) FILTER (WHERE status = 'TransientError')
-                                       AS files_transient_errored
+                                       AS files_transient_errored,
+                                   -- Broader than Error and TransientError, because a file left
+                                   -- InProgress is neither.
+                                   COUNT(*) FILTER (WHERE status IS DISTINCT FROM 'Ok')
+                                       AS files_non_ok,
+                                   COUNT(*) FILTER (WHERE status = 'NotScraped')
+                                       AS files_skipped,
+                                   -- Counted rather than derived from files_non_ok, which would
+                                   -- label a null status unfinished. Nulls occur.
+                                   COUNT(*) FILTER (WHERE status = 'InProgress')
+                                       AS files_unfinished
                                FROM matches_result
                                WHERE process_run_id = process_run.process_run_id
                            ) files
+                           -- number_of_files counts work list entries, and a document shared by two
+                           -- licence suffixes is two entries but one matches_result row, so
+                           -- subtracting documents reports files that never went missing.
+                           -- process_run_file holds a row per entry and is what
+                           -- MarkProcessRunCompleteIfCompleteAsync compares against, so
+                           -- number_of_files cannot change instead. The Cmd runner wrote none
+                           -- before it recorded each file, so those runs count documents.
+                           CROSS JOIN LATERAL (
+                               SELECT COUNT(*) AS dispatched
+                               FROM process_run_file
+                               WHERE process_run_id = process_run.process_run_id
+                           ) dispatched
                            CROSS JOIN LATERAL (
                                SELECT
                                    COUNT(*) AS licence_count,
@@ -702,7 +728,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
         if (matchesResult != null)
         {
             matchesResult.MatchesResultId = matchesResultId;
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;
@@ -734,7 +762,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
 
         if (matchesResult != null)
         {
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;
@@ -773,7 +803,9 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
         if (matchesResult != null)
         {
             matchesResult.MatchesResultId = result.MatchesResultId;
-            matchesResult.Status = result.Status ?? matchesResult.Status;
+            matchesResult.Status = Enum.TryParse<ScrapeStatus>(result.Status, out var scrapeStatus)
+                ? scrapeStatus
+                : matchesResult.Status;
         }
 
         return matchesResult;
@@ -1049,6 +1081,45 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
             });
     }
 
+    // A file that produced nothing at all - not even an error row - so it appears in no failure
+    // group and in no list of non-Ok files.
+    //
+    // Both tests are needed: a document linked to two licence suffixes is dispatched twice and
+    // claimed once, so the second name has no row of its own and the name test alone reports
+    // every shared document as missing. The id is matched by pattern rather than position
+    // because licence files are permit__guid.pdf and WR51 files are wr51__token__guid.pdf.
+    public async Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId)
+    {
+        await using var connection = GetPostgresConnection();
+        const string sql = """
+                           SELECT prf.file_name
+                           FROM public.process_run_file prf
+                           WHERE prf.process_run_id = @ProcessRunId
+                             AND NOT EXISTS (
+                                 SELECT 1
+                                 FROM public.matches_result mr
+                                 WHERE mr.process_run_id = prf.process_run_id
+                                   AND lower(mr.filename) = lower(prf.file_name)
+                             )
+                             AND NOT EXISTS (
+                                 SELECT 1
+                                 FROM public.matches_result mr
+                                 WHERE mr.process_run_id = prf.process_run_id
+                                   AND mr.file_id::text = substring(
+                                       lower(prf.file_name)
+                                       FROM '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})')
+                             )
+                           ORDER BY prf.file_name
+                           LIMIT 200;
+                           """;
+
+        return (await QueryAsync<string>(
+            connection,
+            sql,
+            0,
+            new { ProcessRunId = processRunId })).ToList();
+    }
+
     public async Task<List<ProcessRunFailureGroup>> GetProcessRunFailureGroupsAsync(int processRunId)
     {
         await using var connection = GetPostgresConnection();
@@ -1078,10 +1149,17 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
         const string sql = """
                            SELECT
                                pr.number_of_files AS Declared,
-                               (
-                                   SELECT COUNT(DISTINCT file_id)
-                                       FROM matches_result
-                                       WHERE process_run_id = pr.process_run_id
+                               COALESCE(
+                                   NULLIF((
+                                       SELECT COUNT(*)
+                                           FROM process_run_file
+                                           WHERE process_run_id = pr.process_run_id
+                                   ), 0),
+                                   (
+                                       SELECT COUNT(DISTINCT file_id)
+                                           FROM matches_result
+                                           WHERE process_run_id = pr.process_run_id
+                                   )
                                ) AS Processed
                            FROM process_run pr
                            WHERE pr.process_run_id = @ProcessRunId;

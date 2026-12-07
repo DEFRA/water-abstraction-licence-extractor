@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using WALE.ProcessFile.Core.Enums;
+
 namespace WALE.ProcessFile.Core.Models;
 
 public class MatchResultSimple
@@ -8,5 +11,6 @@ public class MatchResultSimple
 
     public Guid FileId { get; set; }
 
-    public string? Status { get; set; }
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public ScrapeStatus Status { get; set; }
 }

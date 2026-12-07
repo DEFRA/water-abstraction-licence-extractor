@@ -15,6 +15,8 @@ public class LicenceSectionVerification
     public string? Notes { get; set; }
     public DateTime CreatedDateTimeUtc { get; set; }
     public DateTime? DeletedDateTimeUtc { get; set; }
+    public DateTime? ImportedDateTimeUtc { get; set; }
+    public int? ImportedFromProcessRunId { get; set; }
 }
 
 public record LicenceSectionVerificationSummary

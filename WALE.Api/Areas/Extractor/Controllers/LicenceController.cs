@@ -194,6 +194,14 @@ public class LicenceController(
                 NumberOfImages = ex.NumberOfImages
             });
         }
+        catch (TruncatedDocumentException ex)
+        {
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = FilletSkippedResponse.Truncated,
+                Detail = ex.Message
+            });
+        }
 
         if (pdfDocument == null)
         {

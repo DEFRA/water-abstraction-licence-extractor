@@ -87,7 +87,9 @@ public class PdfDocument(
                 throw new Exception("PdfDocument not initialized correctly");
             }
 
-            field = InternalDocument!.GetPages()
+            var internalPages = InternalDocument!.GetPages();
+
+            field = internalPages
                 .Select(page =>
                 {
                     if (page.NumberOfImages > SkipFileIfMoreThenImages)
@@ -95,7 +97,7 @@ public class PdfDocument(
                         throw new TooManyImagesException(
                             "Too many images on this page (in this file) - it is being skipped",
                             page.NumberOfImages,
-                            page.NumberOfImages);
+                            internalPages.Count);
                     }
 
                     var screenshotPaths = OutputService.GetPageScreenshotReferences(
@@ -134,6 +136,8 @@ public class PdfDocument(
         set;
     }
 
+    /// The caller owns both bitmaps and must dispose them: each is tens of megabytes of native
+    /// allocation behind a managed object too small for the GC to feel any pressure over.
     public async Task<List<(string Provider, SKBitmap Bitmap)>> GetPageAsSkBitmapAsync(
         int pageNumber,
         string noOcrServiceName)

@@ -44,8 +44,9 @@ public static class WrInspectionReportSummaryBuilder
         // Read back off the serialized JSON rather than the typed model, so this sees exactly what
         // the portal sees - notably Template, which JsonHelper writes as its name rather than the
         // enum's ordinal.
-        using var document = JsonDocument.Parse(
-            JsonSerializer.Serialize(form, JsonHelper.GetSerializerOptions()));
+        var formJson = JsonSerializer.Serialize(form, JsonHelper.GetSerializerOptions());
+
+        using var document = JsonDocument.Parse(formJson);
 
         var root = document.RootElement;
         var metadata = root.GetProperty("metadata");
@@ -71,7 +72,8 @@ public static class WrInspectionReportSummaryBuilder
             Template = GetStringOrNull(metadata, "template"),
             Completeness = ComputeCompleteness(root),
             IsScan = metadata.TryGetProperty("isScan", out var isScan)
-                     && isScan.ValueKind == JsonValueKind.True
+                     && isScan.ValueKind == JsonValueKind.True,
+            Form = formJson
         };
     }
 

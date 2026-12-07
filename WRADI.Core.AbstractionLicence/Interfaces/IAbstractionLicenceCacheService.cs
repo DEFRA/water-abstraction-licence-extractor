@@ -1,4 +1,3 @@
-using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Core.Models.Nald;
 using WRADI.Core.AbstractionLicence.Models;
 
@@ -16,14 +15,27 @@ public interface IAbstractionLicenceCacheService
         int skip,
         int take);
     
+    Task<NaldImpoundmentDataCollection> GetImpoundmentNaldDataAsync(
+        short? regionCode,
+        bool allVersions,
+        int skip,
+        int take);
+    
     Task<NaldLicenceStatusData> GetNaldLicenceStatusDataAsync(short? regionCode = null);
+    
     Task<(
-            HashSet<(string, int)> Live,
-            HashSet<(string, int)> Lapsed,
-            HashSet<(string, int)> Expired,
-            HashSet<(string, int)> Revoked,
-            HashSet<(string, int)> Impoundment)>
+        HashSet<(string, int)> Live,
+        HashSet<(string, int)> Lapsed,
+        HashSet<(string, int)> Expired,
+        HashSet<(string, int)> Revoked,
+        HashSet<(string, int)> Impoundment)>
         GetNaldLicenceNumbersAsync(short? regionCode);
+
+    Task<(
+        HashSet<(string, int)> Live,
+        HashSet<(string, int)> Terminated,
+        HashSet<(string, int)> Revoked)>
+        GetNaldImpoundmentLicenceNumbersAsync(short? regionCode);    
     
     Task<int> GetNaldLicenceIncrementNumberAsync(string permitNumber, int issueNumber);
     
@@ -39,21 +51,21 @@ public interface IAbstractionLicenceCacheService
     
     Task<List<LicenceFinderResult>> GetLicenceFinderResultsAsync(int skip, int take);
     
-    Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results);
+    Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results, string licenceType);
+    
+    Task ClearLicenceFinderResultsAsync(string licenceType);
+    
+    Task<List<VersionFileToDownload>> GetVersionFilesToDownloadAsync(string licenceType);
 
-    Task ClearLicenceFinderResultsAsync();
+    Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results, string licenceType);
     
-    Task<List<VersionFileToDownload>> GetVersionFilesToDownloadAsync();
+    Task<List<VersionFile>> GetVersionFilesAsync(string licenceType);
+    
+    Task SaveVersionFilesAsync(List<VersionFile> results, string licenceType);
+    
+    Task ClearVersionFilesAsync(string licenceType);
 
-    Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results);
-    
-    Task<List<VersionFile>> GetVersionFilesAsync();
-    
-    Task SaveVersionFilesAsync(List<VersionFile> results);
-    
-    Task ClearVersionFilesAsync();
-
-    Task ClearVersionFilesToDownloadAsync();
+    Task ClearVersionFilesToDownloadAsync(string licenceType);
     
     Task<LicenceFinderResult> GetLicenceFinderResultAsync(Guid fileId);
     

@@ -70,7 +70,9 @@ FROM public.ecr.aws/lambda/dotnet:10
 
 WORKDIR /var/task
 
-# Runtime dependencies required by Tesseract/Leptonica
+# Runtime dependencies required by Tesseract/Leptonica.
+# fontconfig and freetype match and rasterise fonts but ship none, and Skia needs a system
+# typeface for any font a PDF does not embed.
 RUN dnf install -y \
     findutils \
     file \
@@ -90,6 +92,9 @@ RUN dnf install -y \
     fontconfig \
     freetype \
     libgomp \
+    liberation-fonts \
+    dejavu-sans-fonts \
+    dejavu-serif-fonts \
     && dnf clean all
 
 # Copy Tesseract/Leptonica built in the native-build stage

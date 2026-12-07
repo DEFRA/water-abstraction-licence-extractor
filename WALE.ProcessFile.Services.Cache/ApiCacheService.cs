@@ -141,7 +141,7 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
 
         return JsonSerializer.Deserialize<Dictionary<string, string>>(
             content,
-            JsonHelper.GetWireSerializerOptions()) ?? [];
+            JsonHelper.GetSerializerOptions()) ?? [];
     }
 
     /// A warm container processes many files in turn, so entries are per file and short-lived.
@@ -710,7 +710,7 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                 processRunId,
                 lookupConfiguration.SkipFileWhenMoreThenPages
             },
-            JsonHelper.GetWireSerializerOptions());
+            JsonHelper.GetSerializerOptions());
 
         using var httpContent = new StringContent(
             json,
@@ -744,6 +744,10 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                         "Too many images on this page (in this file) - it is being skipped",
                         skipped.NumberOfImages,
                         skipped.NumberOfPages);
+
+                case FilletSkippedResponse.Truncated:
+                    throw new TruncatedDocumentException(
+                        skipped.Detail ?? $"{pdfFileName} is an incomplete upload");
             }
         }
 

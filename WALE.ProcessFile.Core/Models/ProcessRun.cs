@@ -24,6 +24,12 @@ public class ProcessRun
 
     public int FilesTransientErrored { get; set; }
 
+    public int FilesNonOk { get; set; }
+
+    public int FilesSkipped { get; set; }
+
+    public int FilesUnfinished { get; set; }
+
     public int LicenceCount { get; set; }
 
     public int LiveLicenceCount { get; set; }

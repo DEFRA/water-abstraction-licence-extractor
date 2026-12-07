@@ -38,13 +38,13 @@ public class FileDataController(
         [FromQuery] DateOnly? to,
         [FromQuery] string? template,
         [FromQuery] int skip = 0,
-        [FromQuery] int take = 100)
+        [FromQuery] int take = 100,
+        [FromQuery] int? processRunId = null)
     {
         // Served from wr_inspection_report_summary, so this is one query rather than a result
-        // fetch and a conversion per file, and it spans runs - a report is immutable, so the
-        // newest run's extraction of a file is the only one worth showing.
-        var summaries = await wrInspectionReportSummaryReadService.GetLatestPerFileAsync(
-            from, to, template, skip, take);
+        // fetch and a conversion per file.
+        var summaries = await wrInspectionReportSummaryReadService.GetPerFileAsync(
+            from, to, template, skip, take, processRunId);
 
         var discovery = await GetDiscoveryAsync();
 
@@ -99,6 +99,15 @@ public class FileDataController(
         [FromQuery] Guid fileId,
         [FromQuery] int processRunId)
     {
+        // What the run recorded, so a converter change cannot alter a past run. A run without a
+        // stored form is converted here rather than reprojected, which would write today's output.
+        var storedForm = await wrInspectionReportSummaryReadService.GetFormAsync(fileId, processRunId);
+
+        if (storedForm != null)
+        {
+            return Ok(storedForm);
+        }
+
         var matchesResult = await outputService.GetMatchesResultAsync(fileId, processRunId);
         if (matchesResult == null) return Ok((string?)null);
 
@@ -218,9 +227,10 @@ public class FileDataController(
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
         [FromQuery] string? template = null,
-        [FromQuery] bool excludeInternalColumns = false)
+        [FromQuery] bool excludeInternalColumns = false,
+        [FromQuery] int? processRunId = null)
     {
-        var lines = await BuildLatestWrInspectionReportCsvLinesAsync(from, to, template);
+        var lines = await BuildLatestWrInspectionReportCsvLinesAsync(from, to, template, processRunId);
         var bytes = WrInspectionReportReportBuilder.BuildCsv(lines, excludeInternalColumns);
 
         return File(bytes, "text/csv", $"WR51-Latest-{DescribeWindow(from, to)}.csv");
@@ -231,9 +241,10 @@ public class FileDataController(
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
         [FromQuery] string? template = null,
-        [FromQuery] bool excludeInternalColumns = false)
+        [FromQuery] bool excludeInternalColumns = false,
+        [FromQuery] int? processRunId = null)
     {
-        var lines = await BuildLatestWrInspectionReportCsvLinesAsync(from, to, template);
+        var lines = await BuildLatestWrInspectionReportCsvLinesAsync(from, to, template, processRunId);
         var bytes = WrInspectionReportReportBuilder.BuildXlsx(lines, excludeInternalColumns);
 
         return File(
@@ -627,9 +638,10 @@ public class FileDataController(
     public async Task<ActionResult> ExportWrInspectionReportLatestMetersCsvAsync(
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
-        [FromQuery] string? template = null)
+        [FromQuery] string? template = null,
+        [FromQuery] int? processRunId = null)
     {
-        var forms = await BuildLatestFormsAsync(from, to, template);
+        var forms = await BuildLatestFormsAsync(from, to, template, processRunId);
         var lines = forms.SelectMany(WrInspectionReportMeterCsvLine.FromForm).ToList();
 
         return File(
@@ -642,9 +654,10 @@ public class FileDataController(
     public async Task<ActionResult> ExportWrInspectionReportLatestActionsCsvAsync(
         [FromQuery] DateOnly? from = null,
         [FromQuery] DateOnly? to = null,
-        [FromQuery] string? template = null)
+        [FromQuery] string? template = null,
+        [FromQuery] int? processRunId = null)
     {
-        var forms = await BuildLatestFormsAsync(from, to, template);
+        var forms = await BuildLatestFormsAsync(from, to, template, processRunId);
         var lines = forms.SelectMany(WrInspectionReportActionCsvLine.FromForm).ToList();
 
         return File(
@@ -665,10 +678,11 @@ public class FileDataController(
     private async Task<List<WrInspectionReportCsvLine>> BuildLatestWrInspectionReportCsvLinesAsync(
         DateOnly? from,
         DateOnly? to,
-        string? template)
+        string? template,
+        int? processRunId)
     {
-        var summaries = await wrInspectionReportSummaryReadService.GetLatestPerFileAsync(
-            from, to, template, 0, int.MaxValue);
+        var summaries = await wrInspectionReportSummaryReadService.GetPerFileAsync(
+            from, to, template, 0, int.MaxValue, processRunId);
 
         return await BuildCsvLinesAsync(
             summaries.Count,
@@ -679,10 +693,11 @@ public class FileDataController(
     private async Task<List<WrInspectionReport>> BuildLatestFormsAsync(
         DateOnly? from,
         DateOnly? to,
-        string? template)
+        string? template,
+        int? processRunId)
     {
-        var summaries = await wrInspectionReportSummaryReadService.GetLatestPerFileAsync(
-            from, to, template, 0, int.MaxValue);
+        var summaries = await wrInspectionReportSummaryReadService.GetPerFileAsync(
+            from, to, template, 0, int.MaxValue, processRunId);
 
         using var semaphore = new SemaphoreSlim(10);
 

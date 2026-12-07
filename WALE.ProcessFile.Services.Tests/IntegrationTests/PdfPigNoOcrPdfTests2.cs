@@ -1973,8 +1973,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Individual!);
         Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual);
         Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Individual!.SelectMany(x => x.Limits).Count());
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
-
+        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Equal("NE0260034056-LV2020091020370331-LLPU-NE0260034018-6_2-C413000", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Id);
+        
         Assert.Equal(4, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal(4, agreedSchemaLicence.LinkedLicences[0].ContainedIn!.Length);

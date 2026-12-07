@@ -239,7 +239,7 @@ public class TransientOcrFailureDatabaseTests
 
         var afterFailure = await OutputService.GetMatchesResultAsync(fileId, processRun.ProcessRunId);
         Assert.NotNull(afterFailure);
-        Assert.Equal(nameof(ScrapeStatus.TransientError), afterFailure.Status);
+        Assert.Equal(ScrapeStatus.TransientError, afterFailure.Status);
 
         var rowIdAfterFailure = afterFailure.MatchesResultId;
         Assert.NotEqual(0, rowIdAfterFailure);
@@ -267,7 +267,7 @@ public class TransientOcrFailureDatabaseTests
 
         var afterRetry = await OutputService.GetMatchesResultAsync(fileId, processRun.ProcessRunId);
         Assert.NotNull(afterRetry);
-        Assert.Equal(nameof(ScrapeStatus.Ok), afterRetry.Status);
+        Assert.Equal(ScrapeStatus.Ok, afterRetry.Status);
 
         // The same row, reclaimed in place - a second row here would mean one file with two
         // different extraction results in the same run.
@@ -313,7 +313,7 @@ public class TransientOcrFailureDatabaseTests
 
         var persisted = await OutputService.GetMatchesResultAsync(fileId, processRun.ProcessRunId);
         Assert.NotNull(persisted);
-        Assert.Equal(nameof(ScrapeStatus.Ok), persisted.Status);
+        Assert.Equal(ScrapeStatus.Ok, persisted.Status);
         Assert.NotEmpty(persisted.ServicesFailed);
         Assert.DoesNotContain("FakeThrottledOcr", persisted.ServicesUsed);
     }
@@ -338,7 +338,7 @@ public class TransientOcrFailureDatabaseTests
         // Assert - the default is unchanged, so a genuine failure is not retried forever
         var result = await OutputService.GetMatchesResultAsync(fileId, processRun.ProcessRunId);
         Assert.NotNull(result);
-        Assert.Equal(nameof(ScrapeStatus.Error), result.Status);
+        Assert.Equal(ScrapeStatus.Error, result.Status);
     }
 
     [Fact]

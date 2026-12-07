@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using WALE.ProcessFile.Core.Helpers;
 using WRADI.Core.AbstractionLicence.Enums;
@@ -352,12 +353,12 @@ public class LicenceListItemModelService
             return null;
         }
 
-        if (DateOnly.TryParse(value, out var result))
+        if (DateOnly.TryParse(value, CultureInfo.InvariantCulture, out var result))
         {
             return result;
         }
 
-        if (DateTime.TryParse(value, out var dateTime))
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, out var dateTime))
         {
             return DateOnly.FromDateTime(dateTime);
         }

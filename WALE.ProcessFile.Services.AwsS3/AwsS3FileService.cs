@@ -13,12 +13,15 @@ public class AwsS3FileService(
     string regionName,
     string ingressBucketName,
     string assetsBucketName,
+    string licenceFinderBucketName,
     string? accessKey,
     string? secretKey,
     string? sessionToken) : IFileService
 {
     public string IngressFolderPath { get; set; } = ingressBucketName;
     public string AssetsFolderPath { get; set; } = assetsBucketName;
+    
+    public string LicenceFinderFolderPath { get; set; } = licenceFinderBucketName;
     
     public async Task<List<string>> GetAllFilesAsync()
     {
@@ -211,10 +214,18 @@ public class AwsS3FileService(
     public Task UploadFileAsStreamAsync(string filename, Stream stream, string contentType, StorageFolder folder)
     {
         var client = GetS3Client();
-        
+
+        var bucketName = folder switch
+        {
+            StorageFolder.Ingress => IngressFolderPath,
+            StorageFolder.Assets => AssetsFolderPath,
+            StorageFolder.LicenceFinder => LicenceFinderFolderPath,
+            _ => IngressFolderPath
+        };
+
         return client.PutObjectAsync(new PutObjectRequest
         {
-            BucketName = folder == StorageFolder.Ingress ? IngressFolderPath : AssetsFolderPath,
+            BucketName = bucketName,
             Key = filename,
             InputStream = stream,
             ContentType = contentType

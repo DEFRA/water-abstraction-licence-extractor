@@ -15,6 +15,26 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 {
     public string? OutputFolder { get; set; }
     
+    // A 429 is an exhausted retry rather than a first throttle where the client carries
+    // GetTooManyRequestsBackoffPolicy, which the pipeline's does and the Tools ones do not.
+    // Absence is 204 with an empty body, which stays a success.
+    private async Task<string> GetSuccessfulContentAsync(string path)
+    {
+        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+            httpClient.GetAsync(path));
+
+        var content = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"{(int)response.StatusCode} {response.StatusCode} from {path} - "
+                + content[..Math.Min(content.Length, 200)]);
+        }
+
+        return content;
+    }
+
     public Task SetupAsync()
     {
         return Task.CompletedTask;
@@ -32,16 +52,14 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/Extractor/Images/Thumbnail?fileId={fileId}&serviceName={pdfServiceName}&pageNumber={pageNumber}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
             
         if (string.IsNullOrEmpty(content))
         {
             throw new NullReferenceException("Page screenshot data returned null");
         }
 
-        return JsonSerializer.Deserialize<byte[]?>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<byte[]?>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task<List<byte[]?>> GetPageScreenshotDataAsync(
@@ -51,16 +69,14 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/Extractor/Images/GetPageScreenshot?fileId={fileId}&serviceName={pdfServiceName}&pageNumber={pageNumber}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
             
         if (string.IsNullOrEmpty(content))
         {
             throw new NullReferenceException("Page screenshot data returned null");
         }
 
-        return JsonSerializer.Deserialize<List<byte[]?>?>(content, JsonHelper.GetWireSerializerOptions())!;
+        return JsonSerializer.Deserialize<List<byte[]?>?>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task<ProcessRun> StartProcessRunAsync(ProcessRun processRun)
@@ -73,7 +89,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             processRun.NumberOfFiles,
             processRun.Status,
             processRun.DocumentType
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
 
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -93,7 +109,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         var json = JsonSerializer.Serialize(new
         {
             processRun.ProcessRunId,
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -101,7 +117,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         response.EnsureSuccessStatusCode();
         
         var content = await response.Content.ReadAsStringAsync();
-        var result = JsonSerializer.Deserialize<ProcessRun>(content, JsonHelper.GetWireSerializerOptions());
+        var result = JsonSerializer.Deserialize<ProcessRun>(content, JsonHelper.GetSerializerOptions());
         return result!;
     }
 
@@ -113,7 +129,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         {
             processRunId,
             name
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
 
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -129,7 +145,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         {
             processRunFile.FileName,
             processRunFile.ProcessRunId,
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -151,7 +167,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             processRunFile.ProcessRunFileId,
             processRunFile.FileName,
             processRunFile.ProcessRunId,
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -174,7 +190,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             processRunFile.FileName,
             processRunFile.ProcessRunId,
             processRunFile.ErrorMessage,
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -194,7 +210,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         var json = JsonSerializer.Serialize(new
         {
             matches
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -211,8 +227,8 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             matchesResultId,
             labelName,
             labelGroupName,
-            data = JsonSerializer.Serialize(data, JsonHelper.GetWireSerializerOptions())
-        }, JsonHelper.GetWireSerializerOptions());
+            data = JsonSerializer.Serialize(data, JsonHelper.GetSerializerOptions())
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -230,7 +246,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             fileId,
             ProcessRunId = processRunId,
             isUpdate
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -259,7 +275,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             error,
             isUpdate,
             status = status.ToString()
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -280,7 +296,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
             FileId = fileId,
             ProcessRunId = processRunId,
             IsUpdate = isUpdate
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -303,26 +319,22 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
                    + $"?skip={skip}&take={take}"
                    + (string.IsNullOrEmpty(status) ? string.Empty : $"&status={Uri.EscapeDataString(status)}");
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
-            JsonHelper.GetWireSerializerOptions())!.Items;
+            JsonHelper.GetSerializerOptions())!.Items;
     }
 
     public async Task<ProcessRunFileCounts> GetProcessRunFileCountsAsync(int processRunId)
     {
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         var result = JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
-            JsonHelper.GetWireSerializerOptions())!;
+            JsonHelper.GetSerializerOptions())!;
 
         return new ProcessRunFileCounts
         {
@@ -335,13 +347,22 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
-            JsonHelper.GetWireSerializerOptions())!.FailureGroups;
+            JsonHelper.GetSerializerOptions())!.FailureGroups;
+    }
+
+    public async Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId)
+    {
+        var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0";
+
+        var content = await GetSuccessfulContentAsync(path);
+
+        return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
+            content,
+            JsonHelper.GetSerializerOptions())!.FilesWithNoResult;
     }
 
     public async Task<int> GetProcessRunNonOkFilesCountAsync(int processRunId, string? status, string? exception)
@@ -349,26 +370,22 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
         var path = $"/BFF/ProcessRuns/GetProcessRunNonOkFiles/{processRunId}?skip=0&take=0"
                    + (string.IsNullOrEmpty(status) ? string.Empty : $"&status={Uri.EscapeDataString(status)}");
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<ProcessRunNonOkFilesResponse>(
             content,
-            JsonHelper.GetWireSerializerOptions())!.TotalCount;
+            JsonHelper.GetSerializerOptions())!.TotalCount;
     }
 
     public async Task<List<MatchResultSimple>> GetSimpleMatchResults(int processRunId)
     {
         var path = $"/BFF/FileData/GetSimpleMatchResults?processRunId={processRunId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return JsonSerializer.Deserialize<List<MatchResultSimple>>(
             content,
-            JsonHelper.GetWireSerializerOptions())!;
+            JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task<int> SavePageScreenshotAsync(
@@ -382,22 +399,32 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var byteSize = 0;
         var tasks = new List<Task<int>>();
-        
-        foreach (var (providerName, bitmap) in images)
+
+        try
         {
-            tasks.Add(SavePageScreenshotTaskAsync(
-                providerName,
-                bitmap,
-                pageNumber, 
-                fileId,
-                processRunId));
+            foreach (var (providerName, bitmap) in images)
+            {
+                tasks.Add(SavePageScreenshotTaskAsync(
+                    providerName,
+                    bitmap,
+                    pageNumber,
+                    fileId,
+                    processRunId));
+            }
+
+            foreach (var task in tasks)
+            {
+                byteSize += await task;
+            }
+        }
+        finally
+        {
+            foreach (var (_, bitmap) in images)
+            {
+                bitmap.Dispose();
+            }
         }
 
-        foreach (var task in tasks)
-        {
-            byteSize += await task;
-        }
-        
         return byteSize;
     }
 
@@ -481,11 +508,11 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var json = JsonSerializer.Serialize(new
         {
-            documentLines = JsonSerializer.Serialize(documentLines, JsonHelper.GetWireSerializerOptions()),
+            documentLines = JsonSerializer.Serialize(documentLines, JsonHelper.GetSerializerOptions()),
             fileId,
             noOcrServiceName,
             processRunId
-        }, JsonHelper.GetWireSerializerOptions());
+        }, JsonHelper.GetSerializerOptions());
         
         var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -503,7 +530,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var content = await response.Content.ReadAsStringAsync();
 
-        var processRuns = JsonSerializer.Deserialize<List<ProcessRun>>(content, JsonHelper.GetWireSerializerOptions());
+        var processRuns = JsonSerializer.Deserialize<List<ProcessRun>>(content, JsonHelper.GetSerializerOptions());
 
         if (processRuns == null)
         {
@@ -523,7 +550,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var content = await response.Content.ReadAsStringAsync();
 
-        var processRuns = JsonSerializer.Deserialize<List<ProcessRun>>(content, JsonHelper.GetWireSerializerOptions());
+        var processRuns = JsonSerializer.Deserialize<List<ProcessRun>>(content, JsonHelper.GetSerializerOptions());
         
         if (processRuns == null)
         {
@@ -537,13 +564,11 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/FileData/GetMatchesResultByMatchesResultId?matchesResultId={matchesResultId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return string.IsNullOrEmpty(content)
             ? null
-            : JsonSerializer.Deserialize<MatchesResult>(content, JsonHelper.GetWireSerializerOptions())!;
+            : JsonSerializer.Deserialize<MatchesResult>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public Task<MatchesResult?> GetMatchesResultAsync(Guid fileId)
@@ -555,13 +580,11 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
     {
         var path = $"/BFF/FileData/GetMatchesResult?fileId={fileId}&processRunId={processRunId}";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
-            httpClient.GetAsync(path));
-        var content = await response.Content.ReadAsStringAsync();
+        var content = await GetSuccessfulContentAsync(path);
 
         return string.IsNullOrEmpty(content)
             ? null
-            : JsonSerializer.Deserialize<MatchesResult>(content, JsonHelper.GetWireSerializerOptions())!;
+            : JsonSerializer.Deserialize<MatchesResult>(content, JsonHelper.GetSerializerOptions())!;
     }
 
     public async Task SaveThumbnailAsync(Guid fileId)
@@ -617,7 +640,7 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var json = JsonSerializer.Serialize(
             licenceNumbers,
-            JsonHelper.GetWireSerializerOptions());
+            JsonHelper.GetSerializerOptions());
 
         using var httpContent = new StringContent(
             json,

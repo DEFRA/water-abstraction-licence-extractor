@@ -121,6 +121,7 @@ public static class FileProcessServiceRegistration
                         // same bucket name satisfies the constructor without adding an unused config
                         // option.
                         settings.AwsS3BucketName!,
+                        settings.AwsS3BucketName!.Replace("assets", "licencefiles"),
                         settings.AwsAccessKey,
                         settings.AwsSecretKey,
                         settings.AwsSessionToken);

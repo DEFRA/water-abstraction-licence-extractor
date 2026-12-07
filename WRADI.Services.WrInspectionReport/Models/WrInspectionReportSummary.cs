@@ -39,4 +39,6 @@ public class WrInspectionReportSummary
     public int Completeness { get; set; }
 
     public bool IsScan { get; set; }
+
+    public string? Form { get; set; }
 }

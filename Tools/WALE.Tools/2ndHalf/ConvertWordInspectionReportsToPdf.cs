@@ -1,3 +1,4 @@
+using System.Text;
 using System.Diagnostics;
 using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
@@ -158,7 +159,11 @@ public static class ConvertWordInspectionReportsToPdf
 
                 if (!File.Exists(pdfPath))
                 {
-                    lock (failed) { failed.Add($"{Path.GetFileName(wordPath)} (no PDF produced)"); }
+                    var reason = IsPasswordProtected(wordPath)
+                        ? "password protected, so LibreOffice cannot open it"
+                        : "no PDF produced";
+
+                    lock (failed) { failed.Add($"{Path.GetFileName(wordPath)} ({reason})"); }
                     return;
                 }
 
@@ -182,6 +187,34 @@ public static class ConvertWordInspectionReportsToPdf
     /// comments cannot put them in the PDF a verifier reads. The profile directory is per run: a
     /// LibreOffice already open on the machine otherwise refuses a headless start.
     /// </summary>
+    // Word wraps a protected document in an OLE2 container holding the real file as an encrypted
+    // stream, whatever the extension says, and LibreOffice reports only "source file could not be
+    // loaded". Without this the next person debugs LibreOffice rather than asking for the password.
+    private static bool IsPasswordProtected(string wordPath)
+    {
+        ReadOnlySpan<byte> ole2Magic = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+
+        try
+        {
+            using var stream = File.OpenRead(wordPath);
+
+            var header = new byte[Math.Min(stream.Length, 64 * 1024)];
+            var read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+
+            if (read < ole2Magic.Length || !header.AsSpan(0, ole2Magic.Length).SequenceEqual(ole2Magic))
+            {
+                return false;
+            }
+
+            // Stream names are UTF-16 inside the directory entries.
+            return header.AsSpan(0, read).IndexOf(Encoding.Unicode.GetBytes("EncryptedPackage")) >= 0;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     private static void RunLibreOffice(IReadOnlyList<string> wordPaths, string workingDirectory)
     {
         const string filter = "pdf:writer_pdf_Export:"

@@ -22,6 +22,8 @@ import {ContainedInEdit} from "../ContainedInEdit.tsx";
 import {VerificationActions} from "../VerificationActions.tsx";
 import {CollapsibleItem} from "../CollapsibleItem.tsx";
 import {getFlaggedItem, groupLinkedLicencesByFollowOn} from "../../../utils/verificationUtils.ts";
+import {useFileIdMap} from "../../../utils/useFileIdMap.tsx";
+import {VarTag} from "../../VarTag.tsx";
 
 interface AggregateItemProps {
     aggregate?: Aggregate;
@@ -45,6 +47,9 @@ interface AggregateItemProps {
     pointDescriptions?: Map<string, string>;
     purposeDescriptions?: Map<string, string>;
     isNotReadOnly?: boolean;
+    // Set when this aggregate is a variation nested in another licence's aggregate
+    parentAggregate?: Aggregate;
+    variationDifference?: string;
 }
 
 const UNRECOGNISED_LINKED_LICENCE_MESSAGE = "This licence number is not in the document's current Linked Licences list";
@@ -85,7 +90,11 @@ export const AggregateItem = ({
                                    pointDescriptions,
                                    purposeDescriptions,
                                   isNotReadOnly = true,
+                                   parentAggregate,
+                                   variationDifference,
+                                   onOpenReport,
                                }: AggregateItemProps) => {
+    const {getFileId, getLicenceId, getMatchesResultId} = useFileIdMap();
     const [errors, setErrors] = React.useState<Record<string, string>>({});
     const [showTimePeriod, setShowTimePeriod] = React.useState<boolean>(!!aggregateProp?.timePeriod);
     const [showTimeCutoff, setShowTimeCutoff] = React.useState<boolean>(!!aggregateProp?.timeCutoff);
@@ -127,6 +136,28 @@ export const AggregateItem = ({
     };
 
     const handleChange = (field: keyof Aggregate, value: any) => update({[field]: value} as Partial<Aggregate>);
+
+    const parentLicenceNumber = parentAggregate?.sourceLicenceNumber;
+    const parentFileId = getFileId(parentLicenceNumber);
+    const parentLicenceId = getLicenceId(parentLicenceNumber);
+    const parentMatchesResultId = getMatchesResultId(parentLicenceNumber);
+    const variationDetails = parentAggregate && (
+        <div style={{margin: '0 0 8px 0', fontSize: '0.9rem'}}>
+            <p style={{margin: '0 0 8px 0'}}>
+                <strong>Variation of:</strong>{' '}
+                {parentFileId && parentLicenceId !== undefined && parentMatchesResultId !== undefined ? (
+                    <a href="#" title={`Open ${parentLicenceNumber}`} onClick={(e) => {
+                        e.preventDefault();
+                        onOpenReport?.(parentFileId, parentLicenceId, parentMatchesResultId);
+                    }}>{parentAggregate.id || 'N/A'}</a>
+                ) : (
+                    parentAggregate.id || 'N/A'
+                )}
+                {parentLicenceNumber && ` (${parentLicenceNumber})`}
+            </p>
+            <p style={{margin: 0}}><strong>Difference:</strong> {variationDifference || 'N/A'}</p>
+        </div>
+    );
 
     // --- Linked Licences (string[], affects Id) ---
     const isLicenceToLicence = aggregate.primaryType === PrimaryType.LicenceToLicence;
@@ -296,6 +327,7 @@ export const AggregateItem = ({
                 <p style={{margin: '0 0 16px 0', fontSize: '0.85rem', color: '#555'}}>
                     <strong>Source Licence:</strong> {aggregate.sourceLicenceNumber || 'N/A'} (version {aggregate.sourceLicenceVersionId || 'N/A'})
                 </p>
+                {variationDetails}
 
                 <div style={rowStyle}>
                     <div>
@@ -636,6 +668,7 @@ export const AggregateItem = ({
     const summary = (
         <div style={{fontSize: '0.9rem'}}>
             <strong>{aggregate.id || 'N/A'}</strong>
+            <VarTag parentAggregateId={parentAggregate?.id}/>
             {flaggedItem && ' 🚩'}
             {flaggedItem?.flagReason && <span> {flaggedItem.flagReason}</span>}
         </div>
@@ -643,6 +676,7 @@ export const AggregateItem = ({
 
     return (
         <CollapsibleItem summary={summary}>
+            {variationDetails}
             <div style={{marginBottom: '8px'}}>
                 <p style={{margin: '0 0 8px 0', fontSize: '0.9rem'}}><strong>Id:</strong> {aggregate.id || 'N/A'}</p>
                 <p style={{margin: '0 0 8px 0', fontSize: '0.9rem', display: 'flex', gap: '24px'}}>

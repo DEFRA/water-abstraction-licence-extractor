@@ -13,6 +13,8 @@ import LicenceNumberFlagTag from "./LicenceNumberFlagTag";
 import {getVerificationSectionsToDisplay} from "../utils/verificationSections.ts";
 import NaldTag from "./NaldTag.tsx";
 import DocumentTag from "./DocumentTag.tsx";
+import {VarTag} from "./VarTag.tsx";
+import {flattenWithVariations, getVariationParentIds} from "../utils/aggregateUtils.ts";
 
 interface OutputItemTableRowProps {
     item: OutputListDataItem;
@@ -33,6 +35,12 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
     const sectionsToDisplay = getVerificationSectionsToDisplay(
         sectionVerifications.map(section => section.licenceSectionName),
         verificationSections);
+
+    // This licence's variations nested in another licence's aggregate are listed in place of that parent
+    const flattenedAggregates = flattenWithVariations(item.aggregates, item.licenceNumber);
+    const variationParentIds = getVariationParentIds(flattenedAggregates);
+    const aggregateRows = flattenedAggregates
+        .filter(row => row.parent || !(row.aggregate.id && variationParentIds.has(row.aggregate.id)));
 
     let toShortId = function(id: string | undefined){
         const parts = (id ?? "").split("-");
@@ -108,19 +116,20 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
             <td>{((item.points?.length ?? 0) > 0 ? <UnorderedListOfStrings items={item.points!}/> : '--')}</td>
             <td>{dashesIfNullOrZero(item.limitsCount)}</td>
             <td>
-                {item.aggregates != null && item.aggregates!.length > 0 &&
+                {aggregateRows.length > 0 &&
                     <ul>
-                        {item.aggregates.map((aggregate) => {
+                        {aggregateRows.map(({aggregate, parent}, index) => {
                             return (
-                                <li>
+                                <li key={index}>
                                     {toShortId(aggregate.id)}
+                                    <VarTag parentAggregateId={parent?.id}/>
                                     <NaldTag containedIn={aggregate.containedIn}/>
                                     <DocumentTag containedIn={aggregate.containedIn}/>
                                 </li>);
                         })}
                     </ul>
                 }
-                {(item.aggregates === null || item.aggregates!.length === 0) &&
+                {aggregateRows.length === 0 &&
                     <span>--</span>
                 }
             </td>

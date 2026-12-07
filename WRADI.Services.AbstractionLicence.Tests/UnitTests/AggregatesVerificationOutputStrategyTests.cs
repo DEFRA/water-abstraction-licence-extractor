@@ -9,6 +9,7 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 public class AggregatesVerificationOutputStrategyTests
 {
     private const string LicenceNumber = "03/28/60/0130";
+    private const string OtherLicenceNumber = "03/28/60/0131";
 
     private static readonly Guid FileId = Guid.NewGuid();
 
@@ -108,6 +109,193 @@ public class AggregatesVerificationOutputStrategyTests
         Assert.Equal([scraped.Id], listRow.aggregateIds);
     }
 
+    [Fact]
+    public void WhenVariationIsEdited_ThenItIsUpdatedInsideItsParent()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+        var edited = CloneVariation(variation, parent.Id);
+        edited.Description = "Edited";
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Edited", variation.Id, edited, variation));
+
+        // Assert
+        var mergedParent = Assert.Single(listRow.aggregates!);
+        Assert.Equal([parent.Id], listRow.aggregateIds!);
+        var mergedVariation = Assert.Single(mergedParent.Variations!);
+        Assert.Equal("Edited", mergedVariation.Description);
+        Assert.Equal(AggregateVariation.DifferentOrder, mergedVariation.Difference);
+        Assert.Null(variation.Description); // scraped input not mutated
+        Assert.Same(variation, Assert.Single(parent.Variations!));
+    }
+
+    [Fact]
+    public void WhenVariationIsRemoved_ThenItIsDroppedFromItsParent()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+
+        // Act
+        HandleVerifications(listRow,
+            CreateVerification("Removed", variation.Id, CloneVariation(variation, parent.Id), variation));
+
+        // Assert
+        var mergedParent = Assert.Single(listRow.aggregates!);
+        Assert.Null(mergedParent.Variations);
+        Assert.Single(parent.Variations!);
+    }
+
+    [Fact]
+    public void WhenVariationTypeChangeIsSavedAsRemovedAndAdded_ThenTheNewVariationStaysInTheSameParent()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+        var changed = CloneVariation(variation, parent.Id);
+        changed.PrimaryType = PrimaryType.InLicence;
+
+        // Act
+        HandleVerifications(listRow,
+            CreateVerification("Removed", variation.Id, CloneVariation(variation, parent.Id), variation),
+            CreateVerification("Added", changed.Id, changed, createdOffsetMinutes: 1));
+
+        // Assert
+        var mergedParent = Assert.Single(listRow.aggregates!);
+        Assert.Equal([parent.Id], listRow.aggregateIds!);
+        Assert.Equal([changed.Id], mergedParent.Variations!.Select(v => v.Id));
+        Assert.Null(mergedParent.Variations![0].ParentAggregateId);
+    }
+
+    [Fact]
+    public void WhenVariationParentIsMissing_ThenTheItemIsFlagged()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow();
+        var added = CloneVariation(variation, parent.Id);
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Added", variation.Id, added));
+
+        // Assert
+        Assert.Empty(listRow.aggregates!);
+        var summary = GetSummary(listRow, variation.Id);
+        Assert.True(summary.IsFlagged);
+        Assert.Equal("Parent aggregate no longer in scraper output", summary.FlagReason);
+    }
+
+    [Fact]
+    public void WhenTopLevelAggregateBecomesAVariation_ThenItIsFlaggedAndMergedAsAVariation()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+        listRow.processRunId = 2;
+        var verified = CreateAggregate(PrimaryType.LicenceToLicence);
+        verified.LinkedLicences = variation.LinkedLicences;
+        verified.Description = "Verified";
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Confirmed", variation.Id, verified, verified, processRunId: 1));
+
+        // Assert
+        var summary = GetSummary(listRow, variation.Id);
+        Assert.True(summary.IsFlagged);
+        Assert.Equal("Aggregate changed from top-level to variation since the verification run", summary.FlagReason);
+        Assert.Equal("Verified", Assert.Single(Assert.Single(listRow.aggregates!).Variations!).Description);
+    }
+
+    [Fact]
+    public void WhenVariationBecomesTopLevel_ThenItIsFlaggedAndMergedAsTopLevel()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var topLevel = CreateAggregate(PrimaryType.LicenceToLicence);
+        topLevel.LinkedLicences = variation.LinkedLicences;
+        var listRow = CreateListRow(topLevel);
+        listRow.processRunId = 2;
+        var verified = CloneVariation(variation, parent.Id);
+        verified.Description = "Verified";
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Confirmed", topLevel.Id, verified, variation, processRunId: 1));
+
+        // Assert
+        var summary = GetSummary(listRow, topLevel.Id);
+        Assert.Equal("Aggregate changed from variation to top-level since the verification run", summary.FlagReason);
+        var merged = Assert.Single(listRow.aggregates!);
+        Assert.Equal("Verified", merged.Description);
+        Assert.IsNotType<AggregateVariation>(merged);
+    }
+
+    [Fact]
+    public void WhenVariationMovesToADifferentParent_ThenItIsFlagged()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+        listRow.processRunId = 2;
+        var verified = CloneVariation(variation, "SOME-OTHER-PARENT");
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Confirmed", variation.Id, verified, variation, processRunId: 1));
+
+        // Assert
+        Assert.Equal("Aggregate's parent changed since the verification run", GetSummary(listRow, variation.Id).FlagReason);
+        Assert.Single(Assert.Single(listRow.aggregates!).Variations!);
+    }
+
+    [Fact]
+    public void WhenSeveralFlagReasonsApply_ThenTheyAreCombined()
+    {
+        // Arrange
+        var (parent, variation) = CreateIncomingParentWithVariation();
+        var listRow = CreateListRow(parent);
+        listRow.processRunId = 2;
+        var verified = CreateAggregate(PrimaryType.LicenceToLicence);
+        verified.LinkedLicences = variation.LinkedLicences;
+
+        // Act - not scraped on the verification run, and top-level at the time
+        HandleVerifications(listRow, CreateVerification("Added", variation.Id, verified, processRunId: 1));
+
+        // Assert
+        Assert.Equal(
+            "Aggregate added to scraper output since the verification run; Aggregate changed from top-level to variation since the verification run",
+            GetSummary(listRow, variation.Id).FlagReason);
+    }
+
+    private static (Aggregate Parent, AggregateVariation Variation) CreateIncomingParentWithVariation()
+    {
+        var parent = CreateAggregate(PrimaryType.LicenceToLicence);
+        parent.SourceLicenceNumber = OtherLicenceNumber;
+        parent.LinkedLicences = [LicenceNumber];
+
+        var variationSource = CreateAggregate(PrimaryType.LicenceToLicence);
+        variationSource.LinkedLicences = [OtherLicenceNumber];
+        var variation = AggregateVariation.FromAggregate(variationSource, AggregateVariation.DifferentOrder);
+        parent.Variations = [variation];
+
+        return (parent, variation);
+    }
+
+    private static AggregateVariation CloneVariation(AggregateVariation variation, string parentAggregateId)
+    {
+        var clone = AggregateVariation.FromAggregate(variation, variation.Difference!);
+        clone.ParentAggregateId = parentAggregateId;
+        return clone;
+    }
+
+    private static LicenceSectionItemSummary GetSummary(OutputListDataItem listRow, string itemId)
+    {
+        return listRow.licenceSectionVerifications!
+            .Single(s => s.LicenceSectionName == "Aggregates")
+            .LicenceSectionItems!
+            .Single(i => i.LicenceSectionItemId == itemId);
+    }
+
     private static Aggregate CreateAggregate(PrimaryType primaryType)
     {
         return new Aggregate
@@ -133,16 +321,18 @@ public class AggregatesVerificationOutputStrategyTests
         string itemId,
         Aggregate value,
         Aggregate? scrapedValue = null,
-        int createdOffsetMinutes = 0)
+        int createdOffsetMinutes = 0,
+        int processRunId = 0)
     {
         return new LicenceSectionVerification
         {
             VerificationType = verificationType,
             LicenceSectionItemId = itemId,
-            LicenceSectionOverrideValue = JsonSerializer.Serialize(value, JsonHelper.GetSerializerOptions()),
+            LicenceSectionOverrideValue = JsonSerializer.Serialize(value, value.GetType(), JsonHelper.GetSerializerOptions()),
             LicenceSectionScrapedValue = scrapedValue == null
                 ? null
-                : JsonSerializer.Serialize(scrapedValue, JsonHelper.GetSerializerOptions()),
+                : JsonSerializer.Serialize(scrapedValue, scrapedValue.GetType(), JsonHelper.GetSerializerOptions()),
+            ProcessRunId = processRunId,
             CreatedDateTimeUtc = DateTime.UtcNow.AddMinutes(createdOffsetMinutes)
         };
     }

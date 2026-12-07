@@ -19,6 +19,16 @@ public static class AggregateVerificationMergeHelper
         var aggregates = scrapedAggregateList.ToList();
         var summaries = new List<LicenceSectionItemSummary>();
 
+        // Variation Id -> parent aggregate Id, as scraped this run (first parent wins if a variation is nested twice)
+        var scrapedVariationParentIds = new Dictionary<string, string>();
+        foreach (var parentAggregate in scrapedAggregateList)
+        {
+            foreach (var variation in parentAggregate.Variations ?? [])
+            {
+                scrapedVariationParentIds.TryAdd(variation.Id, parentAggregate.Id);
+            }
+        }
+
         foreach (var verification in OrderVerifications(verifications))
         {
             UpdateSectionSummaries(summaries, verification);
@@ -59,9 +69,14 @@ public static class AggregateVerificationMergeHelper
                 continue;
             }
 
+            var json = verification.LicenceSectionOverrideValue
+                       ?? verification.LicenceSectionSnapshotValue
+                       ?? verification.LicenceSectionScrapedValue;
+            var verificationAggregate = TryDeserialize(json, verification, out var verificationNode);
+
             if (verification.ProcessRunId < processRunId)
             {
-                var wasScrapedThisRun = originalIds.Contains(itemId);
+                var wasScrapedThisRun = originalIds.Contains(itemId) || scrapedVariationParentIds.ContainsKey(itemId);
                 var wasScrapedOnVerificationRun = !string.IsNullOrEmpty(verification.LicenceSectionScrapedValue);
 
                 if (wasScrapedThisRun != wasScrapedOnVerificationRun)
@@ -71,9 +86,24 @@ public static class AggregateVerificationMergeHelper
                         : "Aggregate removed from scraper output since the verification run";
                     FlagItemSummary(summaries, itemId, flagReason);
                 }
+
+                if (wasScrapedThisRun && verificationAggregate != null)
+                {
+                    FlagStructureChange(summaries, itemId, verificationAggregate.ParentAggregateId,
+                        originalIds.Contains(itemId) ? null : scrapedVariationParentIds[itemId]);
+                }
             }
 
+            // A top-level match always wins; otherwise the item is a variation nested in a (non-editable) parent
             var existingAggregate = aggregates.FirstOrDefault(a => a.Id == itemId);
+            var variationParent = existingAggregate == null
+                ? aggregates.FirstOrDefault(a => a.Variations?.Any(v => v.Id == itemId) == true)
+                  ?? (verificationAggregate?.ParentAggregateId is { } parentId
+                      ? aggregates.FirstOrDefault(a => a.Id == parentId)
+                      : null)
+                : null;
+            var isVariation = existingAggregate == null
+                              && (variationParent != null || verificationAggregate?.ParentAggregateId != null);
 
             switch (verification.VerificationType)
             {
@@ -84,40 +114,61 @@ public static class AggregateVerificationMergeHelper
                 case "Added":
                     try
                     {
-                        var json = verification.LicenceSectionOverrideValue
-                                   ?? verification.LicenceSectionSnapshotValue
-                                   ?? verification.LicenceSectionScrapedValue;
-
-                        if (string.IsNullOrEmpty(json))
-                        {
-                            ConsoleHelper.WriteLine(
-                                $"ERROR - {nameof(AggregateVerificationMergeHelper)} - Verification {verification.LicenceSectionVerificationId} does not have any JSON");
-                            continue;
-                        }
-
-                        var verificationAggregate =
-                            VerificationMergeHelper.DeserializeVerificationValue<Aggregate>(json, out var verificationNode);
-
                         if (verificationAggregate == null)
                         {
-                            ConsoleHelper.WriteLine(
-                                $"ERROR - {nameof(AggregateVerificationMergeHelper)} - Verification {verification.LicenceSectionVerificationId} does not have valid JSON");
                             continue;
                         }
 
-                        VerificationMergeHelper.ApplyCurrentRunValuesForMissingProperties(verificationAggregate,
-                            scrapedAggregateList.FirstOrDefault(a => a.Id == itemId), verificationNode!);
-
-                        if (existingAggregate != null)
+                        if (isVariation)
                         {
-                            aggregates.Remove(existingAggregate);
+                            if (variationParent == null)
+                            {
+                                FlagItemSummary(summaries, itemId, "Parent aggregate no longer in scraper output");
+                                continue;
+                            }
+
+                            var scrapedVariation = scrapedAggregateList
+                                .SelectMany(a => a.Variations ?? [])
+                                .FirstOrDefault(v => v.Id == itemId);
+                            VerificationMergeHelper.ApplyCurrentRunValuesForMissingProperties(verificationAggregate,
+                                scrapedVariation, verificationNode!);
+
+                            var parent = CloneIntoList(aggregates, variationParent);
+                            var existingVariation = parent.Variations?.FirstOrDefault(v => v.Id == itemId);
+                            var variation = AggregateVariation.FromAggregate(verificationAggregate,
+                                verificationAggregate.Difference ?? existingVariation?.Difference ?? AggregateVariation.DifferentOrder);
+                            variation.ParentAggregateId = null; // relationship is held by the nesting
+
+                            var variations = (parent.Variations ?? []).ToList();
+                            var existingIndex = existingVariation == null ? -1 : variations.IndexOf(existingVariation);
+                            if (existingIndex >= 0)
+                            {
+                                variations[existingIndex] = variation;
+                            }
+                            else
+                            {
+                                variations.Add(variation);
+                            }
+
+                            parent.Variations = variations.ToArray();
                         }
-
-                        aggregates.Add(verificationAggregate);
-
-                        if (!ids.Contains(itemId))
+                        else
                         {
-                            ids.Add(itemId);
+                            VerificationMergeHelper.ApplyCurrentRunValuesForMissingProperties<Aggregate>(verificationAggregate,
+                                scrapedAggregateList.FirstOrDefault(a => a.Id == itemId), verificationNode!);
+
+                            if (existingAggregate != null)
+                            {
+                                aggregates.Remove(existingAggregate);
+                            }
+
+                            // Clone so the top-level list holds a plain Aggregate rather than an AggregateVariation
+                            aggregates.Add(verificationAggregate.Clone());
+
+                            if (!ids.Contains(itemId))
+                            {
+                                ids.Add(itemId);
+                            }
                         }
 
                         var noneSummary = summaries.FirstOrDefault(s => s.LicenceSectionItemId == NoAggregatesSentinel);
@@ -134,10 +185,20 @@ public static class AggregateVerificationMergeHelper
 
                     break;
                 case "Removed":
-                    ids.Remove(itemId);
                     if (existingAggregate != null)
                     {
+                        ids.Remove(itemId);
                         aggregates.Remove(existingAggregate);
+                    }
+                    else if (variationParent != null)
+                    {
+                        var parent = CloneIntoList(aggregates, variationParent);
+                        var remaining = parent.Variations?.Where(v => v.Id != itemId).ToArray();
+                        parent.Variations = remaining?.Length > 0 ? remaining : null;
+                    }
+                    else
+                    {
+                        ids.Remove(itemId);
                     }
 
                     break;
@@ -145,12 +206,80 @@ public static class AggregateVerificationMergeHelper
         }
 
         // Drop entries that were Added and eventually Removed
+        var variationIds = aggregates
+            .SelectMany(a => a.Variations ?? [])
+            .Select(v => v.Id)
+            .ToHashSet();
+
         var compactedSummaries = summaries
             .Where(s => ids.Contains(s.LicenceSectionItemId)
+                        || variationIds.Contains(s.LicenceSectionItemId)
                         || !(s.VerificationTypes.Contains("Added") && s.VerificationTypes.Contains("Removed")))
             .ToList();
 
         return (ids, aggregates, compactedSummaries);
+    }
+
+    private static AggregateVariation? TryDeserialize(string? json, LicenceSectionVerification verification,
+        out System.Text.Json.Nodes.JsonObject? node)
+    {
+        node = null;
+
+        if (string.IsNullOrEmpty(json))
+        {
+            if (verification.VerificationType is not "Removed")
+            {
+                ConsoleHelper.WriteLine(
+                    $"ERROR - {nameof(AggregateVerificationMergeHelper)} - Verification {verification.LicenceSectionVerificationId} does not have any JSON");
+            }
+
+            return null;
+        }
+
+        try
+        {
+            // Deserialised as a variation so ParentAggregateId/Difference are read; a top-level aggregate just leaves them null
+            var aggregate = VerificationMergeHelper.DeserializeVerificationValue<AggregateVariation>(json, out node);
+
+            if (aggregate == null)
+            {
+                ConsoleHelper.WriteLine(
+                    $"ERROR - {nameof(AggregateVerificationMergeHelper)} - Verification {verification.LicenceSectionVerificationId} does not have valid JSON");
+            }
+
+            return aggregate;
+        }
+        catch (Exception ex)
+        {
+            ConsoleHelper.WriteLine($"ERROR - {nameof(AggregateVerificationMergeHelper)} - {ex}");
+            return null;
+        }
+    }
+
+    private static void FlagStructureChange(List<LicenceSectionItemSummary> summaries, string itemId,
+        string? parentIdOnVerificationRun, string? parentIdThisRun)
+    {
+        var flagReason = (parentIdOnVerificationRun, parentIdThisRun) switch
+        {
+            (null, null) => null,
+            (null, _) => "Aggregate changed from top-level to variation since the verification run",
+            (_, null) => "Aggregate changed from variation to top-level since the verification run",
+            _ when parentIdOnVerificationRun != parentIdThisRun => "Aggregate's parent changed since the verification run",
+            _ => null
+        };
+
+        if (flagReason != null)
+        {
+            FlagItemSummary(summaries, itemId, flagReason);
+        }
+    }
+
+    // The scraped aggregates are shared with the caller, so a parent is cloned before its Variations are changed
+    private static Aggregate CloneIntoList(List<Aggregate> aggregates, Aggregate parent)
+    {
+        var clone = parent.Clone();
+        aggregates[aggregates.IndexOf(parent)] = clone;
+        return clone;
     }
 
     private static List<LicenceSectionVerification> OrderVerifications(
@@ -239,8 +368,13 @@ public static class AggregateVerificationMergeHelper
 
         if (summary != null)
         {
+            // Co-occurring reasons are combined rather than the latest overwriting the rest
             summary.IsFlagged = true;
-            summary.FlagReason = flagReason;
+            summary.FlagReason = string.IsNullOrEmpty(summary.FlagReason)
+                ? flagReason
+                : summary.FlagReason.Split("; ").Contains(flagReason)
+                    ? summary.FlagReason
+                    : $"{summary.FlagReason}; {flagReason}";
             return;
         }
 

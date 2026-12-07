@@ -8132,6 +8132,7 @@ export interface IAggregate {
 
 export class AggregateVariation implements IAggregateVariation {
     difference?: string | undefined;
+    parentAggregateId?: string | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
@@ -8170,6 +8171,7 @@ export class AggregateVariation implements IAggregateVariation {
                     this[property] = _data[property];
             }
             this.difference = _data["difference"];
+            this.parentAggregateId = _data["parentAggregateId"];
             this.id = _data["id"];
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
@@ -8230,6 +8232,7 @@ export class AggregateVariation implements IAggregateVariation {
                 data[property] = this[property];
         }
         data["difference"] = this.difference;
+        data["parentAggregateId"] = this.parentAggregateId;
         data["id"] = this.id;
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
@@ -8279,6 +8282,7 @@ export class AggregateVariation implements IAggregateVariation {
 
 export interface IAggregateVariation {
     difference?: string | undefined;
+    parentAggregateId?: string | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;

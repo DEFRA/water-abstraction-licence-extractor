@@ -17,6 +17,10 @@ import {AggregateItem} from "./AggregateItem";
 import {LicenceSectionVerificationInfo} from "../LicenceSectionVerificationInfo";
 import {getVerificationTypeBackgroundColor, hasAnyOutgoingSections} from "../../../utils/verificationUtils.ts";
 import {compareAlphanumeric} from "../../../utils/formatting.ts";
+import {flattenWithVariations, getVariationParentIds, toVerificationValue, type FlattenedAggregateRow} from "../../../utils/aggregateUtils.ts";
+
+// Parallel to each aggregate list: set for rows that are variations nested in an incoming aggregate
+type RowVariationInfo = Omit<FlattenedAggregateRow, 'aggregate'>;
 
 const NO_AGGREGATES_ITEM_ID = 'None';
 
@@ -38,6 +42,9 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
         const [aggregateIds, setAggregateIds] = useState<string[]>([]);
         const [scrapedDataIds, setScrapedDataIds] = useState<string[]>([]);
         const [snapshotDataIds, setSnapshotDataIds] = useState<string[]>([]);
+        const [rowInfo, setRowInfo] = useState<RowVariationInfo[]>([]);
+        const [scrapedRowInfo, setScrapedRowInfo] = useState<RowVariationInfo[]>([]);
+        const [snapshotRowInfo, setSnapshotRowInfo] = useState<RowVariationInfo[]>([]);
         const aggregateIdsRequestRef = useRef(0);
 
         const noAggregatesVerification = (history || [])
@@ -67,31 +74,42 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                 compareAlphanumeric(aggregates[a].documentIdentifier, aggregates[b].documentIdentifier)
                 || compareAlphanumeric(aggregateIds[a], aggregateIds[b]));
         
-        const hasIncomingAggregates = aggregates.some(
-            aggregate => aggregate.sourceLicenceNumber !== licence?.licenceNumber?.value
-        );
+        // Incoming aggregates holding one of this licence's variations are represented by that variation instead
+        const variationParentIds = getVariationParentIds(rowInfo);
+        const isShownAsIncoming = (index: number) => {
+            const aggregate = aggregates[index];
+            return aggregate.sourceLicenceNumber !== licence?.licenceNumber?.value
+                && !rowInfo[index]?.parent
+                && !(aggregate.id && variationParentIds.has(aggregate.id));
+        };
+        const hasIncomingAggregates = aggregates.some((_, index) => isShownAsIncoming(index));
+
+        const withVariationInfo = (aggregate: Aggregate | undefined, info: RowVariationInfo | undefined) =>
+            aggregate && toVerificationValue(aggregate, info?.parent?.id, info?.difference);
+        const topLevelOnly = (list: Aggregate[] | null, infos: RowVariationInfo[]) =>
+            list && list.filter((_, i) => !infos[i]?.parent);
         // Expose data to parent via ref
         useImperativeHandle(ref, () => ({
             getData: async (itemId?: string) => {
                 if (itemId) {
                     const idx = aggregateIds.indexOf(itemId);
-                    return idx >= 0 ? aggregates[idx] : undefined;
+                    return idx >= 0 ? withVariationInfo(aggregates[idx], rowInfo[idx]) : undefined;
                 }
-                return aggregates;
+                return topLevelOnly(aggregates, rowInfo);
             },
             getScrapedData: async (itemId?: string) => {
                 if (itemId) {
                     const idx = scrapedDataIds.indexOf(itemId);
-                    return idx >= 0 ? scrapedData?.[idx] : undefined;
+                    return idx >= 0 ? withVariationInfo(scrapedData?.[idx], scrapedRowInfo[idx]) : undefined;
                 }
-                return scrapedData;
+                return topLevelOnly(scrapedData, scrapedRowInfo);
             },
             getSnapshotData: async (itemId?: string) => {
                 if (itemId) {
                     const idx = snapshotDataIds.indexOf(itemId);
-                    return idx >= 0 ? snapshotData?.[idx] : undefined;
+                    return idx >= 0 ? withVariationInfo(snapshotData?.[idx], snapshotRowInfo[idx]) : undefined;
                 }
-                return snapshotData;
+                return topLevelOnly(snapshotData, snapshotRowInfo);
             },
             getVerificationRequests: async (verificationType: string): Promise<VerificationRequestPayload[] | null> => {
                 // Editing an aggregate's PrimaryType/SubType/LinkedLicences changes its computed Id — that
@@ -112,15 +130,17 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                     return null; // no Id-affecting field changed — default single 'Edited' POST
                 }
 
+                // A variation's new Id is re-inserted into the same parent, so both requests carry the parent's Id
+                const info = rowInfo[editingIndex];
                 return [
-                    {verificationType: 'Removed', itemId: oldId, snapshotData: originalItem},
-                    {verificationType: 'Added', itemId: newId, data: currentItem}
+                    {verificationType: 'Removed', itemId: oldId, snapshotData: withVariationInfo(originalItem, info)},
+                    {verificationType: 'Added', itemId: newId, data: withVariationInfo(currentItem, info)}
                 ];
             },
             onVerificationCancelled: () => {
                 setIsWaitingForVerification(false);
             }
-        }), [aggregates, scrapedData, snapshotData, aggregateIds, scrapedDataIds, snapshotDataIds, editingIndex, originalItem]);
+        }), [aggregates, scrapedData, snapshotData, aggregateIds, scrapedDataIds, snapshotDataIds, rowInfo, scrapedRowInfo, snapshotRowInfo, editingIndex, originalItem]);
 
         useEffect(() => {
             const fetchAggregates = async () => {
@@ -129,16 +149,25 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                 setIsLoading(true);
                 setError(null);
                 try {
-                    const scraped = licence.abstractionLimits?.aggregates ?? [];
+                    const licenceNumber = licence.licenceNumber?.value;
+                    const scrapedRows = flattenWithVariations(licence.abstractionLimits?.aggregates, licenceNumber);
+                    const scraped = scrapedRows.map(r => r.aggregate);
+                    const scrapedInfo = scrapedRows.map(({parent, difference}) => ({parent, difference}));
                     setScrapedData(scraped.map(a => Aggregate.fromJS(a)));
+                    setScrapedRowInfo(scrapedInfo);
                     setScrapedDataIds(scraped.length > 0 ? await waleApiClient.aggregateIds(scraped) : []);
 
                     if (scrapedView) {
                         setAggregates(scraped);
+                        setRowInfo(scrapedInfo);
                     } else if (currentLicence) {
-                        const currentAggregates = currentLicence.abstractionLimits?.aggregates ?? [];
+                        const currentRows = flattenWithVariations(currentLicence.abstractionLimits?.aggregates, licenceNumber);
+                        const currentAggregates = currentRows.map(r => r.aggregate);
+                        const currentInfo = currentRows.map(({parent, difference}) => ({parent, difference}));
                         setAggregates(currentAggregates);
+                        setRowInfo(currentInfo);
                         setSnapshotData(currentAggregates.map(a => Aggregate.fromJS(a)));
+                        setSnapshotRowInfo(currentInfo);
                         setSnapshotDataIds(currentAggregates.length > 0 ? await waleApiClient.aggregateIds(currentAggregates) : []);
                     }
                 } catch (err) {
@@ -190,6 +219,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
             const newList = [...aggregates, newAggregate];
             setFrozenOrder([...getSortedIndices(), newList.length - 1]);
             setAggregates(newList);
+            setRowInfo(prev => [...prev, {}]);
             setEditingIndex(newList.length - 1);
             setIsAddingNew(true);
             setOriginalItem(null);
@@ -205,6 +235,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
         const handleRemoveAggregate = (index: number) => {
             const newList = aggregates.filter((_, i) => i !== index);
             setAggregates(newList);
+            setRowInfo(prev => prev.filter((_, i) => i !== index));
             if (editingIndex === index) {
                 setEditingIndex(null);
                 setIsAddingNew(false);
@@ -347,6 +378,8 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                     key={index}
                                     aggregate={aggregate}
                                     itemId={itemId}
+                                    parentAggregate={rowInfo[index]?.parent}
+                                    variationDifference={rowInfo[index]?.difference}
                                     linkedLicenceOptions={linkedLicenceOptions}
                                     pointDescriptions={pointDescriptions}
                                     purposeDescriptions={purposeDescriptions}
@@ -390,7 +423,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                             .map((index) => {
                                 const aggregate = aggregates[index];
                                 const itemId = aggregateIds[index];
-                                if (aggregate.sourceLicenceNumber === licence?.licenceNumber?.value) {
+                                if (!isShownAsIncoming(index)) {
                                     return false;
                                 }
 

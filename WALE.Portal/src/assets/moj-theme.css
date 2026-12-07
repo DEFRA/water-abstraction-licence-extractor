@@ -44,8 +44,9 @@ html[data-theme="moj"] {
     --wale-surface: #fff;
 
     /* EnvironmentHeader is itself sticky at top: 0, so a table header stuck at 0 slides
-       underneath it. 26px at line-height 1.2 plus 10px padding each side. */
-    --wale-header-height: 51px;
+       underneath it. The banner measures itself and overwrites this on :root; the value here
+       is only what applies before it mounts. */
+    --wale-header-height: 44px;
 }
 
 /* A sticky header is the one thing a 20-column list page genuinely needs, and the reason

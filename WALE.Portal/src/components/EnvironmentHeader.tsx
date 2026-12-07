@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {waleApiBaseUrl} from '../api/apiClient.ts';
 import {getProcessRuns} from '../utils/dropDownUtils.tsx';
@@ -36,6 +36,29 @@ export function EnvironmentHeader() {
         setScheme(next);
         applyScheme(next);
     };
+
+    const headerRef = useRef<HTMLDivElement>(null);
+
+    // moj-theme.css pins the sticky table header below this banner. It measured 51px by hand
+    // and drifted whenever the banner's type changed, so the banner publishes its own height.
+    useLayoutEffect(() => {
+        const element = headerRef.current;
+
+        if (!element) {
+            return;
+        }
+
+        const publish = () => document.documentElement.style.setProperty(
+            '--wale-header-height', `${Math.ceil(element.getBoundingClientRect().height)}px`);
+
+        publish();
+
+        const observer = new ResizeObserver(publish);
+
+        observer.observe(element);
+
+        return () => observer.disconnect();
+    }, []);
 
     const processRunId = Number(searchParams.get('processRunId')) || null;
     const environment = getEnvironmentName(waleApiBaseUrl);
@@ -93,22 +116,24 @@ export function EnvironmentHeader() {
 
     return (
         <div
+            ref={headerRef}
             style={{
-                background: colour,
+                background: '#0b0c0c',
                 color: '#fff',
+                // A production banner is worth shouting about; the rest are not.
+                borderTop: environment === 'PROD' ? `4px solid ${colour}` : undefined,
                 padding: '10px 16px',
                 display: 'flex',
-                alignItems: 'baseline',
+                alignItems: 'center',
                 gap: '18px',
-                fontSize: '26px',
-                lineHeight: 1.2,
-                letterSpacing: '0.5px',
+                fontSize: '16px',
+                lineHeight: 1.3,
                 position: 'sticky',
                 top: 0,
                 zIndex: 1000
             }}
         >
-            <div style={{flex: 1, display: 'flex', alignItems: 'baseline', gap: '18px'}}>
+            <div style={{flex: 1, display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0}}>
                 {location.pathname !== '/' && (
                     <Link
                         to="/"
@@ -119,13 +144,35 @@ export function EnvironmentHeader() {
                     </Link>
                 )}
 
-                <span style={{fontWeight: 800}}>{environment}</span>
+                <Link
+                    to="/"
+                    style={{color: '#fff', textDecoration: 'none', fontWeight: 600, whiteSpace: 'nowrap'}}
+                >
+                    Abstraction Licence Portal
+                </Link>
+
+                <span
+                    title={`${environment} environment`}
+                    style={{
+                        background: colour,
+                        color: '#fff',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        letterSpacing: '1px',
+                        padding: '2px 8px',
+                        borderRadius: '3px',
+                        whiteSpace: 'nowrap'
+                    }}
+                >
+                    {environment}
+                </span>
             </div>
 
             {processRunId && (
                 <div
                     style={{
-                        fontWeight: 600,
+                        fontWeight: 400,
+                        opacity: 0.85,
                         minWidth: 0,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -141,9 +188,9 @@ export function EnvironmentHeader() {
                     flex: 1,
                     display: 'flex',
                     justifyContent: 'flex-end',
-                    alignItems: 'baseline',
+                    alignItems: 'center',
                     gap: '14px',
-                    fontSize: '18px'
+                    fontSize: '14px'
                 }}
             >
                 <span style={{opacity: 0.9, whiteSpace: 'nowrap'}}>

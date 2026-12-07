@@ -24,14 +24,16 @@ export const getEnvironmentName = (apiBaseUrl?: string): EnvironmentName => {
     return 'PROD';
 };
 
+// Carried as the header tag's background behind white 13px bold text, so each has to clear
+// 4.5:1. The original TEST amber (#b36b00) sat at 4.18 and the DEV blue (#1f6feb) at 4.63.
 export const getEnvironmentColour = (environment: EnvironmentName): string => {
     switch (environment) {
         case 'LOCAL':
             return '#4a4a4a';
         case 'DEV':
-            return '#1f6feb';
+            return '#1a5fd0';
         case 'TEST':
-            return '#b36b00';
+            return '#9c5d00';
         case 'PROD':
             return '#c00000';
     }

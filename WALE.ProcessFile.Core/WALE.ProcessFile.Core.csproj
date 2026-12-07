@@ -13,6 +13,9 @@
         <PackageReference Include="ExcelDataReader.DataSet" Version="3.8.0" />
         <PackageReference Include="SkiaSharp" Version="3.119.2" />
         <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+        <!-- PdfPig's Skia renderer shapes text through HarfBuzz, which needs its own Linux native.
+             Without it the renderer throws DllNotFoundException on any page it has to shape. -->
+        <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />
         <PackageReference Include="WeCantSpell.Hunspell" Version="5.2.1"/>
     </ItemGroup>
 </Project>

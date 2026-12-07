@@ -55,10 +55,13 @@ html:is([data-theme="govuk"],[data-theme="moj"]) a:visited { color: var(--govuk-
 html:is([data-theme="govuk"],[data-theme="moj"]) a:hover { color: var(--govuk-link-hover-colour, #0f385c); }
 html:is([data-theme="govuk"],[data-theme="moj"]) a:active { color: var(--govuk-link-active-colour, #0b0c0c); }
 
-html:is([data-theme="govuk"],[data-theme="moj"]) a:focus,
-html:is([data-theme="govuk"],[data-theme="moj"]) button:focus,
-html:is([data-theme="govuk"],[data-theme="moj"]) select:focus,
-html:is([data-theme="govuk"],[data-theme="moj"]) input:focus {
+/* :focus-visible, not :focus as GOV.UK Frontend has it. On a mouse click the yellow stays
+   until something else takes focus, and on the verification tabs it then competes with the
+   selected tab's own styling. Keyboard focus still shows it, which is who it is for. */
+html:is([data-theme="govuk"],[data-theme="moj"]) a:focus-visible,
+html:is([data-theme="govuk"],[data-theme="moj"]) button:focus-visible,
+html:is([data-theme="govuk"],[data-theme="moj"]) select:focus-visible,
+html:is([data-theme="govuk"],[data-theme="moj"]) input:focus-visible {
     outline: 3px solid transparent;
     color: var(--govuk-focus-text-colour, #0b0c0c);
     background-color: var(--govuk-focus-colour, #fd0);

@@ -1363,12 +1363,11 @@ public static class AbstractionLicenceSchemaConverter
                     // TODO if this is better then the other, swap them?
 
                     LicenceSetDifferenceReason[] licenceSetReasons = [];
-                    int? similarity = null;
                     
                     var matchingLicenceSet = returnLicenceSets.First(ls => AreLicenceSetsSimilarEnoughToGroup(
                         ls,
                         licenceSet,
-                        out similarity,
+                        out _,
                         out licenceSetReasons));
 
                     var existingIsSubSet = licenceSetReasons
@@ -1423,6 +1422,17 @@ public static class AbstractionLicenceSchemaConverter
                             newAggregateSet.Add(primary);
                                 
                             matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
+                            
+                            // Update licence aggregates
+                            var newLicenceAggregates = licence.AbstractionLimits.Aggregates.ToList();
+                            newLicenceAggregates.Remove(previouslyMatched);
+
+                            licence.AbstractionLimits.Aggregates = newLicenceAggregates.ToArray();
+                            
+                            AggregateVariationHelper.SwapOutInstancesOfAggregates(
+                                allLicences,
+                                previouslyMatched,
+                                primary);
                         }
                         else
                         {

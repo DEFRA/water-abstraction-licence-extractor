@@ -136,6 +136,8 @@ public class PdfDocument(
         set;
     }
 
+    /// The caller owns both bitmaps and must dispose them: each is tens of megabytes of native
+    /// allocation behind a managed object too small for the GC to feel any pressure over.
     public async Task<List<(string Provider, SKBitmap Bitmap)>> GetPageAsSkBitmapAsync(
         int pageNumber,
         string noOcrServiceName)

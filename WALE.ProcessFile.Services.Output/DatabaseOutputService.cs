@@ -182,19 +182,29 @@ public class DatabaseOutputService(
     {
         var images = await pdfDocument.GetPageAsSkBitmapAsync(pageNumber, noOcrServiceName);
 
-        foreach (var (providerName, bitmap) in images)
+        try
         {
-            var bytes = await GetAsJpegAsync(bitmap);
+            foreach (var (providerName, bitmap) in images)
+            {
+                var bytes = await GetAsJpegAsync(bitmap);
 
-            await SavePageScreenshotInternalAsync(
-                pageNumber,
-                providerName,
-                fileId,
-                bytes,
-                processRunId);
+                await SavePageScreenshotInternalAsync(
+                    pageNumber,
+                    providerName,
+                    fileId,
+                    bytes,
+                    processRunId);
+            }
+
+            return images.Sum(i => i.Bitmap.ByteCount);
         }
-
-        return images.Sum(i => i.Bitmap.ByteCount);
+        finally
+        {
+            foreach (var (_, bitmap) in images)
+            {
+                bitmap.Dispose();
+            }
+        }
     }
 
     public async Task SavePageScreenshotInternalAsync(

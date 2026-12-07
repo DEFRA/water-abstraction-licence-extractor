@@ -135,8 +135,12 @@ public static class AggregateVerificationMergeHelper
 
                             var parent = CloneIntoList(aggregates, variationParent);
                             var existingVariation = parent.Variations?.FirstOrDefault(v => v.Id == itemId);
+                            // Reasons/similarity are scraper-derived for this run, so the existing variation's win over the JSON's
                             var variation = AggregateVariation.FromAggregate(verificationAggregate,
-                                verificationAggregate.Difference ?? existingVariation?.Difference ?? AggregateVariation.DifferentOrder);
+                                existingVariation?.VariationReasons ?? verificationAggregate.VariationReasons,
+                                existingVariation != null
+                                    ? existingVariation.PercentageSimilarity
+                                    : verificationAggregate.PercentageSimilarity);
                             variation.ParentAggregateId = null; // relationship is held by the nesting
 
                             var variations = (parent.Variations ?? []).ToList();
@@ -150,6 +154,7 @@ public static class AggregateVerificationMergeHelper
                                 variations.Add(variation);
                             }
 
+                            // Note: the parent's Discrepancies are scraper output and aren't recalculated for the edited variation
                             parent.Variations = variations.ToArray();
                         }
                         else
@@ -163,7 +168,7 @@ public static class AggregateVerificationMergeHelper
                             }
 
                             // Clone so the top-level list holds a plain Aggregate rather than an AggregateVariation
-                            aggregates.Add(verificationAggregate.Clone());
+                            aggregates.Add(((Aggregate)verificationAggregate).Clone());
 
                             if (!ids.Contains(itemId))
                             {
@@ -238,7 +243,7 @@ public static class AggregateVerificationMergeHelper
 
         try
         {
-            // Deserialised as a variation so ParentAggregateId/Difference are read; a top-level aggregate just leaves them null
+            // Deserialised as a variation so ParentAggregateId/VariationReasons/PercentageSimilarity are read; a top-level aggregate just leaves them null
             var aggregate = VerificationMergeHelper.DeserializeVerificationValue<AggregateVariation>(json, out node);
 
             if (aggregate == null)

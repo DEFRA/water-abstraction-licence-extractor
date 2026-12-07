@@ -123,6 +123,7 @@ public class Aggregate : AbstractionLimitGroup
         destinationAggregate.NaldType = sourceAggregate.NaldType;
         destinationAggregate.LinkedLicences = sourceAggregate.LinkedLicences?.ToArray();
         destinationAggregate.Variations = sourceAggregate.Variations?.ToArray();
+        destinationAggregate.Discrepancies = sourceAggregate.Discrepancies;
         destinationAggregate.Description = sourceAggregate.Description;
         
         AbstractionLimitGroup.CloneProperties(

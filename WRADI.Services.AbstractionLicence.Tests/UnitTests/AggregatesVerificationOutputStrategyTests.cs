@@ -117,6 +117,8 @@ public class AggregatesVerificationOutputStrategyTests
         var listRow = CreateListRow(parent);
         var edited = CloneVariation(variation, parent.Id);
         edited.Description = "Edited";
+        edited.VariationReasons = [];
+        edited.PercentageSimilarity = 50;
 
         // Act
         HandleVerifications(listRow, CreateVerification("Edited", variation.Id, edited, variation));
@@ -126,7 +128,9 @@ public class AggregatesVerificationOutputStrategyTests
         Assert.Equal([parent.Id], listRow.aggregateIds!);
         var mergedVariation = Assert.Single(mergedParent.Variations!);
         Assert.Equal("Edited", mergedVariation.Description);
-        Assert.Equal(AggregateVariation.DifferentOrder, mergedVariation.Difference);
+        // Reasons/similarity are scraper-derived, so the scraped values are kept over the JSON's
+        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, Assert.Single(mergedVariation.VariationReasons).Name);
+        Assert.Equal(95, mergedVariation.PercentageSimilarity);
         Assert.Null(variation.Description); // scraped input not mutated
         Assert.Same(variation, Assert.Single(parent.Variations!));
     }
@@ -145,6 +149,7 @@ public class AggregatesVerificationOutputStrategyTests
         // Assert
         var mergedParent = Assert.Single(listRow.aggregates!);
         Assert.Null(mergedParent.Variations);
+        Assert.True(mergedParent.Discrepancies?.HasDiscrepancies); // kept when the parent is cloned
         Assert.Single(parent.Variations!);
     }
 
@@ -209,12 +214,13 @@ public class AggregatesVerificationOutputStrategyTests
     }
 
     [Fact]
-    public void WhenVariationBecomesTopLevel_ThenItIsFlaggedAndMergedAsTopLevel()
+    public void WhenVariationBecomesTopLevel_ThenItIsFlaggedAndMergedAsAPlainTopLevelAggregate()
     {
         // Arrange
         var (parent, variation) = CreateIncomingParentWithVariation();
         var topLevel = CreateAggregate(PrimaryType.LicenceToLicence);
         topLevel.LinkedLicences = variation.LinkedLicences;
+        topLevel.Discrepancies = new AggregateDiscrepancies { HasDiscrepancies = true };
         var listRow = CreateListRow(topLevel);
         listRow.processRunId = 2;
         var verified = CloneVariation(variation, parent.Id);
@@ -229,6 +235,7 @@ public class AggregatesVerificationOutputStrategyTests
         var merged = Assert.Single(listRow.aggregates!);
         Assert.Equal("Verified", merged.Description);
         Assert.IsNotType<AggregateVariation>(merged);
+        Assert.True(merged.Discrepancies?.HasDiscrepancies); // absent from the variation JSON, so the scraped value is kept
     }
 
     [Fact]
@@ -275,15 +282,19 @@ public class AggregatesVerificationOutputStrategyTests
 
         var variationSource = CreateAggregate(PrimaryType.LicenceToLicence);
         variationSource.LinkedLicences = [OtherLicenceNumber];
-        var variation = AggregateVariation.FromAggregate(variationSource, AggregateVariation.DifferentOrder);
+        var variation = AggregateVariation.FromAggregate(
+            variationSource,
+            [new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.DifferentOrderOnly }],
+            95);
         parent.Variations = [variation];
+        parent.Discrepancies = new AggregateDiscrepancies { HasDiscrepancies = true };
 
         return (parent, variation);
     }
 
     private static AggregateVariation CloneVariation(AggregateVariation variation, string parentAggregateId)
     {
-        var clone = AggregateVariation.FromAggregate(variation, variation.Difference!);
+        var clone = variation.Clone();
         clone.ParentAggregateId = parentAggregateId;
         return clone;
     }

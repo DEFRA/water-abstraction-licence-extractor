@@ -10,8 +10,6 @@ public class AggregateVariation : Aggregate
     // the verification merge can keep the variation inside its parent (e.g. after an Id-changing edit).
     public string? ParentAggregateId { get; set; }
 
-    public static readonly string DifferentOrder = "Different source licence / different order";
-    
     public static AggregateVariation FromAggregate(
         Aggregate aggregate,
         AggregateDifferenceReason[] differenceReasons,

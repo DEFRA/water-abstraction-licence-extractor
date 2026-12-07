@@ -14,7 +14,8 @@ import {
     InformationSource,
     LicenceSectionVerification,
     LinkedLicence,
-    OutputListDataItem
+    OutputListDataItem,
+    AggregateDifferenceReason
 } from "../../../api/generated/apiClient.ts";
 import {ValidationError} from "../ValidationError.tsx";
 import {ContainedInList} from "../ContainedInList.tsx";
@@ -49,7 +50,8 @@ interface AggregateItemProps {
     isNotReadOnly?: boolean;
     // Set when this aggregate is a variation nested in another licence's aggregate
     parentAggregate?: Aggregate;
-    variationDifference?: string;
+    variationReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number;
 }
 
 const UNRECOGNISED_LINKED_LICENCE_MESSAGE = "This licence number is not in the document's current Linked Licences list";
@@ -65,6 +67,11 @@ const removeButtonStyle: React.CSSProperties = {height: '30px', padding: '4px 8p
 const lookupDescriptionStyle: React.CSSProperties = {margin: '6px 0 0 0', fontSize: '0.8rem', color: '#555'};
 const removeButtonDisabledStyle: React.CSSProperties = {...removeButtonStyle, backgroundColor: '#f5f5f5', color: 'rgba(0, 0, 0, 0.25)', border: '1px solid #d9d9d9', cursor: 'not-allowed'};
 const addButtonDisabledStyle: React.CSSProperties = {...addButtonStyle, backgroundColor: '#f5f5f5', color: 'rgba(0, 0, 0, 0.25)', border: '1px solid #d9d9d9', cursor: 'not-allowed'};
+
+// e.g. DifferentOrderOnly -> "Different order only"
+const toWords = (value?: string) => value
+    ? value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)
+    : 'Unknown';
 
 const LIMIT_UNITS_OPTIONS = [
     'megalitres', 'litres', 'thousand cubic metres', 'cubic metres',
@@ -91,7 +98,8 @@ export const AggregateItem = ({
                                    purposeDescriptions,
                                   isNotReadOnly = true,
                                    parentAggregate,
-                                   variationDifference,
+                                   variationReasons,
+                                   percentageSimilarity,
                                    onOpenReport,
                                }: AggregateItemProps) => {
     const {getFileId, getLicenceId, getMatchesResultId} = useFileIdMap();
@@ -155,7 +163,24 @@ export const AggregateItem = ({
                 )}
                 {parentLicenceNumber && ` (${parentLicenceNumber})`}
             </p>
-            <p style={{margin: 0}}><strong>Difference:</strong> {variationDifference || 'N/A'}</p>
+            {percentageSimilarity != null && (
+                <p style={{margin: '0 0 8px 0'}}><strong>Similarity:</strong> {percentageSimilarity}%</p>
+            )}
+            <strong>Variation reasons:</strong>
+            {variationReasons && variationReasons.length > 0 ? (
+                <ul style={{margin: '4px 0 0 0', paddingLeft: '20px'}}>
+                    {variationReasons.map((reason, reasonIdx) => (
+                        <li key={reasonIdx}>
+                            {toWords(reason.name)}
+                            {(reason.detail ?? []).length > 0 && (
+                                <ul style={{paddingLeft: '16px', color: '#555'}}>
+                                    {reason.detail!.map((detail, detailIdx) => <li key={detailIdx}>{detail}</li>)}
+                                </ul>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            ) : ' N/A'}
         </div>
     );
 

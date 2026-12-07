@@ -85,7 +85,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
         const hasIncomingAggregates = aggregates.some((_, index) => isShownAsIncoming(index));
 
         const withVariationInfo = (aggregate: Aggregate | undefined, info: RowVariationInfo | undefined) =>
-            aggregate && toVerificationValue(aggregate, info?.parent?.id, info?.difference);
+            aggregate && toVerificationValue(aggregate, info);
         const topLevelOnly = (list: Aggregate[] | null, infos: RowVariationInfo[]) =>
             list && list.filter((_, i) => !infos[i]?.parent);
         // Expose data to parent via ref
@@ -152,7 +152,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                     const licenceNumber = licence.licenceNumber?.value;
                     const scrapedRows = flattenWithVariations(licence.abstractionLimits?.aggregates, licenceNumber);
                     const scraped = scrapedRows.map(r => r.aggregate);
-                    const scrapedInfo = scrapedRows.map(({parent, difference}) => ({parent, difference}));
+                    const scrapedInfo = scrapedRows.map(({parent, variationReasons, percentageSimilarity}) => ({parent, variationReasons, percentageSimilarity}));
                     setScrapedData(scraped.map(a => Aggregate.fromJS(a)));
                     setScrapedRowInfo(scrapedInfo);
                     setScrapedDataIds(scraped.length > 0 ? await waleApiClient.aggregateIds(scraped) : []);
@@ -163,7 +163,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                     } else if (currentLicence) {
                         const currentRows = flattenWithVariations(currentLicence.abstractionLimits?.aggregates, licenceNumber);
                         const currentAggregates = currentRows.map(r => r.aggregate);
-                        const currentInfo = currentRows.map(({parent, difference}) => ({parent, difference}));
+                        const currentInfo = currentRows.map(({parent, variationReasons, percentageSimilarity}) => ({parent, variationReasons, percentageSimilarity}));
                         setAggregates(currentAggregates);
                         setRowInfo(currentInfo);
                         setSnapshotData(currentAggregates.map(a => Aggregate.fromJS(a)));
@@ -379,7 +379,8 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                     aggregate={aggregate}
                                     itemId={itemId}
                                     parentAggregate={rowInfo[index]?.parent}
-                                    variationDifference={rowInfo[index]?.difference}
+                                    variationReasons={rowInfo[index]?.variationReasons}
+                                    percentageSimilarity={rowInfo[index]?.percentageSimilarity}
                                     linkedLicenceOptions={linkedLicenceOptions}
                                     pointDescriptions={pointDescriptions}
                                     purposeDescriptions={purposeDescriptions}

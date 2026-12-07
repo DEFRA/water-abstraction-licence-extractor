@@ -125,6 +125,17 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         public List<string>? AggregateIdentifiers { get; set; }
         public string? Confidence { get; set; }
         public string? Notes { get; set; }
+        public List<string>? HumanConfirmedAggregateIdentifiers { get; set; }
+        public List<string>? NotAggregateIdentifiers { get; set; }
+        public string? HumanVerificationSource { get; set; }
+        public string? LabelledBy { get; set; }
+        public string? AdjudicatedBy { get; set; }
+
+        /// A harvest records per-clause judgements, so it can say a clause is an aggregate and
+        /// that another is not - but never how many a licence has, because nobody opened the
+        /// items no one judged. Its aggregateCount is 0 for want of a value, not as a claim.
+        public bool CountIsAnAssertion =>
+            LabelledBy != null || AdjudicatedBy != null || HumanVerificationSource == null;
     }
 
     private record Row(
@@ -138,7 +149,12 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         int LicencesFound = 0,
         string? FalsePositives = null,
         string? FalseNegatives = null,
-        bool IdsComparable = false);
+        bool IdsComparable = false,
+        bool CountIsAnAssertion = true,
+        int ConfirmedFound = 0,
+        int ConfirmedTotal = 0,
+        int ContradictedCount = 0,
+        string? Contradicted = null);
 
     /// Truth identifiers are the document's own clause numbers where it has them. Older
     /// templates number nothing, so those files carry placeholders and compare on count only.
@@ -204,19 +220,34 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                     ? truthIds.Where(id => !extractedIds.Contains(id)).ToList()
                     : [];
 
+                var confirmed = truth.HumanConfirmedAggregateIdentifiers ?? [];
+                var confirmedFound = confirmed.Count(id => extractedIds.Contains(id));
+
+                // The only negative anything in the corpus expresses: a person looked at this
+                // clause and said it is not an aggregate, so extracting it is definitely wrong.
+                var contradicted = (truth.NotAggregateIdentifiers ?? [])
+                    .Where(id => extractedIds.Contains(id))
+                    .ToList();
+
                 rows.Add(new Row(
                     truth.LicenceNumber,
                     truth.Confidence ?? "?",
                     truth.AggregateCount,
                     extractedIds.Count,
-                    extractedIds.Count == truth.AggregateCount ? "match"
+                    !truth.CountIsAnAssertion ? "per-clause"
+                        : extractedIds.Count == truth.AggregateCount ? "match"
                         : extractedIds.Count > truth.AggregateCount ? "over" : "under",
                     null,
                     matched,
                     found,
                     falsePositives.Count > 0 ? string.Join(",", falsePositives) : null,
                     falseNegatives.Count > 0 ? string.Join(",", falseNegatives) : null,
-                    comparable));
+                    comparable,
+                    truth.CountIsAnAssertion,
+                    confirmedFound,
+                    confirmed.Count,
+                    contradicted.Count,
+                    contradicted.Count > 0 ? string.Join(",", contradicted) : null));
             }
             catch (Exception exception)
             {
@@ -323,6 +354,39 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                 + (row.Error == null ? "" : $" - {row.Error}"));
         }
 
+        var perClause = rows.Where(r => r.Outcome == "per-clause").ToList();
+
+        if (perClause.Count > 0)
+        {
+            var confirmedTotal = perClause.Sum(r => r.ConfirmedTotal);
+            var confirmedFound = perClause.Sum(r => r.ConfirmedFound);
+            var contradicted = perClause.Sum(r => r.ContradictedCount);
+
+            testOutputHelper.WriteLine("");
+            testOutputHelper.WriteLine(
+                $"--- {perClause.Count} documents scored per clause (harvested verifications) ---");
+            testOutputHelper.WriteLine($"clauses a person confirmed  : {confirmedTotal}");
+            testOutputHelper.WriteLine(
+                $"...extracted as aggregates  : {confirmedFound}"
+                + (confirmedTotal == 0 ? "" : $"  ({100.0 * confirmedFound / confirmedTotal:0.0}%)"));
+            testOutputHelper.WriteLine(
+                $"clauses a person rejected   : {perClause.Sum(r => r.Contradicted == null ? 0 : 1)} documents, "
+                + $"{contradicted} extracted anyway");
+
+            foreach (var row in perClause.Where(r => r.Contradicted != null).OrderBy(r => r.LicenceNumber))
+            {
+                testOutputHelper.WriteLine($"  contradicted  {row.LicenceNumber,-20} {row.Contradicted}");
+            }
+
+            foreach (var row in perClause
+                         .Where(r => r.ConfirmedTotal > r.ConfirmedFound)
+                         .OrderBy(r => r.LicenceNumber))
+            {
+                testOutputHelper.WriteLine(
+                    $"  missed        {row.LicenceNumber,-20} {row.ConfirmedFound} of {row.ConfirmedTotal}");
+            }
+        }
+
         var scored = rows.Where(r => r.Outcome is "match" or "over" or "under").ToList();
 
         if (scored.Count == 0)
@@ -339,6 +403,8 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         var truePositives = scored.Sum(r => Math.Min(r.Truth, r.Extracted));
 
         testOutputHelper.WriteLine("");
+        testOutputHelper.WriteLine(
+            "--- documents whose truth states a count (hand-labelled or adjudicated) ---");
         testOutputHelper.WriteLine($"documents scored : {scored.Count}");
         testOutputHelper.WriteLine(
             $"skipped (scanned): {rows.Count(r => r.Outcome == "skipped-no-ocr")}");

@@ -1869,10 +1869,13 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("E SE 73917 47832 Low Farm, Sutton Upon Derwent, Yorkshire. 3", agreedSchemaLicence.Points[3].Description);
         
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
+        AssertNe0260034052IndividualLimits(agreedSchemaLicence);
         
-        Assert.Equal(8, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates.SelectMany(x => x.Limits).Count());
+        // The business adjudicated this licence on 2026-12-03: 6.2, 6.4 and 6.5 are the
+        // aggregates. The fourth is 6.3, which is one point for one purpose and is still read as
+        // an aggregate - the known gap this ticket is open on, asserted here so a fix moves it.
+        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal(6, agreedSchemaLicence.AbstractionLimits.Aggregates.SelectMany(x => x.Limits).Count());
         Assert.Equal(120, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[0].Value);
         Assert.Equal(2_600, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[1].Value);
         Assert.Equal(60_000, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[2].Value);    
@@ -2023,9 +2026,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Equal(8, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
+        AssertNe0260034052IndividualLimits(agreedSchemaLicence);
+        // 6.2, 6.4 and 6.5 are the adjudicated aggregates; the fourth is 6.3, still read as one.
+        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal(6, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
 
         Assert.Equal(14, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/027/0028/059", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2240,8 +2244,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.NotNull(agreedSchemaLicence.Purposes);
         Assert.Equal(5, agreedSchemaLicence.Purposes.Length); // TODO should be 3, but confusion with 'i)' in side one of the purposes
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
+        AssertNe0260034052IndividualLimits(agreedSchemaLicence);
+        Assert.Equal(6, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
         
         Assert.Equal(13, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/027/0028/059", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2378,7 +2382,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("Additional", agreedSchemaLicence.LinkedLicences[1].ContainedIn![1].SectionName);
         Assert.Equal("ReadInConjunction", agreedSchemaLicence.LinkedLicences[1].ContainedIn![1].LinkReason);
 
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
+        AssertNe0260034052IndividualLimits(agreedSchemaLicence);
     }
     
     [Fact]
@@ -3469,4 +3473,27 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("2/27/14/010", agreedSchemaLicence.AbstractionLimits.Aggregates[0].LinkedLicences![1]);
         Assert.Equal("2/27/14/058", agreedSchemaLicence.AbstractionLimits.Aggregates[0].LinkedLicences![2]);
     }
+
+    // 6.1 is a per-point table - four abstraction points, each with an hourly, daily, yearly and
+    // instantaneous limit - adjudicated by the business 2026-12-03 along with 6.2, 6.4 and 6.5 as
+    // the only aggregates. These tests asserted the licence had no individual limits at all.
+    // 6.3 is individual too and is still produced as an aggregate, which is why this expects four
+    // groups rather than five.
+    private static void AssertNe0260034052IndividualLimits(Licence licence)
+    {
+        var individual = licence.AbstractionLimits.Individual;
+
+        Assert.NotNull(individual);
+        Assert.Equal(4, individual.Length);
+
+        Assert.All(individual, group =>
+        {
+            Assert.Equal(4, group.Limits.Count);
+            Assert.Equal(
+                [LimitPeriodType.PerHour, LimitPeriodType.PerDay, LimitPeriodType.PerYear,
+                    LimitPeriodType.PerSecond],
+                group.Limits.Select(limit => limit.PeriodType).ToArray());
+        });
+    }
+
 }

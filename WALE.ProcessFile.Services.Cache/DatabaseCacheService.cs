@@ -190,16 +190,25 @@ public class DatabaseCacheService(
     {
         var existing = await databaseReadService.GetNoOcrPagesMetadataAsync(request);
 
-        if (!string.IsNullOrEmpty(existing))
-        {
-            throw new Exception($"There are {existing} ocr pages metadata");
-        }
-        
         var data = new Dictionary<string, object>
         {
             { "pages", pagesMetadata },
             { "allTextFilename", "pages-all.txt" }
         };
+
+        if (!string.IsNullOrEmpty(existing))
+        {
+            // A run that stopped between this write and the text lines leaves metadata the cache
+            // check will not accept, so the file is extracted again and arrives back here. The
+            // caller has already written the text lines by now, which is the half that was
+            // missing, so throwing would lose a file that this pass has just repaired.
+            ConsoleHelper.WriteLine(
+                $"INFO - {nameof(DatabaseCacheService)} - page metadata already stored for "
+                + $"{request.FileId} ({request.NoOcrServiceName}), keeping it - process run "
+                + $"{request.ProcessRunId}");
+
+            return data;
+        }
 
         var dataStr = JsonSerializer.Serialize(data, JsonHelper.GetSerializerOptions());
         await databaseWriteService.SaveNoOcrPagesMetadata(request, dataStr, request.ProcessRunId);

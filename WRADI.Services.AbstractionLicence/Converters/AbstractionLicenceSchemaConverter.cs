@@ -2372,9 +2372,7 @@ public static class AbstractionLicenceSchemaConverter
         {
             var status = ScrapeStatus.NotFound;
 
-            if (missingDmsData)
-            {
-            }
+            if (missingDmsData) {}
             else if (missingFilename) status = ScrapeStatus.PathMissing;
             else if (missingFileId) status = ScrapeStatus.FileIdMissing;
 

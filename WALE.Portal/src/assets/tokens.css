@@ -46,6 +46,10 @@
     --wale-chip-active: #e3f2fd;
     --wale-chip-active-border: #1565c0;
 
+    /* White 0.7em bold sits on this, so it needs 4.5:1. lightcoral gave 2.59. No dark variant:
+       the badge carries its own background, so it reads the same against either surface. */
+    --wale-tag-document: #b5483f;
+
     --wale-highlight-border: #1976d2;
     --wale-highlight-fill: rgba(25, 118, 210, 0.12);
     --wale-match-fill: rgba(255, 235, 59, 0.5);

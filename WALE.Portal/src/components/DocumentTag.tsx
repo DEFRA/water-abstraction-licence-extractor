@@ -11,8 +11,8 @@ export function DocumentTag({containedIn}: DocumentTagProps) {
     
     return (
         <span style={{
-            backgroundColor: "lightcoral",
-            color: "white",
+            backgroundColor: "var(--wale-tag-document)",
+            color: "#fff",
             fontSize: "0.7em",
             padding: "2px 5px",
             borderRadius: "3px",

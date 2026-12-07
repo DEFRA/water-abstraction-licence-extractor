@@ -239,8 +239,11 @@ export default function LicencesPage() {
                             style={{
                                 padding: '5px 10px',
                                 cursor: 'pointer',
-                                border: isActive ? '2px solid #1565c0' : '1px solid #bbb',
-                                background: isActive ? '#e3f2fd' : '#fafafa',
+                                border: isActive
+                                    ? '2px solid var(--wale-chip-active-border)'
+                                    : '1px solid var(--wale-panel-border)',
+                                background: isActive ? 'var(--wale-chip-active)' : 'var(--wale-panel)',
+                                color: 'var(--wale-text-strong)',
                                 fontWeight: isActive ? 600 : 400,
                             }}>
                             {entry.label} ({count})
@@ -257,8 +260,11 @@ export default function LicencesPage() {
                     style={{
                         padding: '5px 10px',
                         cursor: 'pointer',
-                        border: query.minimumDocumentCount ? '2px solid #1565c0' : '1px solid #bbb',
-                        background: query.minimumDocumentCount ? '#e3f2fd' : '#fafafa',
+                        border: query.minimumDocumentCount
+                            ? '2px solid var(--wale-chip-active-border)'
+                            : '1px solid var(--wale-panel-border)',
+                        background: query.minimumDocumentCount ? 'var(--wale-chip-active)' : 'var(--wale-panel)',
+                        color: 'var(--wale-text-strong)',
                         fontWeight: query.minimumDocumentCount ? 600 : 400,
                     }}>
                     Multiple documents

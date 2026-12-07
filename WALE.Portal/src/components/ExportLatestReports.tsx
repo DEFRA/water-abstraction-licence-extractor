@@ -36,7 +36,8 @@ export function ExportLatestReports({template}: ExportLatestReportsProps) {
 
     return (
         <div style={{
-            border: '1px solid #c3e6cb', color: '#155724', padding: '10px',
+            background: 'var(--wale-success-surface)', border: '1px solid var(--wale-success-border)',
+            color: 'var(--wale-text-success)', padding: '10px',
             margin: '10px 0', borderRadius: '4px', fontSize: '12px',
         }}>
             <p style={{marginTop: 0}}>

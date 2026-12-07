@@ -31,7 +31,35 @@ Example 'PostgresConnectionString' app settings;
   "POSTGRESQL_PASSWORD": "EnvironmentAgency1"
 `
 
-To run migrations, use the WALE.Tools.Database.PostgreSQL.MigrationRunner tool
+To run migrations, use the WALE.Tools.Database.PostgreSQL.MigrationRunner tool.
+It now takes an optional command:
+
+- `up` (default): apply all unapplied migrations. It warns if the database has applied migrations that aren't in the current code (usually from another branch).
+- `list`: list migrations and whether each is applied.
+- `down <version>`: revert every applied migration with a version above `<version>`.
+- `revert-branch [base-ref] [--yes]`: revert the applied migrations that are in the current code but not on `base-ref` (default `origin/main`). It lists them and asks for confirmation unless `--yes` is passed. Local only: it reads `base-ref` with git.
+
+e.g. `dotnet run --project Tools/WALE.Tools.Database.PostgreSQL.MigrationRunner -- down 105`
+
+### Adding a migration
+
+Version new migrations by timestamp, not the next number, so they don't clash with migrations on other branches. See `202612071200_TimestampedMigrationExample.cs`:
+
+- Attribute: `[TimestampedMigration(2026, 12, 7, 15, 30, "Description")]` (UTC; version `yyyyMMddHHmm`)
+- File name: `yyyyMMddHHmm_MigrationName.cs`
+
+Migrations 1–105 keep their sequential numbers. FluentMigrator applies any unapplied migration, even one older than the latest applied, so branches can merge in any order. `MigrationVersionTests` fails if two migrations share a version or a new one isn't timestamped.
+
+### Switching branches
+
+Migrations from another branch stay applied after you switch, and the runner can't revert them because their code isn't on the current branch. Before switching away from a branch with new migrations, revert them while still on that branch:
+
+```
+git fetch origin main
+dotnet run --project Tools/WALE.Tools.Database.PostgreSQL.MigrationRunner -- revert-branch
+```
+
+This reverts exactly the migrations that aren't on main, whatever their timestamps. If you've already switched, check the old branch out again and run it, or re-clone the database (see below).
 
 ## Cloning a database (e.g. deployed dev -> local)
 

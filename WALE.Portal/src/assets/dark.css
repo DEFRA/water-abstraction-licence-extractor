@@ -81,6 +81,41 @@ html[data-scheme="dark"] {
     --wale-link-in-limits: #4ecdc4;
     --wale-link-mentioned: #e8eaed;
 
+    --wale-modal-surface: #1f2327;
+    --wale-modal-border: #3c4043;
+    --wale-modal-overlay: rgba(0, 0, 0, 0.65);
+    --wale-panel: #24282c;
+    --wale-panel-border: #3c4043;
+
+    --wale-text-muted: #9aa0a6;
+    --wale-text-subtle: #80868b;
+    --wale-text-error: #f28b82;
+    --wale-text-warning: #fcad70;
+
+    --wale-diff-removed: #3a2225;
+    --wale-diff-added: #1e3326;
+
+    --wale-notice-surface: #332b14;
+    --wale-notice-border: #7a6420;
+    --wale-info-surface: #1c2733;
+    --wale-info-border: #3a5571;
+    --wale-success-surface: #182a1d;
+    --wale-success-border: #2f5538;
+    --wale-text-success: #a8d5b5;
+    --wale-text-strong: #e8eaed;
+
+    --wale-button: #1a73e8;
+    --wale-button-hover: #1557b0;
+    --wale-button-text: #fff;
+    --wale-accent: #8ab4f8;
+    --wale-chip-active: #1c3049;
+    --wale-chip-active-border: #5b9bd5;
+
+    --wale-highlight-border: #8ab4f8;
+    --wale-highlight-fill: rgba(138, 180, 248, 0.18);
+    --wale-match-fill: rgba(255, 235, 59, 0.28);
+    --wale-match-border: rgba(255, 193, 7, 0.65);
+
     --wale-set-limits: #ff7eb6;
     --wale-set-lineage: #ffb95a;
     --wale-set-single: #5dd98c;

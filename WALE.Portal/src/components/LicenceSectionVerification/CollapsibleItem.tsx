@@ -16,8 +16,15 @@ const VARIANT_STYLES: Record<'item' | 'section', {
     bodyPadding: string;
     backgroundColor?: string;
 }> = {
-    item: {border: '#d9d9d9', headerBg: '#fafafa', bodyBorder: '#eee', headerPadding: '10px 12px', bodyPadding: '12px', backgroundColor: 'white'},
-    section: {border: '#aaa', headerBg: '#e8e8e8', bodyBorder: '#aaa', headerPadding: '10px', bodyPadding: '10px'},
+    item: {
+        border: 'var(--wale-panel-border)', headerBg: 'var(--wale-panel)',
+        bodyBorder: 'var(--wale-panel-border)', headerPadding: '10px 12px', bodyPadding: '12px',
+        backgroundColor: 'var(--wale-modal-surface)',
+    },
+    section: {
+        border: 'var(--wale-modal-border)', headerBg: 'var(--wale-panel)',
+        bodyBorder: 'var(--wale-modal-border)', headerPadding: '10px', bodyPadding: '10px',
+    },
 };
 
 export function CollapsibleItem({summary, defaultOpen = false, variant = 'item', children, bodyOverlay}: CollapsibleItemProps) {

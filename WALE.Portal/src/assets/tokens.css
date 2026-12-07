@@ -13,4 +13,41 @@
     --wale-set-single: forestgreen;
     --wale-set-other: #000;
     --wale-set-unknown: red;
+
+    /* Three greys were doing the same border job and three more the same muted text, so each
+       collapses to a single token rather than preserving shades nobody chose. */
+    --wale-modal-surface: #fff;
+    --wale-modal-border: #999;
+    --wale-modal-overlay: rgba(0, 0, 0, 0.45);
+    --wale-panel: #f3f3f3;
+    --wale-panel-border: #ddd;
+
+    --wale-text-muted: #666;
+    --wale-text-subtle: #64748b;
+    --wale-text-error: #c62828;
+    --wale-text-warning: #e65100;
+
+    --wale-diff-removed: #ffeef0;
+    --wale-diff-added: #e6ffed;
+
+    --wale-notice-surface: #fff8e1;
+    --wale-notice-border: #e6c200;
+    --wale-info-surface: #eef4fb;
+    --wale-info-border: #b6cbe4;
+    --wale-success-surface: #eaf6ec;
+    --wale-success-border: #c3e6cb;
+    --wale-text-success: #155724;
+    --wale-text-strong: #000;
+
+    --wale-button: #007bff;
+    --wale-button-hover: #0056b3;
+    --wale-button-text: #fff;
+    --wale-accent: #007bff;
+    --wale-chip-active: #e3f2fd;
+    --wale-chip-active-border: #1565c0;
+
+    --wale-highlight-border: #1976d2;
+    --wale-highlight-fill: rgba(25, 118, 210, 0.12);
+    --wale-match-fill: rgba(255, 235, 59, 0.5);
+    --wale-match-border: rgba(255, 193, 7, 0.9);
 }

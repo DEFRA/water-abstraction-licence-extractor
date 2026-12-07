@@ -316,7 +316,7 @@ export function InspectionReportVerificationModal(
                 }}>
                     <div>
                         <strong>{record.originalFileName}</strong>
-                        <div style={{color: '#555', fontSize: '11px'}}>
+                        <div style={{color: 'var(--wale-text-muted)', fontSize: '11px'}}>
                             {record.permitNumber} | run {record.processRunId} | {record.template}
                             {' | '}{record.isScan ? 'scan' : 'native'}
                             {' | '}{verifiedCount} of {record.sections.length} sections verified
@@ -346,7 +346,7 @@ export function InspectionReportVerificationModal(
                                 <div style={{fontSize: '10px', color: TYPE_COLOURS[section.verificationType]}}>
                                     {section.verificationType}
                                     {section.reExtracted != null
-                                        && <span style={{color: '#e65100'}}> - re-run differs</span>}
+                                        && <span style={{color: 'var(--wale-text-warning)'}}> - re-run differs</span>}
                                 </div>
                             </div>
                         ))}
@@ -358,7 +358,7 @@ export function InspectionReportVerificationModal(
                     }}>
                         {trackingNote && (
                             <div style={{
-                                padding: '6px 8px', background: '#fff8e1', borderBottom: '1px solid #ddd',
+                                padding: '6px 8px', background: 'var(--wale-notice-surface)', borderBottom: '1px solid var(--wale-panel-border)',
                                 fontSize: '11px', flexShrink: 0,
                             }}>
                                 {trackingNote}
@@ -376,7 +376,7 @@ export function InspectionReportVerificationModal(
                                             onChange={event => setDraft(event.target.value)}
                                             style={{width: '100%', height: '240px', fontFamily: 'monospace', fontSize: '11px'}}
                                         />
-                                        {draftError && <div style={{color: '#c62828'}}>{draftError}</div>}
+                                        {draftError && <div style={{color: 'var(--wale-text-error)'}}>{draftError}</div>}
                                         <button onClick={saveEdit}>Save correction</button>
                                         <button onClick={() => setEditing(false)}>Cancel</button>
                                     </>
@@ -384,7 +384,7 @@ export function InspectionReportVerificationModal(
                                 : formLoading
                                     ? <em>Loading the extracted report...</em>
                                     : formError
-                                        ? <span style={{color: '#c62828'}}>{formError}</span>
+                                        ? <span style={{color: 'var(--wale-text-error)'}}>{formError}</span>
                                         : <JsonView src={form ?? activeSection.scraped ?? {}} collapsed={2}/>}
                         </div>
 
@@ -401,10 +401,10 @@ export function InspectionReportVerificationModal(
                                 ? <a href={getPdfUrl(reportData.filename)} target="_blank" rel="noopener noreferrer">
                                     {reportData.filename}
                                   </a>
-                                : <span style={{color: '#888'}}>{matchesLoading ? 'Loading...' : 'No document'}</span>}
+                                : <span style={{color: 'var(--wale-text-muted)'}}>{matchesLoading ? 'Loading...' : 'No document'}</span>}
                         </div>
 
-                        <div style={{flex: 1, overflowY: 'auto', padding: '10px 12px', background: '#f3f3f3'}}>
+                        <div style={{flex: 1, overflowY: 'auto', padding: '10px 12px', background: 'var(--wale-panel)'}}>
                             {Array.from({length: pageCount}, (_, index) => index + 1).map(pageNumber => {
                                 const page = pages?.find(p => p.number === pageNumber);
 
@@ -431,8 +431,8 @@ export function InspectionReportVerificationModal(
                                                             top: `${percent.topPct}%`,
                                                             width: `${percent.widthPct}%`,
                                                             height: `${percent.heightPct}%`,
-                                                            border: '2px solid #1976d2',
-                                                            background: 'rgba(25, 118, 210, 0.12)',
+                                                            border: '2px solid var(--wale-highlight-border)',
+                                                            background: 'var(--wale-highlight-fill)',
                                                         }}
                                                     />
                                                 );

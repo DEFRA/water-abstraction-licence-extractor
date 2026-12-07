@@ -286,7 +286,7 @@ function InspectionReportVerificationPage() {
             <h1>WR51 Verification</h1>
 
             <div style={{
-                background: '#fff8e1', border: '1px solid #e6c200', borderRadius: '3px',
+                background: 'var(--wale-notice-surface)', border: '1px solid var(--wale-notice-border)', borderRadius: '3px',
                 padding: '6px 10px', margin: '8px 0', fontSize: '12px',
             }}>
                 Decisions are held in this page only - there is no verification store yet, so a
@@ -365,7 +365,7 @@ function InspectionReportVerificationPage() {
                     </div>
 
                     <div style={{
-                        background: '#eef4fb', border: '1px solid #b6cbe4', borderRadius: '3px',
+                        background: 'var(--wale-info-surface)', border: '1px solid var(--wale-info-border)', borderRadius: '3px',
                         padding: '6px 10px', margin: '0 0 10px', fontSize: '12px',
                     }}>
                         Grouped on permit number and extracted inspection date. A group is not
@@ -395,7 +395,7 @@ function InspectionReportVerificationPage() {
                                             {' '}{group[0].inspectionDate?.slice(0, 10)} &nbsp;|&nbsp;
                                             {' '}{group.length} documents
                                             {hasRepeatedName(group) && (
-                                                <span style={{color: '#c62828', fontWeight: 400}}>
+                                                <span style={{color: 'var(--wale-text-error)', fontWeight: 400}}>
                                                     {' '}&mdash; two documents share a name, so one is
                                                     probably redundant
                                                 </span>
@@ -465,7 +465,7 @@ function InspectionReportVerificationPage() {
 
                         return (
                             <tr key={record.fileId}>
-                                <td>{record.inspectionDate ?? <em style={{color: '#c62828'}}>none</em>}</td>
+                                <td>{record.inspectionDate ?? <em style={{color: 'var(--wale-text-error)'}}>none</em>}</td>
                                 <td>{record.dateSource}</td>
                                 <td style={{whiteSpace: 'nowrap'}}>{record.permitNumber}</td>
                                 <td style={{
@@ -533,7 +533,7 @@ function InspectionReportVerificationPage() {
 
             {lakeRecord && (
                 <div style={{
-                    position: 'fixed', inset: '60px', background: '#fff', border: '1px solid #999',
+                    position: 'fixed', inset: '60px', background: 'var(--wale-modal-surface)', border: '1px solid var(--wale-modal-border)',
                     boxShadow: '0 4px 24px rgba(0,0,0,0.3)', zIndex: 1000, padding: '10px',
                     overflow: 'auto',
                 }}>

@@ -14,8 +14,8 @@ interface LicenceRunDiffModalProps {
 }
 
 const LineColours: Record<string, { background: string; marker: string }> = {
-    [LicenceRunDiffLineKind.Removed]: {background: '#ffeef0', marker: '-'},
-    [LicenceRunDiffLineKind.Added]: {background: '#e6ffed', marker: '+'},
+    [LicenceRunDiffLineKind.Removed]: {background: 'var(--wale-diff-removed)', marker: '-'},
+    [LicenceRunDiffLineKind.Added]: {background: 'var(--wale-diff-added)', marker: '+'},
     [LicenceRunDiffLineKind.Context]: {background: 'transparent', marker: ' '}
 };
 
@@ -70,7 +70,7 @@ export default function LicenceRunDiffModal(
             style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(0, 0, 0, 0.45)',
+                background: 'var(--wale-modal-overlay)',
                 zIndex: 2000,
                 display: 'flex',
                 alignItems: 'center',
@@ -79,12 +79,12 @@ export default function LicenceRunDiffModal(
             <div
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                    background: '#fff',
+                    background: 'var(--wale-modal-surface)',
                     width: 'min(1100px, 92vw)',
                     height: '88vh',
                     display: 'flex',
                     flexDirection: 'column',
-                    border: '1px solid #888'
+                    border: '1px solid var(--wale-modal-border)'
                 }}>
                 <div style={{
                     display: 'flex',
@@ -109,7 +109,7 @@ export default function LicenceRunDiffModal(
                     </span>
 
                     {comparison !== undefined && (
-                        <span style={{color: '#666', fontSize: '12px'}}>
+                        <span style={{color: 'var(--wale-text-muted)', fontSize: '12px'}}>
                             {comparison.differences?.length ?? 0} field(s) changed
                         </span>
                     )}
@@ -162,7 +162,7 @@ function LicenceRunDiffBody({comparison}: { comparison: LicenceRunComparison | u
                 {comparison.lines?.map((line, index) => {
                     if (line.kind === LicenceRunDiffLineKind.Skipped) {
                         return (
-                            <tr key={index} style={{background: '#f1f5f9', color: '#64748b'}}>
+                            <tr key={index} style={{background: 'var(--wale-panel)', color: 'var(--wale-text-subtle)'}}>
                                 <td colSpan={3} style={{padding: '2px 8px'}}>⋯ {line.text}</td>
                             </tr>
                         );
@@ -175,7 +175,7 @@ function LicenceRunDiffBody({comparison}: { comparison: LicenceRunComparison | u
                             <td style={{
                                 padding: '0 6px',
                                 textAlign: 'right',
-                                color: '#94a3b8',
+                                color: 'var(--wale-text-subtle)',
                                 width: '44px',
                                 userSelect: 'none'
                             }}>
@@ -184,7 +184,7 @@ function LicenceRunDiffBody({comparison}: { comparison: LicenceRunComparison | u
                             <td style={{
                                 padding: '0 6px',
                                 textAlign: 'right',
-                                color: '#94a3b8',
+                                color: 'var(--wale-text-subtle)',
                                 width: '44px',
                                 userSelect: 'none'
                             }}>

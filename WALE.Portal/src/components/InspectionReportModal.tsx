@@ -259,7 +259,7 @@ export function InspectionReportModal({fileId, processRunId, onClose}: Inspectio
                 <div style={{display: 'flex', height: '100%'}}>
                     <div style={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: '1px solid #ddd'}}>
                         {lastClickInfo && (
-                            <div style={{padding: '6px 20px', backgroundColor: '#fff8e1', borderBottom: '1px solid #ddd', fontSize: '0.85em', flexShrink: 0}}>
+                            <div style={{padding: '6px 20px', backgroundColor: 'var(--wale-notice-surface)', borderBottom: '1px solid var(--wale-panel-border)', fontSize: '0.85em', flexShrink: 0}}>
                                 {lastClickInfo}
                             </div>
                         )}
@@ -269,7 +269,7 @@ export function InspectionReportModal({fileId, processRunId, onClose}: Inspectio
                             onClick={handleJsonClick}
                         >
                             {wrInspectionReportError
-                                ? <div style={{color: 'red'}}>Error: {wrInspectionReportError}</div>
+                                ? <div style={{color: 'var(--wale-text-error)'}}>Error: {wrInspectionReportError}</div>
                                 : <JsonView src={wrInspectionReport} collapsed={false} theme="default"/>}
                         </div>
                     </div>
@@ -308,8 +308,8 @@ export function InspectionReportModal({fileId, processRunId, onClose}: Inspectio
                                                     height: `${percent.heightPct}%`,
                                                     minHeight: '4px',
                                                     minWidth: '4px',
-                                                    backgroundColor: 'rgba(255, 235, 59, 0.5)',
-                                                    border: '1px solid rgba(255, 193, 7, 0.9)',
+                                                    backgroundColor: 'var(--wale-match-fill)',
+                                                    border: '1px solid var(--wale-match-border)',
                                                     pointerEvents: 'none'
                                                 }}
                                             />

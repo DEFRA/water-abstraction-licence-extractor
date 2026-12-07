@@ -1,9 +1,9 @@
 /* The compact base for both design-system themes. Maps the app's own element and id
-   selectors onto GOV.UK Frontend's tokens, so it has to
-   out-specify them rather than sit alongside. Inline style attributes still win over all of
-   this, which is why the inline-styled verification components are untouched by the toggle.
-   Colours come from govuk-frontend's :root custom properties - do not hardcode them, the v6
-   palette differs from v5 (links are #1a65a6, not #1d70b8). */
+   selectors onto GOV.UK Frontend's tokens, so it has to out-specify them rather than sit
+   alongside. Colours come from govuk-frontend's :root custom properties - do not hardcode
+   them, the v6 palette differs from v5 (links are #1a65a6, not #1d70b8).
+   Inline style attributes still beat all of this, so a component that hardcodes a colour
+   cannot be themed - the verification components reference var(--wale-*) for that reason. */
 
 html:is([data-theme="govuk"],[data-theme="moj"]) {
     --wale-font: "GDS Transport", arial, helvetica, sans-serif;

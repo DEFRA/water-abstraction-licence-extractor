@@ -82,8 +82,8 @@ export function DraggableModal({
                 left: `${position.left}px`,
                 width: size.width,
                 height: size.height,
-                backgroundColor: 'white',
-                border: '1px solid #ccc',
+                backgroundColor: 'var(--wale-modal-surface)',
+                border: '1px solid var(--wale-modal-border)',
                 boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
                 zIndex: 1000 + id,
                 overflow: 'hidden'
@@ -95,7 +95,7 @@ export function DraggableModal({
                 onMouseDown={handleMouseDown}
                 style={{
                     padding: '8px',
-                    backgroundColor: '#f0f0f0',
+                    backgroundColor: 'var(--wale-panel)',
                     borderBottom: '1px solid #ccc',
                     cursor: isDragging ? 'grabbing' : 'grab',
                     display: 'flex',

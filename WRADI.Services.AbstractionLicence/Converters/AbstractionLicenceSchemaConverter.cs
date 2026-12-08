@@ -3753,9 +3753,9 @@ public static class AbstractionLicenceSchemaConverter
             .ToArray();
 
         var aggregateLinkedLicencesIncludingFollowOns = new List<LinkedLicence>();
-        var preDeDupeCount = 0;
+        int preDeDupeCount;
         
-        if (containsLegalText)
+        if (true || containsLegalText)
         {
             foreach (var aggregateLinkedLicence in aggregateLinkedLicencesWithoutFollowOns)
             {

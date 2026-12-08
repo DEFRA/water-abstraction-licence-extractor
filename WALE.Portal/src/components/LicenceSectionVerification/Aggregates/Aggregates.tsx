@@ -348,6 +348,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                     aggregate={aggregate}
                                     itemId={itemId}
                                     linkedLicenceOptions={linkedLicenceOptions}
+                                    currentLicenceNumber={licence?.licenceNumber?.value}
                                     pointDescriptions={pointDescriptions}
                                     purposeDescriptions={purposeDescriptions}
                                     isEditing={editingIndex === index && !isWaitingForVerification}
@@ -400,6 +401,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                         aggregate={aggregate}
                                         itemId={itemId}
                                         linkedLicenceOptions={linkedLicenceOptions}
+                                        currentLicenceNumber={licence?.licenceNumber?.value}
                                         pointDescriptions={pointDescriptions}
                                         purposeDescriptions={purposeDescriptions}
                                         isNotReadOnly={false}

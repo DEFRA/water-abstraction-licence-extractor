@@ -10,7 +10,7 @@ namespace WRADI.DocumentType.AbstractionLicence.Configuration;
 
 public static partial class AbstractionLicenceLabelConfiguration
 {
-    // Highest clause number seen in the corpus is 6.12 (NE/027/0024/021/R02) and the deepest
+    // Highest clause number seen is 6.12 (NE/027/0024/021/R02) and the deepest
     // sub-clause 6.3.2 (2/27/24/496/R01). Both are headroom, not measured limits.
     private const int MaximumLimitClause = 20;
     private const int MaximumLimitSubClause = 5;

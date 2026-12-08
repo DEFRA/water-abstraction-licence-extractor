@@ -3088,6 +3088,9 @@ public static class AbstractionLicenceSchemaConverter
 
         limitPurposes = CheckForGenericTransferPurpose(limitPurposes, abstractionLimitPointSubText);
 
+        var namedByTrailingPhrase =
+            LimitQualifierHelper.UniquelyNamedByTrailingPhrase(allPurposes, qualifierSearchText);
+
         foreach (var documentPurpose in allPurposes)
         {
             var documentPurposeNameSet = !string.IsNullOrEmpty(documentPurpose.Description);
@@ -3133,6 +3136,7 @@ public static class AbstractionLicenceSchemaConverter
                                                  documentPurpose.Id));
 
             var textContains = textContainsPurposeName1
+                               || ReferenceEquals(documentPurpose, namedByTrailingPhrase)
                                || textContainsPurposeName2
                                || textContainsPurposeId1
                                || textContainsPurposeId2
@@ -3303,6 +3307,12 @@ public static class AbstractionLicenceSchemaConverter
         var valueResults = siblings
             .Where(sibling => !string.IsNullOrEmpty(sibling.MatchedLabelRelatedName))
             .ToList();
+
+        if (limitPurposes is { Count: > 1 })
+        {
+            limitPurposes = LimitQualifierHelper.WithoutPurposesOnlyMatchedInsideAnother(
+                limitPurposes, qualifierSearchText);
+        }
 
         var multiplePointsSpecified = limitPoints?.Count > 1;
         var thisLimitedByPoints = multiplePointsSpecified && limitPoints!.Count != allPoints.Length;

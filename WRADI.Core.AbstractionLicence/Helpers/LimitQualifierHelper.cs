@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
+using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.Core.AbstractionLicence.Helpers;
 
@@ -154,4 +155,85 @@ public static class LimitQualifierHelper
 
         return match.Success ? match.Groups[1].Value : null;
     }
+
+    /// "For the purpose of agriculture other than spray irrigation" names one purpose, but
+    /// "Spray irrigation" is a whole word inside it, so both bind and the clause reads as
+    /// covering two purposes - which promotes it to an aggregate.
+    public static List<Purpose> WithoutPurposesOnlyMatchedInsideAnother(
+        List<Purpose> purposes,
+        string clauseText)
+    {
+        if (purposes.Count < 2)
+        {
+            return purposes;
+        }
+
+        var spans = purposes.ToDictionary(
+            purpose => purpose,
+            purpose => WholeWordSpans(clauseText, purpose.Description));
+
+        return purposes
+            .Where(purpose =>
+            {
+                var own = spans[purpose];
+
+                return own.Count == 0 || !own.All(span => purposes.Any(other =>
+                    !ReferenceEquals(other, purpose)
+                    && spans[other].Any(outer => outer.Start <= span.Start
+                                                 && outer.Start + outer.Length >= span.Start + span.Length
+                                                 && outer.Length > span.Length)));
+            })
+            .ToList();
+    }
+
+    private static List<(int Start, int Length)> WholeWordSpans(string text, string? term) =>
+        string.IsNullOrWhiteSpace(term)
+            ? []
+            : Regex.Matches(text, $@"(?<![\w-]){Regex.Escape(term)}(?![\w-])", RegexOptions.IgnoreCase)
+                .Select(match => (match.Index, match.Length))
+                .ToList();
+
+
+    /// A clause names a purpose by its tail - "For the purpose of wheel washing" against the
+    /// licence's "Industrial wheel washing". Only an unambiguous tail binds: "irrigation" ends
+    /// both "Spray irrigation" and "Trickle irrigation", so it names neither.
+    public static PurposeOfAbstraction? UniquelyNamedByTrailingPhrase(
+        IReadOnlyList<PurposeOfAbstraction> purposes,
+        string clauseText)
+    {
+        PurposeOfAbstraction? found = null;
+
+        foreach (var purpose in purposes)
+        {
+            var words = (purpose.Description ?? string.Empty)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            // Longest tail first, and never the whole description - that is the existing match.
+            for (var take = words.Length - 1; take >= 2; take--)
+            {
+                var tail = string.Join(' ', words[^take..]);
+
+                if (!Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
+                        RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
+                var alsoEndsOthers = purposes.Any(other =>
+                    !ReferenceEquals(other, purpose)
+                    && (other.Description ?? string.Empty).EndsWith(tail, StringComparison.OrdinalIgnoreCase));
+
+                if (alsoEndsOthers || found != null)
+                {
+                    return null;
+                }
+
+                found = purpose;
+                break;
+            }
+        }
+
+        return found;
+    }
+
 }

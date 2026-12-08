@@ -1381,9 +1381,8 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Single(abstractionLimitsSection9.SubResults);
 
         var section9Sub1 = abstractionLimitsSection9.SubResults[0];
-        // Ten, not nine: 6.9 is now identified. The old possibility list stopped at 6.8, so
-        // this clause carried no identifier at all. The two duplicated PerYear matches are
-        // older than this change and are on main too.
+        // The tenth is the clause identifier 6.9, which a possibility list ending at 6.8 could
+        // not match. The two duplicated PerYear matches are a separate defect and are on main.
         Assert.Equal(10, section9Sub1.SubResults.Count);
         
         perHour = section9Sub1.SubResults

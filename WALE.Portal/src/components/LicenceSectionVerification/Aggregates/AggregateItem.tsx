@@ -46,6 +46,7 @@ interface AggregateItemProps {
     pointDescriptions?: Map<string, string>;
     purposeDescriptions?: Map<string, string>;
     isNotReadOnly?: boolean;
+    currentLicenceNumber?: string;
 }
 
 const UNRECOGNISED_LINKED_LICENCE_MESSAGE = "This licence number is not in the document's current Linked Licences list";
@@ -87,6 +88,7 @@ export const AggregateItem = ({
                                    pointDescriptions,
                                    purposeDescriptions,
                                   isNotReadOnly = true,
+                                   currentLicenceNumber,
                                }: AggregateItemProps) => {
     const [errors, setErrors] = React.useState<Record<string, string>>({});
     const [showTimePeriod, setShowTimePeriod] = React.useState<boolean>(!!aggregateProp?.timePeriod);
@@ -118,7 +120,9 @@ export const AggregateItem = ({
         .map(ll => ll.licenceNumber)
         .filter((n): n is string => !!n);
     const isLinkedLicenceUnrecognised = (licenceNumber: string) =>
-        !!licenceNumber && !linkedLicenceOptionNumbers.includes(licenceNumber);
+        !!licenceNumber
+        && licenceNumber !== currentLicenceNumber
+        && !linkedLicenceOptionNumbers.includes(licenceNumber);
     const lookupPointDescription = (id?: string) => pointDescriptions?.get(id?.trim() ?? '');
     const lookupPurposeDescription = (id?: string) => purposeDescriptions?.get(id?.trim() ?? '');
 

@@ -7,6 +7,7 @@ public enum LicenceSetType
     LicencesGroupedByAbstractionLimits = 2,
     LicencesGroupedByLineage = 3,
     LicencesGroupedByOtherThenLimitsAndLineage = 4,
+    LicencesGroupedByAbstractionLimitsAsIssued = 14,
     
     // Oldies for serialisation
     AllLicencesExplicitlyReferencedAnywhere = 5,
@@ -15,7 +16,8 @@ public enum LicenceSetType
     AllLicencesIncludingImplicitlyReferenced = 8,
     FullyEncompassedIn = 9,
     PartiallyEncompassedIn = 10,
-    LicencesGroupedByOtherThenLimitsAndLinegage = 11, // Mispelling
     Others = 12,
-    Lineage = 13
+    Lineage = 13,
+    // ReSharper disable once IdentifierTypo
+    LicencesGroupedByOtherThenLimitsAndLinegage = 11, // Mispelling
 }

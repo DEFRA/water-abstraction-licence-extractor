@@ -66,10 +66,11 @@ public class LicenceSet
         return outputSb.ToString();
     }
 
-    private static string GetShortLetterType(LicenceSetType licenceSetType)
+    public static string GetShortLetterType(LicenceSetType licenceSetType)
     {
         return licenceSetType switch
         {
+            LicenceSetType.LicencesGroupedByAbstractionLimitsAsIssued => "ISS",
             LicenceSetType.LicencesGroupedByAbstractionLimits => "LIM",
             LicenceSetType.LicencesGroupedByLineage => "HIS",
             LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage => "OTH",

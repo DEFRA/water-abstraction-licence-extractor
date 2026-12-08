@@ -1292,6 +1292,8 @@ public static class AbstractionLicenceSchemaConverter
                 cacheService,
                 naldDataLookupService));
 
+        var limitsPrefix = LicenceSet.GetShortLetterType(LicenceSetType.LicencesGroupedByAbstractionLimits);
+        
         foreach (var licence in allLicences)
         {
             var singleLicenceOnlySet = new LicenceSet
@@ -1323,11 +1325,12 @@ public static class AbstractionLicenceSchemaConverter
                 continue;
             }
 
-            var aggregatesWithLinkedLicences = licence.AbstractionLimits.Aggregates!
+            var completeAggregatesWithLinkedLicences = licence.AbstractionLimits.Aggregates!
+                .Where(agg => agg.LicenceSetId?.StartsWith(limitsPrefix) == true)
                 .Where(agg => agg.LinkedLicences?.Length >= 1)
                 .ToList();
 
-            foreach (var aggregate in aggregatesWithLinkedLicences)
+            foreach (var aggregate in completeAggregatesWithLinkedLicences)
             {
                 var licencesReferencedInLimits = aggregate.LinkedLicences!
                     .Select(ln => allLicences.FirstOrDefault(l => l.LicenceNumber?.Value == ln))
@@ -3890,30 +3893,19 @@ public static class AbstractionLicenceSchemaConverter
         var timePeriod = LimitPeriodHelper.GetTimePeriod(
             siblings?.FirstOrDefault(s => s.MatchedLabelName == "DateOnly"));
 
-        var lls = abstractionLinkedLicences.ToList();
-        lls.Add(new LinkedLicence
-        {
-            LicenceNumber = licenceNumber
-        });
-
-        var ls = lls
-            .Select(ll => new Licence
-            {
-                LicenceNumber = new ValueWithConfidence<string> { Value = ll.LicenceNumber }
-            })
-            .ToArray();
-
         var aggregateLinkedLicences = abstractionLinkedLicences
             .Select(lln => lln.LicenceNumber!)
             .GroupBy(lln => lln)
             .Select(lln => lln.First())
             .ToArray();
 
-        var newAggregateLinkedLicences = new List<string>();
+        var completeAggregateLinkedLicences = new List<string>();
+        var issuedAggregateLinkedLicences = new List<string>();
 
         foreach (var aggregateLinkedLicence in aggregateLinkedLicences)
         {
-            newAggregateLinkedLicences.Add(aggregateLinkedLicence);
+            completeAggregateLinkedLicences.Add(aggregateLinkedLicence);
+            issuedAggregateLinkedLicences.Add(aggregateLinkedLicence);
             
             var (hasSuccessor, history) =
                 lookupConfiguration.LicenceNumberService.AnyNewerLicenceNumber(aggregateLinkedLicence);
@@ -3929,33 +3921,49 @@ public static class AbstractionLicenceSchemaConverter
 
             foreach (var followOn in followOns)
             {
-                if (aggregateLinkedLicences.Contains(followOn))
+                if (!aggregateLinkedLicences.Contains(followOn))
                 {
-                    continue;
+                    completeAggregateLinkedLicences.Add(followOn);
                 }
-                
-                newAggregateLinkedLicences.Add(followOn);
+
+                if (containsLegalText)
+                {
+                    issuedAggregateLinkedLicences.Add(followOn);
+                }
             }
         }
 
         // Extracting the same linked licence twice is not grounds to lose the whole licence, and
         // the guard below is deliberate and tested - so dedupe here rather than weakening it.
-        aggregateLinkedLicences = newAggregateLinkedLicences.Distinct().ToArray();
+        aggregateLinkedLicences = completeAggregateLinkedLicences.Distinct().ToArray();
 
-        if (aggregateLinkedLicences.Length != newAggregateLinkedLicences.Count)
+        if (aggregateLinkedLicences.Length != completeAggregateLinkedLicences.Count)
         {
             ConsoleHelper.WriteLine(
                 $"WARNING - {nameof(AbstractionLicenceSchemaConverter)} - dropped "
-                + $"{newAggregateLinkedLicences.Count - aggregateLinkedLicences.Length} duplicate "
+                + $"{completeAggregateLinkedLicences.Count - aggregateLinkedLicences.Length} duplicate "
                 + $"linked licence(s) for {licenceNumber}");
         }
 
         LinkedLicenceAssertions.AssertNoDuplicateLinkedLicences(aggregateLinkedLicences);
 
-        var aggregate = new Aggregate
+        var lls = abstractionLinkedLicences.ToList();
+        lls.Add(new LinkedLicence
+        {
+            LicenceNumber = licenceNumber
+        });
+        
+        var licenceArray = lls
+            .Select(ll => new Licence
+            {
+                LicenceNumber = new ValueWithConfidence<string> { Value = ll.LicenceNumber }
+            })
+            .ToArray();
+        
+        var completeAggregate = new Aggregate
         {
             LicenceSetId = abstractionLinkedLicences.Count > 0
-                ? LicenceSet.GetLicenceSetId(ls, LicenceSetType.LicencesGroupedByAbstractionLimits)
+                ? LicenceSet.GetLicenceSetId(licenceArray, LicenceSetType.LicencesGroupedByAbstractionLimits)
                 : null,
             SourceLicenceNumber = licenceNumber,
             SourceLicenceVersionId = licenceVersionId,
@@ -3973,32 +3981,53 @@ public static class AbstractionLicenceSchemaConverter
             ContainsLegalText = containsLegalText
         };
 
-        var aggregatePointsLength = aggregate.Points.Count(p => p.IsImplicit != true);
+        var aggregatePointsLength = completeAggregate.Points.Count(p => p.IsImplicit != true);
 
         // If there are no points, purposes or licences specified, then it
         // must mean it's relevant to all points and purposes
         if (aggregatePointsLength == 0
-            && aggregate.Purposes.Length == 0
+            && completeAggregate.Purposes.Length == 0
             && abstractionLinkedLicences.Count == 0)
         {
-            aggregate.Points = allPoints.Select(Point (p) => p).ToArray();
-            aggregate.Purposes = allPurposes.Select(Purpose (p) => p).ToArray();
+            completeAggregate.Points = allPoints.Select(Point (p) => p).ToArray();
+            completeAggregate.Purposes = allPurposes.Select(Purpose (p) => p).ToArray();
         }
 
         if (aggregatePointsLength > 1)
         {
-            aggregate.SubType = SubType.PointToPoint;
+            completeAggregate.SubType = SubType.PointToPoint;
         }
-        else if (aggregate.Purposes.Length > 1)
+        else if (completeAggregate.Purposes.Length > 1)
         {
-            aggregate.SubType = SubType.PurposeToPurpose;
+            completeAggregate.SubType = SubType.PurposeToPurpose;
         }
 
-        AbstractionLimitHelper.NullOutLimitLevelPointsAndPurposesIfRelevant(aggregate, aggregateAbstractionLimits);
+        AbstractionLimitHelper.NullOutLimitLevelPointsAndPurposesIfRelevant(
+            completeAggregate,
+            aggregateAbstractionLimits);
 
+        var issuedLicenceNumbers = issuedAggregateLinkedLicences.ToList();
+        issuedLicenceNumbers.Add(licenceNumber!);
+        
+        licenceArray = issuedLicenceNumbers
+            .Select(ll => new Licence
+            {
+                LicenceNumber = new ValueWithConfidence<string> { Value = ll }
+            })
+            .ToArray();
+        
+        var issuedAggregate = completeAggregate.Clone();
+        issuedAggregate.LicenceSetId = issuedAggregateLinkedLicences.Count > 0
+            ? LicenceSet.GetLicenceSetId(licenceArray, LicenceSetType.LicencesGroupedByAbstractionLimitsAsIssued)
+            : null;
+        issuedAggregate.LinkedLicences = issuedAggregateLinkedLicences.Count > 0
+            ? issuedAggregateLinkedLicences.ToArray()
+            : null;
+        
         if (!isExcludedLinkReason)
         {
-            allAggregates.Add(aggregate);
+            allAggregates.Add(completeAggregate);
+            allAggregates.Add(issuedAggregate);
         }
 
         sectionLinkedLicences.AddRange(linkedLicenceNumbers);

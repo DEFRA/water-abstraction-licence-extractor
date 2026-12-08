@@ -34,12 +34,36 @@ public class PdfPigNoOcrPdfTests
         var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
         var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
+        var dmsMapping = new Dictionary<string, DmsFileData>
+        {
+            {
+                FormattingHelper.StripForComparison("NE/026/0034/065", 3)!, new DmsFileData
+                {
+                    DestinationFileName =
+                        "ne0260034065__2eb897f3-8d88-42ae-82d4-07f6319e0523.pdf",
+                    FileId = GuidHelper.GetConsistentFileIdFromFilename(
+                        "ne0260034065__2eb897f3-8d88-42ae-82d4-07f6319e0523.pdf"),
+                    DmsPath = "Something to look for"
+                }
+            },
+            {
+                FormattingHelper.StripForComparison("NE/027/0022/043", 3)!, new DmsFileData
+                {
+                    DestinationFileName =
+                        "ne0270022043__55782027-8567-0189-4af1-ec263dd45dac.pdf",
+                    FileId = GuidHelper.GetConsistentFileIdFromFilename(
+                        "ne0270022043__55782027-8567-0189-4af1-ec263dd45dac.pdf"),
+                    DmsPath = "Something to look for"
+                }
+            }
+        };
+
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
             realAbsLicCacheService,
             realAbsLicOutputService,
             [],
-            []);
+            dmsMapping);
         
         var memoryCache = new MemoryCache(new MemoryCacheOptions());
         NaldDataLookupService = new NaldDataLookupService(AbsLicCacheService, AbsLicOutputService, memoryCache);
@@ -278,6 +302,66 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("6.2.2", licence.AbstractionLimits.Aggregates[3].DocumentIdentifier);
         Assert.Equal("6.3", licence.AbstractionLimits.Aggregates[2].DocumentIdentifier);
         Assert.Equal("6.4", licence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
+        
+        Assert.NotNull(licence.LinkedLicences);
+        Assert.Single(licence.LinkedLicences);
+    }
+    
+    [Fact]
+    public async Task Incorrect_AggregateSetIdTest()
+    {
+        // Arrange
+        var regionCode = 3;
+
+        // NOTE - This also relies on ne0270022043__55782027-8567-0189-4af1-ec263dd45dac.pdf
+        const string filename = "22722265__caf68b07-482d-1bed-2f13-ca35d40c666b.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode: regionCode);
+        var resultList = resultFull.Matches!;
+
+        // Assert
+        Assert.Equal(29, resultList.Count);
+        
+        var config = await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder);
+        
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            config,
+            AbsLicCacheService,
+            NaldDataLookupService);
+        
+        Assert.Single(licenceSets);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
+        Assert.Equal("LIM22722265-NE0270022043", licenceSets[0].LicenceSetId);
+        
+        Assert.Equal(2, licenceSets[0].Licences.Length);
+        
+        var licence =  licenceSets[0].Licences[0];
+        Assert.Equal("2/27/22/265", licence.LicenceNumber!.Value);
+
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Single(licence.AbstractionLimits.Individual);
+        
+        Assert.NotNull(licence.AbstractionLimits.Aggregates);
+//        Assert.Equal(2, licence.AbstractionLimits.Aggregates.Length);
+        Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_1-C31034", licence.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal("LIM22722265-NE0270022043", licence.AbstractionLimits.Aggregates[0].LicenceSetId);
+        Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
+        Assert.Equal("2/27/22/265", licence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.Null(licence.AbstractionLimits.Aggregates[0].Discrepancies);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations!);
+        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_1-C31034", licence.AbstractionLimits.Aggregates[0].Variations![0].Id);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
+        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
+        Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);

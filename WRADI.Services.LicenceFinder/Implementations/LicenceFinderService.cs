@@ -72,7 +72,7 @@ public sealed class LicenceFinderService(
                 var (overrides, overridesImportDate) = await overridesTask;
                 var (naldRecordsToProcess, naldAbsLicencesAndVersions, naldImportDate) = await naldDataTask;
 
-                var result = await licenceFileFinder.FindLicenceFilesWithoutFileGenerationAsync(
+                var result = await licenceFileFinder.FindLicenceFilesAsync(
                     dmsRecordsData,
                     dmsManualFixes,
                     overrides,
@@ -90,7 +90,7 @@ public sealed class LicenceFinderService(
                 
                 Console.WriteLine($"Completed FindLicenceFilesAsync with result :  {result}");
 
-                return result.ToString();
+                return result;
             }
             case "FindAllFilesToDownload":
             {
@@ -150,7 +150,7 @@ public sealed class LicenceFinderService(
 
                 var (overrides, _) = await overridesTask;
 
-                var resultFilePath = licenceFileFinder.BuildFileTemplateIdentificationExtract(
+                var resultFilePath = await licenceFileFinder.BuildFileTemplateIdentificationExtract(
                     await licenceFinderLastIterationMatchesTask,
                     overrides,
                     jpFileVersionResults);
@@ -171,7 +171,7 @@ public sealed class LicenceFinderService(
                 // API - WRADI tool all local files inventory (from S3 stuff)
                 var wradiAllLocalFilesInventoryTask = GetWradiPdfsInventoryFiles(apiBaseUrl);
 
-                var path = licenceFileFinder.FindLicenceFilesToDownload(
+                var path = await licenceFileFinder.FindLicenceFilesToDownload(
                     DmsDictionaryToList(dmsRecordsData),
                     await licenceFinderLastIterationMatchesTask,
                     await wradiAllLocalFilesInventoryTask,
@@ -189,7 +189,7 @@ public sealed class LicenceFinderService(
                 // API - Licence finder previous iteration run matches
                 var licenceFinderLastIterationMatches = await GetLicenceFinderResultsAsync(generalApiClient);
 
-                var fileName = licenceFileFinder.FindLicenceFilesToDownload_SpreadsheetCompareOnly(
+                var fileName = await licenceFileFinder.FindLicenceFilesToDownload_SpreadsheetCompareOnly(
                     DmsDictionaryToList(dmsRecordsData),
                     licenceFinderLastIterationMatches,
                     licenceFinderLastIterationMatches,
@@ -203,7 +203,7 @@ public sealed class LicenceFinderService(
                 // FLOW - Find duplicate licence files (NOT USED ANYMORE - we read the files and check the hashes)
                 var (naldRecordsToProcess, _, _) = await GetNaldDataAsync(apiBaseUrl);
 
-                var duplicateFilePath = licenceFileFinder.FindDuplicateLicenceFiles(
+                var duplicateFilePath = await licenceFileFinder.FindDuplicateLicenceFiles(
                     DmsDictionaryToList(dmsRecordsData),
                     naldRecordsToProcess);
                 

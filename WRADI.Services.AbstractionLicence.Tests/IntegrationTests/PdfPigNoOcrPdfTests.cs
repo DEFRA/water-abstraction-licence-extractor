@@ -34,12 +34,26 @@ public class PdfPigNoOcrPdfTests
         var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
         var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
+        var dmsMapping = new Dictionary<string, DmsFileData>
+        {
+            {
+                FormattingHelper.StripForComparison("NE/026/0034/065", 3)!, new DmsFileData
+                {
+                    DestinationFileName =
+                        "ne0260034065__2eb897f3-8d88-42ae-82d4-07f6319e0523.pdf",
+                    FileId = GuidHelper.GetConsistentFileIdFromFilename(
+                        "ne0260034065__2eb897f3-8d88-42ae-82d4-07f6319e0523.pdf"),
+                    DmsPath = "Something to look for"
+                }
+            }
+        };
+
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
             realAbsLicCacheService,
             realAbsLicOutputService,
             [],
-            []);
+            dmsMapping);
         
         var memoryCache = new MemoryCache(new MemoryCacheOptions());
         NaldDataLookupService = new NaldDataLookupService(AbsLicCacheService, AbsLicOutputService, memoryCache);
@@ -290,6 +304,78 @@ public class PdfPigNoOcrPdfTests
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
+    }
+    
+    [Fact]
+    public async Task Missing_LicenceSetTest()
+    {
+        // Arrange
+        var regionCode = 3;
+
+        // NOTE - This also relies on ne0260034065__2eb897f3-8d88-42ae-82d4-07f6319e0523.pdf
+        const string filename = "ne0260034067__b6b7d61b-526c-4dae-bf4b-8175701b76d7.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode: regionCode);
+        var resultList = resultFull.Matches!;
+
+        // Assert
+        Assert.Equal(31, resultList.Count);
+        
+        var config = await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder);
+        
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            config,
+            AbsLicCacheService,
+            NaldDataLookupService);
+        
+        Assert.Equal(3, licenceSets.Count);
+        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[0].LicenceSetType);
+        Assert.Equal("OTH22634095-NE0260034067", licenceSets[0].LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[1].LicenceSetType);
+        Assert.Equal("OTH22634095-NE0260034065", licenceSets[1].LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[2].LicenceSetType);
+        Assert.Equal("LIMNE0260034065-NE0260034066-NE0260034067-NE0260034068", licenceSets[2].LicenceSetId);
+        
+        Assert.Equal(4, licenceSets[2].Licences.Length);
+        
+        var licence =  licenceSets[2].Licences[2];
+        Assert.Equal("NE/026/0034/067", licence.LicenceNumber!.Value);
+
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Single(licence.AbstractionLimits.Individual);
+        
+        Assert.NotNull(licence.AbstractionLimits.Aggregates);
+        Assert.Single(licence.AbstractionLimits.Aggregates);
+        Assert.Equal("NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal("LIMNE0260034065-NE0260034066-NE0260034067-NE0260034068", licence.AbstractionLimits.Aggregates[0].LicenceSetId);
+        Assert.Equal("6.2", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
+        Assert.Equal("NE/026/0034/065", licence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Discrepancies);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons.Length);
+        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
+        Assert.Equal("NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 is a superset of its variations", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal(AggregateDifferenceReasonName.AdditionalLinkedLicences, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail);
+        Assert.Equal("There is 1 more licence (NE/026/0034/068) in NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 than in NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations!);
+        Assert.Equal("NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Variations![0].Id);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
+        Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
+        Assert.Equal("NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305 is missing 1 licence (NE/026/0034/068) that is in NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
+        Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);
+        
+        Assert.NotNull(licence.LinkedLicences);
+        Assert.Equal(4, licence.LinkedLicences.Length);
     }
     
     [Fact]

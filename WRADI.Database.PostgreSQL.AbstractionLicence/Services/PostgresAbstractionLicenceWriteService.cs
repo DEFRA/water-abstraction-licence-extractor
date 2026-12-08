@@ -184,31 +184,31 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
             });
     }
     
-    public async Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results)
+    public async Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results, string licenceType)
     {
         foreach (var result in results)
         {
-            await SaveLicenceFinderResultAsync(result);
+            await SaveLicenceFinderResultAsync(result, licenceType);
         }
     }
 
-    public async Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results)
+    public async Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results, string licenceType)
     {
         foreach (var result in results)
         {
-            await SaveVersionFileToDownloadAsync(result);
+            await SaveVersionFileToDownloadAsync(result, licenceType);
         }
     }
 
-    public async Task SaveVersionFilesAsync(List<VersionFile> results)
+    public async Task SaveVersionFilesAsync(List<VersionFile> results, string licenceType)
     {
         foreach (var result in results)
         {
-            await SaveVersionFileAsync(result);
+            await SaveVersionFileAsync(result, licenceType);
         }
     }
     
-    private async Task SaveVersionFileToDownloadAsync(VersionFileToDownload result)
+    private async Task SaveVersionFileToDownloadAsync(VersionFileToDownload result, string licenceType)
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
@@ -216,22 +216,31 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     permit_number,
                                     full_path,
                                     site_path,
-                                    library_and_file_path)
+                                    library_and_file_path,
+                                    licence_type)
                                VALUES (
                                     @PermitNumber,
                                     @FullPath,
                                     @SitePath,
-                                    @LibraryAndFilePath)
+                                    @LibraryAndFilePath,
+                                    @LicenceType)
                            """;
 
         await ExecuteAsync(
             connection,
             sql,
             0,
-            result);
+            new
+            {
+                result.PermitNumber,
+                result.FullPath,
+                result.SitePath,
+                result.LibraryAndFilePath,
+                LicenceType = licenceType
+            });
     }
     
-    private async Task SaveVersionFileAsync(VersionFile result)
+    private async Task SaveVersionFileAsync(VersionFile result, string licenceType)
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
@@ -243,7 +252,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     region_id,
                                     file_name,
                                     file_id,
-                                    file_size)
+                                    file_size,
+                                    licence_type)
                                VALUES (
                                     @PermitNumber,
                                     @FullPath,
@@ -252,60 +262,95 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     @RegionId,
                                     @FileName,
                                     @FileId,
-                                    @FileSize)
+                                    @FileSize,
+                                    @LicenceType)
                            """;
 
         await ExecuteAsync(
             connection,
             sql,
             0,
-            result);
+            new
+            {
+                result.PermitNumber,
+                result.FullPath,
+                result.SitePath,
+                result.LibraryAndFilePath,
+                result.RegionId,
+                result.FileName,
+                result.FileId,
+                result.FileSize,
+                LicenceType = licenceType
+            });
     }
 
-    public async Task ClearVersionFilesToDownloadAsync()
+    public async Task ClearVersionFilesToDownloadAsync(string licenceType)
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
-                           DELETE FROM version_files_to_download;
+                           DELETE FROM version_files_to_download
+                            WHERE licence_type = @LicenceType;
                            """;
 
         await ExecuteAsync(
             connection,
             sql,
-            0);
+            0,
+            new
+            {
+                LicenceType = licenceType
+            });
     }
     
-    public async Task ClearVersionFilesAsync()
+    public async Task ClearVersionFilesAsync(string licenceType)
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
-                           DELETE FROM version_files;
+                           DELETE FROM version_files
+                            WHERE licence_type = @LicenceType;
                            """;
 
         await ExecuteAsync(
             connection,
             sql,
-            0);
+            0,
+            new
+            {
+                LicenceType = licenceType
+            });
     }
     
-    public async Task ClearLicenceFinderResultsAsync()
+    public async Task ClearLicenceFinderResultsAsync(string licenceType)
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
-                           DELETE FROM licence_finder_result;
+                           DELETE FROM licence_finder_result
+                               WHERE licence_type = @LicenceType;
                            """;
 
         await ExecuteAsync(
             connection,
             sql,
-            0);
+            0,
+            new
+            {
+                LicenceType = licenceType
+            });
     }
     
-    private async Task SaveLicenceFinderResultAsync(LicenceFinderResult result)
+    private async Task SaveLicenceFinderResultAsync(LicenceFinderResult result, string licenceType)
     {
         await using var connection = GetPostgresConnection();
-        const string sql = """
-                           INSERT INTO licence_finder_result (
+
+        var licenceTypeSanitised = licenceType.ToLower() switch
+        {
+            "abstraction" => "Abstraction",
+            "impoundment" => "Impoundment",
+            _ => throw new Exception($"Unknown licence type: {licenceType}")
+        };
+
+        var sql = @$"
+                            INSERT INTO licence_finder_result (
                                     permit_number,
                                     dms_permit_number,
                                     file_url,
@@ -338,7 +383,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     folder_name_auto_correct,
                                     seen_in_dms_extract,
                                     we_have_downloaded,
-                                    live_licence_found)
+                                    live_licence_found,
+                                    licence_type)
                                VALUES (
                                     @PermitNumber,
                                     @DmsPermitNumber,
@@ -372,9 +418,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     @FolderNameAutoCorrect,
                                     @SeenInDmsExtract,
                                     @WeHaveDownloaded,
-                                    @LiveLicenceFound)
-                           """;
-
+                                    @LiveLicenceFound,
+                                    {licenceTypeSanitised};";
+ 
         await ExecuteAsync(
             connection,
             sql,
@@ -738,7 +784,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                licence_section_override_value,
                                notes,
                                licence_section_item_id,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            )
                            VALUES
                            (
@@ -753,7 +801,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                NULLIF(@LicenceSectionOverrideValue, '')::jsonb,
                                @Notes,
                                @LicenceSectionItemId,
-                               @DeletedDateTimeUtc
+                               @DeletedDateTimeUtc,
+                               @ImportedDateTimeUtc,
+                               @ImportedFromProcessRunId
                            );
                            """;
 
@@ -815,7 +865,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                notes,
                                licence_section_item_id,
                                licence_section_snapshot_value,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            )
                            SELECT
                                @BackupVersion,
@@ -830,7 +882,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                notes,
                                licence_section_item_id,
                                licence_section_snapshot_value,
-                               deleted_date_time_utc
+                               deleted_date_time_utc,
+                               imported_date_time_utc,
+                               imported_from_process_run_id
                            FROM licence_section_verification;
                            """;
 

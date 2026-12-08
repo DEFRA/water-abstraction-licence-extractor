@@ -19,17 +19,17 @@ public interface IAbstractionLicenceDatabaseWriteService
 
     Task<int> DeleteLicenceSectionVerificationsAsync(IEnumerable<int> licenceSectionVerificationIds);
 
-    Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results);
-
-    Task ClearLicenceFinderResultsAsync();
-
-    Task ClearVersionFilesAsync();
-
-    Task ClearVersionFilesToDownloadAsync();
+    Task SaveLicenceFinderResultsAsync(List<LicenceFinderResult> results, string licenceType);
     
-    Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results);
+    Task ClearLicenceFinderResultsAsync(string licenceType);
 
-    Task SaveVersionFilesAsync(List<VersionFile> results);
+    Task ClearVersionFilesAsync(string licenceType);
+
+    Task ClearVersionFilesToDownloadAsync(string licenceType);
+    
+    Task SaveVersionFilesToDownloadAsync(List<VersionFileToDownload> results, string licenceType);
+
+    Task SaveVersionFilesAsync(List<VersionFile> results, string licenceType);
     
     public Task<int> SaveLicenceSetAsync(string licenceSetId, string shortLicenceSetId, int processRunId);
 

@@ -108,21 +108,26 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
             <td>{((item.points?.length ?? 0) > 0 ? <UnorderedListOfStrings items={item.points!}/> : '--')}</td>
             <td>{dashesIfNullOrZero(item.limitsCount)}</td>
             <td>
-                {item.aggregates != null && item.aggregates!.length > 0 &&
+                {item.aggregates && item.aggregates.length > 0 ? (
                     <ul>
-                        {item.aggregates.map((aggregate) => {
-                            return (
-                                <li>
-                                    {toShortId(aggregate.id)}
-                                    <NaldTag containedIn={aggregate.containedIn}/>
-                                    <DocumentTag containedIn={aggregate.containedIn}/>
-                                </li>);
-                        })}
+                        {item.aggregates.map((aggregate) => (
+                            <li
+                                key={aggregate.id}
+                                style={{
+                                    color: item.licenceNumber !== aggregate.sourceLicenceNumber
+                                        ? '#888'
+                                        : 'inherit'
+                                }}
+                            >
+                                {toShortId(aggregate.id)}
+                                <NaldTag containedIn={aggregate.containedIn} />
+                                <DocumentTag containedIn={aggregate.containedIn} />
+                            </li>
+                        ))}
                     </ul>
-                }
-                {(item.aggregates === null || item.aggregates!.length === 0) &&
+                ) : (
                     <span>--</span>
-                }
+                )}
             </td>
             <td>{(item.ocr ? "True" : "False")}</td>
             <td>

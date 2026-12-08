@@ -10,6 +10,7 @@ public static class ServiceCollectionExtensions
         string s3RegionName,
         string s3IngressBucketName,
         string s3AssetsBucketName,
+        string s3LicenceFinderBucketName,
         string? s3AccessKey,
         string? s3SecretKey,
         string? s3SessionToken)
@@ -18,6 +19,7 @@ public static class ServiceCollectionExtensions
             s3RegionName,
             s3IngressBucketName,
             s3AssetsBucketName,
+            s3LicenceFinderBucketName,
             s3AccessKey,
             s3SecretKey,
             s3SessionToken));

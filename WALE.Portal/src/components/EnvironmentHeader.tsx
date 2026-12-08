@@ -29,9 +29,7 @@ export function EnvironmentHeader() {
 
                 const run = runs.find(r => r.processRunId === processRunId);
 
-                setRunLabel(run?.name && run?.description
-                    ? `${run.name} (${run.description})`
-                    : run?.name || run?.description || null);
+                setRunLabel(run?.name || run?.description || null);
             })
             .catch(error => {
                 console.warn('Could not load the process run name', error);

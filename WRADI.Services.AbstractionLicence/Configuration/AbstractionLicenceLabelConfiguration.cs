@@ -77,6 +77,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new("FURTHER PROVISIONS[END_OF_LINE]") { LineMustStartWith = true },
                     new("Additional Information[END_OF_LINE]") { LineMustStartWith = true },
                     new("Would you like to find out") { LineMustStartWith = true },
+                    new("SCHEDULE OF CONDITIONS B[END_OF_LINE]"),
                     new("[END_OF_BLOCK]")
                 ],
                 Remove =

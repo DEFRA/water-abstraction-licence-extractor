@@ -147,13 +147,23 @@ public class FileSystemOutputService(string outputFolder) : IOutputService
         var images = await pdfDocument.GetPageAsSkBitmapAsync(pageNumber, noOcrServiceName);
         var size = 0;
 
-        foreach (var (provider, bitmap) in images)
+        try
         {
-            var imgOutputFilename = imagePaths
-                .First(x => x.ProviderName == provider)
-                .ImageReference!;
-            
-            size += await SaveAsJpegAsync(bitmap, imgOutputFilename);
+            foreach (var (provider, bitmap) in images)
+            {
+                var imgOutputFilename = imagePaths
+                    .First(x => x.ProviderName == provider)
+                    .ImageReference!;
+
+                size += await SaveAsJpegAsync(bitmap, imgOutputFilename);
+            }
+        }
+        finally
+        {
+            foreach (var (_, bitmap) in images)
+            {
+                bitmap.Dispose();
+            }
         }
 
         return size;

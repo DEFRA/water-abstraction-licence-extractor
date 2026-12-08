@@ -2312,10 +2312,9 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
 
-    /// Longest first, so "6.12" is tried before "6.1". With the old shortest-first list and
-    /// `LineMustStartWith`, 6.10 to 6.12 all matched "6.1" - which is why one licence reports the
-    /// same clause three times, and why appending higher numbers to the end of that list changed
-    /// nothing.
+    /// Longest first, so "6.12" is tried before "6.1" - with `LineMustStartWith`, 6.10 to 6.12
+    /// all match "6.1" otherwise. Appending higher numbers to the end of a shortest-first list
+    /// does nothing, so do not try it.
     private static List<TextToMatch> GetDocumentIdentifierPossibilities(int prefix)
     {
         var candidates = new List<string>();

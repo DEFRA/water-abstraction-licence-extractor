@@ -719,9 +719,8 @@ public static class AggregateHelper
 
         foreach (var otherAggregate in otherAggregates)
         {
-            // Its own source licence, not every candidate's. Pooling them let a sibling in the same
-            // call supply the licence this candidate was missing, and rebuilding the pooled list per
-            // candidate was the other half of the 360s.
+            // Pooling every candidate's source licence let a sibling supply the one this aggregate
+            // was missing, so a group could match on a licence it never names.
             var otherAggregateSetLicenceIds = (otherAggregate.LinkedLicences ?? [])
                 .Append(otherAggregate.SourceLicenceNumber!)
                 .Distinct()
@@ -1221,11 +1220,9 @@ public static class AggregateHelper
             : null;
     }
 
-    /// Where a limit group spans more than its own clause, the position at which the next sibling
-    /// clause begins. The group is split only at "and licence" and "so that no more", so a clause
-    /// sitting before an aggregate clause otherwise inherits its text, its purposes and its points
-    /// - which is what makes those clauses read as aggregates. Measured: 6.1.1 ran to 586
-    /// characters and took in both 6.1.2's purpose and 6.1.3's aggregate sentence.
+    /// A group is split only at "and licence" and "so that no more", so without this a clause
+    /// sitting before an aggregate clause inherits its text, its purposes and its points - which
+    /// is what makes those clauses read as aggregates.
     public static (int Page, int Line)? NextClauseStart(
         IReadOnlyList<DocumentLine>? lines,
         string? documentIdentifier)

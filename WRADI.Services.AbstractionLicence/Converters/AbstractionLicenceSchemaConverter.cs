@@ -3214,6 +3214,13 @@ public static class AbstractionLicenceSchemaConverter
                 "points?",
                 documentPoint.Id);
 
+            // "From point of abstraction 2.1:" names a point with no "condition" keyword for
+            // CitedByConditionNumber to anchor on. Purposes bind through both matchers.
+            var textContainsPointName9 = LimitQualifierHelper.CitedDirectly(
+                qualifierSearchText,
+                "points?",
+                documentPoint.Id);
+
             var textContainsPoint = textContainsPointName1
                                     || textContainsPointName2
                                     || textContainsPointName3
@@ -3221,7 +3228,8 @@ public static class AbstractionLicenceSchemaConverter
                                     || textContainsPointName5
                                     || textContainsPointName6
                                     || textContainsPointName7
-                                    || textContainsPointName8;
+                                    || textContainsPointName8
+                                    || textContainsPointName9;
 
             if (!textContainsPoint || limitPoints?.Any(lp => lp.Id == documentPoint.Name) == true)
             {

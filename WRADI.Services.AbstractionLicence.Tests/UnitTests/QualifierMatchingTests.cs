@@ -32,6 +32,17 @@ public class QualifierMatchingTests
             "6.1 For Purpose 4.12", Purposes, "4.1"));
 
     [Theory]
+    [InlineData("6.1 From point of abstraction 2.1: 10 cubic metres per hour", "2.1", true)]
+    [InlineData("6.1 From point of abstraction 2.1: 10 cubic metres per hour", "2.2", false)]
+    [InlineData("6.3 From points of abstraction 2.1 and 2.2: 5 cubic metres per hour", "2.1", true)]
+    [InlineData("6.3 From points of abstraction 2.1 and 2.2: 5 cubic metres per hour", "2.2", true)]
+    [InlineData("6.1 From point of abstraction 2.10: 10 cubic metres per hour", "2.1", false)]
+    [InlineData("6.1 10 cubic metres per hour", "2.1", false)]
+    public void CitedDirectly_BindsAPointNamedWithoutTheConditionKeyword(
+        string text, string identifier, bool expected) =>
+        Assert.Equal(expected, LimitQualifierHelper.CitedDirectly(text, Points, identifier));
+
+    [Theory]
     [InlineData("6.1 For the purpose of condition 4.1", "4.1", true)]
     [InlineData("6.1 For the purpose of condition 4.1", "4.2", false)]
     [InlineData("6.3 for the points specified in conditions 2.1 and 2.2 shall not exceed", "2.1", true)]

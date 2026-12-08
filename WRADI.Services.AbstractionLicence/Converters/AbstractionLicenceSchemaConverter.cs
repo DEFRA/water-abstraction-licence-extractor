@@ -2312,33 +2312,14 @@ public static class AbstractionLicenceSchemaConverter
         INaldDataLookupService naldDataLookupService,
         List<Licence> allLicences)
     {
-        var strippedLlNumbers = FormattingHelper.StripForComparisonMultipleOptions(
+        var strippedLlNumbers = LinkedLicenceDecisions.StrippedFormsToTry(
             linkedLicence.LicenceNumber,
             GetRegionIdOrDefault(
                 linkedLicence.RegionId,
                 $"{primaryLicence.LicenceNumber} {linkedLicence.LicenceNumber}"));
 
-        if (strippedLlNumbers.Count == 0)
-        {
-            return null;
-        }
-
-        var continueOuter = false;
-
-        foreach (var strippedLlNumber in strippedLlNumbers)
-        {
-            // Already found it
-            if (allLicences.Any(returnLicence =>
-                    FormattingHelper.StripForComparison(
-                        returnLicence.LicenceNumber?.Value,
-                        returnLicence.RegionId ?? GeneralConstants.UnsetRegionCode) == strippedLlNumber))
-            {
-                continueOuter = true;
-                break;
-            }
-        }
-
-        if (continueOuter)
+        if (strippedLlNumbers.Count == 0
+            || LinkedLicenceDecisions.IsAlreadyHeld(strippedLlNumbers, allLicences))
         {
             return null;
         }
@@ -2347,23 +2328,13 @@ public static class AbstractionLicenceSchemaConverter
             linkedLicence.LicenceNumber,
             lookupConfiguration.CacheService);
 
-        var foundDmsData = dmsFileData != null;
-
-        var destinationFileId = dmsFileData?.FileId;
-        var destinationFileName = dmsFileData?.DestinationFileName;
-
-        var missingDmsData = !foundDmsData;
-        var missingFileId = destinationFileId == Guid.Empty || destinationFileId == null;
-        var missingFilename = string.IsNullOrEmpty(destinationFileName);
         var primaryRegionId = GetRegionIdOrDefault(primaryLicence.RegionId, primaryLicence.LicenceNumber?.Value);
+        var destinationFileName = dmsFileData?.DestinationFileName;
+        var missingDocumentStatus = LinkedLicenceDecisions.MissingDocumentStatus(dmsFileData);
 
-        if (missingDmsData || missingFileId || missingFilename)
+        if (missingDocumentStatus != null)
         {
-            var status = ScrapeStatus.NotFound;
-
-            if (missingDmsData) {}
-            else if (missingFilename) status = ScrapeStatus.PathMissing;
-            else if (missingFileId) status = ScrapeStatus.FileIdMissing;
+            var status = missingDocumentStatus.Value;
 
             return new Licence
             {
@@ -2378,7 +2349,7 @@ public static class AbstractionLicenceSchemaConverter
             primaryRegionId);
 
         var clonedConfig = lookupConfiguration.Clone();
-        clonedConfig.RegionId = naldDataLine?.FgacRegionCode ?? primaryRegionId;
+        clonedConfig.RegionId = LinkedLicenceDecisions.RegionForLookup(naldDataLine, primaryRegionId);
 
         (bool StopExecution, bool? AlreadySaved, MatchesResult? Item) relatedFileMatches;
 

@@ -100,7 +100,8 @@ public static class FileProcessServiceRegistration
                     fileService = new AwsS3FileService(
                         settings.AwsRegionName!,
                         settings.AwsS3IngressBucketName!,
-                        settings.AwsS3AssetsBucketName!,                        
+                        settings.AwsS3AssetsBucketName!,    
+                        settings.AwsS3AssetsBucketName!.Replace("assets", "licencefiles"),
                         settings.AwsAccessKey,
                         settings.AwsSecretKey,
                         settings.AwsSessionToken);

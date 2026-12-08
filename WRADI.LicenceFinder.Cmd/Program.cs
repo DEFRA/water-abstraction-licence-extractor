@@ -11,9 +11,12 @@ using var host = Host.CreateDefaultBuilder(args)
             config.AddUserSecrets(
                 System.Reflection.Assembly.GetExecutingAssembly());
     })
-    .ConfigureServices((_, services) =>
-        services.AddLicenceFinderApplication())
-    .Build();
+    .ConfigureServices((context, services) =>
+        {
+            var configuration = context.Configuration;
+            services.AddLicenceFinderApplication(configuration);
+        })
+        .Build();
 
 using var scope = host.Services.CreateScope();
 var service = scope.ServiceProvider.GetRequiredService<ILicenceFinderService>();

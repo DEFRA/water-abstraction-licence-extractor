@@ -6,6 +6,9 @@
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
         <UserSecretsId>cd328d80-b028-4189-84ec-bce4921e3f8a</UserSecretsId>
         <TargetFramework>net10.0</TargetFramework>
+        <!-- Server GC is the ASP.NET default and sizes heaps per core. The API runs on a single
+             vCPU with a 2 GB limit, where it commits far more than it uses. -->
+        <ServerGarbageCollection>false</ServerGarbageCollection>
     </PropertyGroup>
 
     <ItemGroup>

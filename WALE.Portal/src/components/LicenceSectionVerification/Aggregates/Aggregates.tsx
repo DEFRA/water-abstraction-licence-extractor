@@ -348,6 +348,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                     aggregate={aggregate}
                                     itemId={itemId}
                                     linkedLicenceOptions={linkedLicenceOptions}
+                                    currentLicenceNumber={licence?.licenceNumber?.value}
                                     pointDescriptions={pointDescriptions}
                                     purposeDescriptions={purposeDescriptions}
                                     isEditing={editingIndex === index && !isWaitingForVerification}
@@ -381,10 +382,10 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                             );
                         })}
                 </div>
-                <div style={{marginTop: '16px'}}>
+                <div style={{color: '#888',marginTop: '16px'}}>
                     <p style={{color: '#888', marginBottom: '16px', textAlign: "center"}}> {hasIncomingAggregates
-                        ? "Incoming aggregates:"
-                        : "No incoming-only aggregates"} </p>
+                        ? "Incoming Only aggregates:"
+                        : "No Incoming Only aggregates"} </p> 
                  
                         {!isLoading && !error && (editingIndex !== null && frozenOrder ? frozenOrder : getSortedIndices())
                             .map((index) => {
@@ -400,6 +401,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                                         aggregate={aggregate}
                                         itemId={itemId}
                                         linkedLicenceOptions={linkedLicenceOptions}
+                                        currentLicenceNumber={licence?.licenceNumber?.value}
                                         pointDescriptions={pointDescriptions}
                                         purposeDescriptions={purposeDescriptions}
                                         isNotReadOnly={false}

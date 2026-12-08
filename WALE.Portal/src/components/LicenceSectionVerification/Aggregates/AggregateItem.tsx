@@ -22,6 +22,7 @@ import {ContainedInEdit} from "../ContainedInEdit.tsx";
 import {VerificationActions} from "../VerificationActions.tsx";
 import {CollapsibleItem} from "../CollapsibleItem.tsx";
 import {getFlaggedItem, groupLinkedLicencesByFollowOn} from "../../../utils/verificationUtils.ts";
+import {useFileIdMap} from "../../../utils/useFileIdMap.tsx";
 
 interface AggregateItemProps {
     aggregate?: Aggregate;
@@ -45,6 +46,7 @@ interface AggregateItemProps {
     pointDescriptions?: Map<string, string>;
     purposeDescriptions?: Map<string, string>;
     isNotReadOnly?: boolean;
+    currentLicenceNumber?: string;
 }
 
 const UNRECOGNISED_LINKED_LICENCE_MESSAGE = "This licence number is not in the document's current Linked Licences list";
@@ -78,6 +80,7 @@ export const AggregateItem = ({
                                    onOverride,
                                    onRequestBusinessReview,
                                    onCompleteBusinessReview,
+                                   onOpenReport,
                                    outputListDataItem,
                                    scrapedView,
                                    history,
@@ -85,6 +88,7 @@ export const AggregateItem = ({
                                    pointDescriptions,
                                    purposeDescriptions,
                                   isNotReadOnly = true,
+                                   currentLicenceNumber,
                                }: AggregateItemProps) => {
     const [errors, setErrors] = React.useState<Record<string, string>>({});
     const [showTimePeriod, setShowTimePeriod] = React.useState<boolean>(!!aggregateProp?.timePeriod);
@@ -116,7 +120,9 @@ export const AggregateItem = ({
         .map(ll => ll.licenceNumber)
         .filter((n): n is string => !!n);
     const isLinkedLicenceUnrecognised = (licenceNumber: string) =>
-        !!licenceNumber && !linkedLicenceOptionNumbers.includes(licenceNumber);
+        !!licenceNumber
+        && licenceNumber !== currentLicenceNumber
+        && !linkedLicenceOptionNumbers.includes(licenceNumber);
     const lookupPointDescription = (id?: string) => pointDescriptions?.get(id?.trim() ?? '');
     const lookupPurposeDescription = (id?: string) => purposeDescriptions?.get(id?.trim() ?? '');
 
@@ -283,6 +289,14 @@ export const AggregateItem = ({
             onDiscard();
         }
     };
+
+    const { getFileId, getLicenceId, getMatchesResultId } = useFileIdMap();
+
+    const licenceNumber = aggregate?.sourceLicenceNumber;
+
+    const linkedLicenceId = getLicenceId(licenceNumber);
+    const linkedMatchesResultId = getMatchesResultId(licenceNumber);
+    const linkedFileId = getFileId(licenceNumber);
 
     if (isEditing) {
         return (
@@ -644,11 +658,43 @@ export const AggregateItem = ({
     return (
         <CollapsibleItem summary={summary}>
             <div style={{marginBottom: '8px'}}>
-                <p style={{margin: '0 0 8px 0', fontSize: '0.9rem'}}><strong>Id:</strong> {aggregate.id || 'N/A'}</p>
-                <p style={{margin: '0 0 8px 0', fontSize: '0.9rem', display: 'flex', gap: '24px'}}>
-                    <span><strong>Primary Type:</strong> {aggregate.primaryType || 'N/A'}</span>
-                    <span><strong>Sub Type:</strong> {aggregate.subType || 'N/A'}</span>
+                <p style={{ margin: '0 0 8px 0', fontSize: '0.9rem' }}>
+                    <strong>Id:</strong>{' '}
+                    {!isNotReadOnly && linkedFileId ? (
+                        <a
+                            style={{ color: '#888', textAlign: 'center' }}
+                            href="#"
+                            onClick={(e) => {
+                                e.preventDefault();
+
+                                onOpenReport?.(
+                                    linkedFileId,
+                                    linkedLicenceId!,
+                                    linkedMatchesResultId!
+                                );
+                            }}
+                        >
+                            {aggregate.id || 'N/A'}
+                        </a>
+                    ) : (
+                        aggregate.id || 'N/A'
+                    )}
                 </p>
+
+                <p style={{
+                    margin: '0 0 8px 0',
+                    fontSize: '0.9rem',
+                    display: 'flex',
+                    gap: '24px'
+                }}>
+    <span>
+        <strong>Primary Type:</strong> {aggregate.primaryType || 'N/A'}
+    </span>
+                    <span>
+        <strong>Sub Type:</strong> {aggregate.subType || 'N/A'}
+    </span>
+                </p>
+                
                 <p style={{margin: '0 0 8px 0', fontSize: '0.9rem'}}><strong>Document Identifier:</strong> {aggregate.documentIdentifier || 'N/A'}</p>
                 <p style={{margin: 0, fontSize: '0.9rem', whiteSpace: 'pre-wrap'}}><strong>Description:</strong> {aggregate.description || 'N/A'}</p>
             </div>

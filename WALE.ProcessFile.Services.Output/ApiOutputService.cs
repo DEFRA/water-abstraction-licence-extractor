@@ -399,22 +399,32 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
         var byteSize = 0;
         var tasks = new List<Task<int>>();
-        
-        foreach (var (providerName, bitmap) in images)
+
+        try
         {
-            tasks.Add(SavePageScreenshotTaskAsync(
-                providerName,
-                bitmap,
-                pageNumber, 
-                fileId,
-                processRunId));
+            foreach (var (providerName, bitmap) in images)
+            {
+                tasks.Add(SavePageScreenshotTaskAsync(
+                    providerName,
+                    bitmap,
+                    pageNumber,
+                    fileId,
+                    processRunId));
+            }
+
+            foreach (var task in tasks)
+            {
+                byteSize += await task;
+            }
+        }
+        finally
+        {
+            foreach (var (_, bitmap) in images)
+            {
+                bitmap.Dispose();
+            }
         }
 
-        foreach (var task in tasks)
-        {
-            byteSize += await task;
-        }
-        
         return byteSize;
     }
 

@@ -189,6 +189,62 @@ public class LicenceFileProcessor : ILicenceFileProcessor
         return outputPath;
     }
 
+    public MemoryStream GenerateExcelMemoryStream<T>(T data, string fileName, Dictionary<string, string> headerMapping)
+    {
+        if (data == null)
+        {
+            throw new ArgumentNullException(nameof(data));
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            throw new ArgumentException("File name cannot be null or empty", nameof(fileName));
+        }
+
+        // Ensure the file has .xlsx extension
+        if (!fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName += ".xlsx";
+        }
+
+        // Determine if data is a collection
+        var isCollection = typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(List<>);
+        var itemType = isCollection ? typeof(T).GetGenericArguments()[0] : typeof(T);
+
+        // Convert data to list format for uniform processing
+        var items = new List<object>();
+
+        if (isCollection)
+        {
+            var enumerable = (IEnumerable)data;
+
+            foreach (var item in enumerable)
+            {
+                items.Add(item);
+            }
+        }
+        else
+        {
+            items.Add(data);
+        }
+
+        var stream = new MemoryStream();
+
+        try
+        {
+            CreateInMemoryExcelFile(items, itemType, stream, headerMapping);
+
+            stream.Position = 0;
+
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
     public string GenerateExcel(
         IEnumerable<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)> worksheetData,
         string fileName)
@@ -222,6 +278,43 @@ public class LicenceFileProcessor : ILicenceFileProcessor
         return outputPath;
     }
 
+    public MemoryStream GenerateExcelMultipleWorksheetStream(
+        IEnumerable<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)> worksheetData, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(worksheetData);
+
+        var worksheets = worksheetData.ToList();
+
+        if (worksheets.Count == 0)
+        {
+            throw new ArgumentException(
+                "At least one worksheet must be provided",
+                nameof(worksheetData));
+        }
+
+        var stream = new MemoryStream();
+
+        try
+        {
+            using (var document = SpreadsheetDocument.Create(
+                       stream, SpreadsheetDocumentType.Workbook))
+            {
+                CreateSpreadsheetDocumentExcelFileWithWorksheets(worksheets, document);
+            }
+
+            stream.Position = 0;
+
+            return stream;
+        }
+        catch (Exception ex)
+        {
+            stream.Dispose();
+
+            throw new InvalidOperationException(
+                $"Unable to create Excel stream: {ex.Message}", ex);
+        }
+    }
+
     public List<string> FindFilesByPattern(string pattern)
     {
         if (string.IsNullOrWhiteSpace(pattern))
@@ -234,6 +327,54 @@ public class LicenceFileProcessor : ILicenceFileProcessor
         return matchingFiles
             .Distinct()
             .ToList();
+    }
+    
+    public MemoryStream GenerateExcel<T>(
+        T data,
+        Dictionary<string, string> headerMapping)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        // Determine if data is a collection
+        var isCollection = typeof(T).IsGenericType &&
+                           typeof(T).GetGenericTypeDefinition() == typeof(List<>);
+
+        var itemType = isCollection
+            ? typeof(T).GetGenericArguments()[0]
+            : typeof(T);
+
+        // Convert data to list format for uniform processing
+        var items = new List<object>();
+
+        if (isCollection)
+        {
+            var enumerable = (IEnumerable)data;
+
+            foreach (var item in enumerable)
+            {
+                items.Add(item);
+            }
+        }
+        else
+        {
+            items.Add(data);
+        }
+
+        var stream = new MemoryStream();
+
+        try
+        {
+            CreateInMemoryExcelFile(items, itemType, stream, headerMapping);
+
+            stream.Position = 0;
+
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
     }
 
     #region Private Helper Methods
@@ -586,6 +727,120 @@ public class LicenceFileProcessor : ILicenceFileProcessor
         {
             throw new InvalidOperationException($"Unable to create Excel file: {ex.Message}", ex);
         }
+    }
+
+    private static void CreateInMemoryExcelFile(List<object> items, Type itemType, MemoryStream fileStream, Dictionary<string, string>? headerMapping)
+    {
+        try
+        {
+            // Create Excel document
+            using var document = SpreadsheetDocument.Create(fileStream, SpreadsheetDocumentType.Workbook);
+
+            // Add workbook part
+            var workbookPart = document.AddWorkbookPart();
+            workbookPart.Workbook = new Workbook();
+
+            // Add worksheet part
+            var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+            worksheetPart.Worksheet = new Worksheet(new SheetData());
+
+            // Add sheet to workbook
+            var sheets = workbookPart.Workbook.AppendChild(new Sheets());
+
+            var sheet = new Sheet
+            {
+                Id = workbookPart.GetIdOfPart(worksheetPart),
+                SheetId = 1,
+                Name = "Data"
+            };
+            
+            sheets.Append(sheet);
+
+            var sheetData = worksheetPart.Worksheet.GetFirstChild<SheetData>();
+
+            // Get properties and create headers
+            var properties = GetWritableProperties(itemType, headerMapping);
+            var headers = CreateHeaders(properties, headerMapping);
+
+            // Add header row
+            AddHeaderRow(sheetData!, headers);
+
+            // Add data rows
+            AddDataRows(sheetData!, items, properties, headerMapping);
+
+            // Save the document
+            workbookPart.Workbook.Save();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Unable to create Excel file: {ex.Message}", ex);
+        }
+    }
+    
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="worksheets"></param>
+    /// <param name="document"></param>
+    private static void CreateSpreadsheetDocumentExcelFileWithWorksheets(
+        List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)> worksheets,
+        SpreadsheetDocument document)
+    {
+        // Add workbook part
+        var workbookPart = document.AddWorkbookPart();
+        workbookPart.Workbook = new Workbook();
+
+        // Add sheets collection
+        var sheets = workbookPart.Workbook.AppendChild(new Sheets());
+
+        uint sheetId = 1;
+
+        foreach (var (sheetName, headerMapping, data) in worksheets)
+        {
+            // Validate sheet name
+            var validSheetName = ValidateSheetName(sheetName);
+
+            // Add worksheet part
+            var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+            worksheetPart.Worksheet = new Worksheet(new SheetData());
+
+            // Add sheet to workbook
+            var sheet = new Sheet
+            {
+                Id = workbookPart.GetIdOfPart(worksheetPart),
+                SheetId = sheetId++,
+                Name = validSheetName
+            };
+
+            sheets.Append(sheet);
+
+            // Process data for this worksheet
+            var sheetData = worksheetPart.Worksheet.GetFirstChild<SheetData>();
+
+            // Determine data type and convert to items list
+            var (items, itemType) = ProcessWorksheetData(data);
+
+            if (items.Count == 0)
+            {
+                continue;
+            }
+
+            // Get properties and create headers
+            var properties = GetWritableProperties(itemType, headerMapping);
+            var headers = CreateHeaders(properties, headerMapping);
+
+            // Add header row
+            AddHeaderRow(sheetData!, headers);
+
+            // Add data rows
+            AddDataRows(sheetData!, items, properties, headerMapping);
+
+            // Save worksheet
+            worksheetPart.Worksheet.Save();
+        }
+
+        // Save workbook
+        workbookPart.Workbook.Save();
     }
 
     /// <summary>

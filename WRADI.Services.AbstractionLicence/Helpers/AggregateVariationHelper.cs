@@ -229,6 +229,11 @@ public static class AggregateVariationHelper
                         
                         variation.VariationReasons = variationReasons;
                         variation.PercentageSimilarity = percentageLikeness;
+
+                        if (variation.SourceLicenceNumber != sourceLicence.LicenceNumber?.Value)
+                        {
+                            variation.IsAsIssued = null;
+                        }
                     }
                 }
             }

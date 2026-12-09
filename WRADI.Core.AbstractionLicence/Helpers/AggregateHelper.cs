@@ -1024,4 +1024,50 @@ public static class AggregateHelper
 
         return returnList;
     }
+
+    public static void MakeVariationsAlphabetical(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
+    {
+        foreach (var licenceSet in licenceSets)
+        {
+            if (licenceSet.AggregateSets == null)
+            {
+                continue;
+            }
+            
+            foreach (var aggregateSet in licenceSet.AggregateSets)
+            {
+                MakeVariationsAlphabetical(aggregateSet);
+            }
+        }
+
+        MakeVariationsAlphabetical(allLicences);
+    }
+    
+    public static void MakeVariationsAlphabetical(IEnumerable<Licence> licences)
+    {
+        foreach (var licence in licences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+            
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates)
+            {
+                MakeVariationsAlphabetical(aggregate);
+            }
+        }
+    }
+
+    public static void MakeVariationsAlphabetical(Aggregate aggregate)
+    {
+        if (aggregate.Variations == null)
+        {
+            return;
+        }
+                
+        aggregate.Variations = aggregate.Variations
+            .OrderBy(v => v.Id)
+            .ToArray();
+    }
 }

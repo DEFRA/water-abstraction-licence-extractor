@@ -354,7 +354,7 @@ public class FileDataController(
         }
 
         var filtered = linkedLicences
-            .Where(ll => ll.ContainedIn?.Any(cc => cc.Direction == InformationDirection.Incoming) == true);
+            .Where(ll => ll.ContainedIn?.All(cc => cc.Direction == InformationDirection.Incoming) == true);
 
         return Ok(filtered);
     }

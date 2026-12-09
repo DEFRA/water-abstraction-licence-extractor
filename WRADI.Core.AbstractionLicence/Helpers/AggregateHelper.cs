@@ -871,7 +871,7 @@ public static class AggregateHelper
                                 newAggregates.Add(licenceAggregate);
                             }
 
-                            if (!licenceAlreadyHasAggregate)
+                            if (!licenceAlreadyHasAggregate && !newAggregates.Contains(aggregate))
                             {
                                 newAggregates.Add(aggregate);
                             }
@@ -879,7 +879,10 @@ public static class AggregateHelper
                             continue;
                         }
 
-                        newAggregates.Add(aggregate);
+                        if (!newAggregates.Contains(aggregate))
+                        {
+                            newAggregates.Add(aggregate);
+                        }
 
                         var newLinkedLicences = new List<LinkedLicence>();
                         newLinkedLicences.AddRange(licenceSetLicence.LinkedLicences);

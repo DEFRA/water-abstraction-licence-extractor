@@ -1197,8 +1197,15 @@ public static class FormattingHelper
             return true;
         }
 
-        var noPunctuationInput = new string(input.Where(c => !char.IsPunctuation(c)).ToArray());
-        return string.IsNullOrWhiteSpace(noPunctuationInput);
+        foreach (var character in input)
+        {
+            if (!char.IsWhiteSpace(character) && !char.IsPunctuation(character))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
     
     public static void NullOutSubLabels(IReadOnlyList<LabelGroupResult> matches)

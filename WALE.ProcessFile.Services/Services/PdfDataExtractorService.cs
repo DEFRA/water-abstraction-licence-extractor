@@ -1412,7 +1412,9 @@ public class PdfDataExtractorService(
             {
                 var firstWord = column.Words.FirstOrDefault();
 
-                if (firstWord == null || string.IsNullOrEmpty(column.Text))
+                var columnText = column.Text;
+
+                if (firstWord == null || string.IsNullOrEmpty(columnText))
                 {
                     continue;
                 }
@@ -1428,7 +1430,7 @@ public class PdfDataExtractorService(
                         .SelectMany(label => label.TextStart ?? [])
                         .Any(textStart =>
                             !string.IsNullOrWhiteSpace(textStart.Text)
-                            && column.Text.StartsWith(textStart.Text, StringComparison.OrdinalIgnoreCase));
+                            && columnText.StartsWith(textStart.Text, StringComparison.OrdinalIgnoreCase));
 
                     if (matchesThisGroup)
                     {

@@ -185,7 +185,8 @@ public class LicenceFileFinder : ILicenceFileFinder
     {
         try
         {
-            // Process each NALD record and find matches using rules
+            Console.WriteLine(
+                $"Start Process each NALD record and find matches using rules.");
             var (
                     licenceMatchResults,
                     unmatchedLicenceMatchResults,
@@ -201,9 +202,15 @@ public class LicenceFileFinder : ILicenceFileFinder
                     wradiToolScrapeResults,
                     licenceFinderPreviousIterationMatches,
                     wradiLocalFilesInventory);
-
+            
+            Console.WriteLine(
+                $"Completed Process each NALD record and find matches using rules.");
+            
+            Console.WriteLine(
+                $"Start Save to DB.");
             // Save to DB
             await generalApiClient.ClearLicenceFinderResultsAsync();
+            
             const int chunkSize = 1_000;
 
             var chunks = licenceMatchResults.Chunk(chunkSize);
@@ -212,6 +219,11 @@ public class LicenceFileFinder : ILicenceFileFinder
             {
                 await generalApiClient.SaveLicenceFinderResultsAsync(chunk.ToList());
             }
+            Console.WriteLine(
+                $"Completed Find Licence Files Save to DB.");
+            
+            Console.WriteLine(
+                $"Start worksheet generation for Find Licence Files.");
 
             // Generate output Excel file
             var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
@@ -235,6 +247,9 @@ public class LicenceFileFinder : ILicenceFileFinder
 
             var outputFileName = $"LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
             var firstFileMemoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
+            
+            Console.WriteLine(
+                $"Completed firstFileMemoryStream stage (without file generation) with licence matches results count - {licenceMatchResults.Count} saved to DB.");
 
             if (string.IsNullOrEmpty(regionName))
             {
@@ -267,7 +282,10 @@ public class LicenceFileFinder : ILicenceFileFinder
                 $"{regionName.Replace(" ", string.Empty)}Only_LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
 
             var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
-
+            
+            Console.WriteLine(
+                $"Completed main memory file stage for {outputFileName}.");
+            
             await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
                 StorageFolder.LicenceFinder);
 
@@ -279,7 +297,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         catch (Exception ex)
         {
             Console.WriteLine(
-                $"Error occurred while finding licence files: {ex.Message}", ex);
+                $"Exception occurred while finding licence files: {ex.Message}, {ex.StackTrace}", ex);
 
             throw new InvalidOperationException($"Error occurred while finding licence files: {ex.Message}", ex);
         }

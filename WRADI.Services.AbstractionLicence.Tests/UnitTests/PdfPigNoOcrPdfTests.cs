@@ -55,7 +55,7 @@ public class PdfPigNoOcrPdfTests
             new TestNaldDataLookupService(),
             dmsDataForFile: new DmsFileData());
         
-        // Check aggregate sets in the big group
+        // Check aggregate sets in the big group1
         const string expectedLicenceSetId = "LIM10101001-10101002";
         
         Assert.NotNull(licenceSets);
@@ -116,7 +116,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate, licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("1/01/01/002 does not link to the licences in 10101001-LVUNKNOWN-LL-10101002-C30", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal("1/01/01/002 does not link out to 1/01/01/001", licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Null(licence2.AbstractionLimits.Aggregates![0].Variations);
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);

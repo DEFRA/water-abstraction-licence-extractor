@@ -481,7 +481,7 @@ public static class AggregateHelper
 
     private static AggregateDiscrepancies? GetDiscrepanciesBetweenAggregateAndVariations(
         Aggregate aggregate,
-        string? licenceNumber,
+        Licence licence,
         List<Licence> allLicences)
     {
         AggregateDiscrepancies? returnDiscrepancy = null;
@@ -497,7 +497,7 @@ public static class AggregateHelper
                 DiscrepancyReasons = [new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate,
-                    Detail = [$"This aggregate is incoming only. Licence {licenceNumber} does not make mention of it"]
+                    Detail = [$"This aggregate is incoming only. Licence {licence.LicenceNumber?.Value} does not make mention of it"]
                 }]
             };
             
@@ -506,7 +506,7 @@ public static class AggregateHelper
 
         if (aggregate.Variations == null || aggregate.Variations.Length == 0)
         {
-            var aggregateIsOutgoing = aggregate.SourceLicenceNumber == licenceNumber;
+            var aggregateIsOutgoing = aggregate.SourceLicenceNumber == licence.LicenceNumber?.Value;
 
             AggregateDifferenceReasonName name;
             string detail;
@@ -529,8 +529,29 @@ public static class AggregateHelper
             }
             else
             {
+                var licencesInLicence = new List<string>
+                {
+                    licence.LicenceNumber!.Value!
+                };
+                
+                licencesInLicence.AddRange(
+                    licence.LinkedLicences
+                        .Where(ll => ll.ContainedIn!
+                            .Any(ci => ci.Direction == InformationDirection.Outgoing))
+                        .Select(ll => ll.LicenceNumber!));
+                
+                var licencesInAggregate = new List<string>
+                {
+                    aggregate.SourceLicenceNumber!
+                };
+                
+                licencesInAggregate.AddRange(aggregate.LinkedLicences!);
+
+                var missing = licencesInAggregate.Except(licencesInLicence);
+                var missingStr = string.Join(", ", missing);
+                
                 name = AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate;
-                detail = $"{licenceNumber} does not link to the licences in {aggregate.Id}";
+                detail = $"{licence.LicenceNumber?.Value} does not link out to {missingStr}";
             }
             
             return new AggregateDiscrepancies
@@ -631,7 +652,7 @@ public static class AggregateHelper
             {
                 aggregate.Discrepancies = GetDiscrepanciesBetweenAggregateAndVariations(
                     aggregate,
-                    licenceSet.Licences[0].LicenceNumber?.Value,
+                    licenceSet.Licences[0],
                     allLicences);
             }
         }
@@ -655,7 +676,7 @@ public static class AggregateHelper
             {
                 aggregate.Discrepancies = GetDiscrepanciesBetweenAggregateAndVariations(
                     aggregate,
-                    licence.LicenceNumber?.Value,
+                    licence,
                     allLicences);
             }
         }

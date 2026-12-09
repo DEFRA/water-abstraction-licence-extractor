@@ -1461,7 +1461,7 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, out percentageLikeness, out variationReasons));
 
                         existingIsSubSet = variationReasons
-                            .Any(r => r.Name == AggregateDifferenceReasonName.MissingLinkedLicences);
+                            .Any(r => r.Name == AggregateDifferenceReasonName.AdditionalLinkedLicences);
 
                         variations = [];
                         variations.AddRange(primary.Variations ?? []);
@@ -1472,6 +1472,12 @@ public static class AbstractionLicenceSchemaConverter
                             var previouslyMatched = primary;
                             primary = aggregate.Clone();
                             primary.IsAsIssued = false;
+
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                previouslyMatched,
+                                primary,
+                                out percentageLikeness,
+                                out variationReasons);
                             
                             variations.Add(AggregateVariation.FromAggregate(
                                 previouslyMatched,

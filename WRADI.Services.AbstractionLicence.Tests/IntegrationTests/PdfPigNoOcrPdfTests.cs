@@ -442,7 +442,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 is a superset of its variations", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.AdditionalLinkedLicences, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail);
-        Assert.Equal("There is 1 more licence (NE/026/0034/068) in NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 than in NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
+        Assert.Equal("There is 1 more licence (NE/026/0034/068) in the aggregate than in variation NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations!);
         Assert.Equal("NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Variations![0].Id);

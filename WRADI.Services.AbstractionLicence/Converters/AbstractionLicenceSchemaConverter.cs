@@ -1755,7 +1755,7 @@ public static class AbstractionLicenceSchemaConverter
             primaryLicence.LicenceNumber?.Value);
 
         AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
-        AggregateHelper.MakeVariationsAlphabetical(returnLicenceSets, allLicences);
+        AggregateHelper.MakeAggregatesAlphabetical(returnLicenceSets, allLicences);
         
         return returnLicenceSets;
     }

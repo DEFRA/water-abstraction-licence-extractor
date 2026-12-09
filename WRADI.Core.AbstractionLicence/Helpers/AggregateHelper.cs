@@ -1025,7 +1025,23 @@ public static class AggregateHelper
         return returnList;
     }
 
-    public static void MakeVariationsAlphabetical(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
+    public static void MakeAggregatesAlphabetical(List<LicenceSet> licenceSets, IReadOnlyList<Licence> allLicences)
+    {
+        foreach (var licenceSet in licenceSets)
+        {
+            if (licenceSet.AggregateSets == null)
+            {
+                continue;
+            }
+
+            licenceSet.AggregateSets = MakeAggregatesAlphabetical(licenceSet.AggregateSets);
+        }
+
+        MakeAggregatesAlphabetical(allLicences);
+        MakeVariationsAlphabetical(licenceSets, allLicences);
+    }
+    
+    private static void MakeVariationsAlphabetical(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)
         {
@@ -1043,7 +1059,7 @@ public static class AggregateHelper
         MakeVariationsAlphabetical(allLicences);
     }
     
-    public static void MakeVariationsAlphabetical(IEnumerable<Licence> licences)
+    private static void MakeVariationsAlphabetical(IEnumerable<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -1058,8 +1074,29 @@ public static class AggregateHelper
             }
         }
     }
+    
+    private static void MakeAggregatesAlphabetical(IEnumerable<Licence> licences)
+    {
+        foreach (var licence in licences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
 
-    public static void MakeVariationsAlphabetical(Aggregate aggregate)
+            licence.AbstractionLimits.Aggregates = MakeAggregatesAlphabetical(licence.AbstractionLimits.Aggregates);
+        }
+    }
+    
+    private static Aggregate[] MakeAggregatesAlphabetical(IEnumerable<Aggregate> aggregates)
+    {
+        return aggregates
+            .OrderBy(a => a.DocumentIdentifier)
+            .ThenBy(a => a.Id)
+            .ToArray();
+    }
+
+    private static void MakeVariationsAlphabetical(Aggregate aggregate)
     {
         if (aggregate.Variations == null)
         {

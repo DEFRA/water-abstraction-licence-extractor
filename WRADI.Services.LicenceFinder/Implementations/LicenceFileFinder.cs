@@ -185,7 +185,8 @@ public class LicenceFileFinder : ILicenceFileFinder
     {
         try
         {
-            // Process each NALD record and find matches using rules
+            Console.WriteLine(
+                $"Start Process each NALD record and find matches using rules.");
             var (
                     licenceMatchResults,
                     unmatchedLicenceMatchResults,
@@ -201,9 +202,15 @@ public class LicenceFileFinder : ILicenceFileFinder
                     wradiToolScrapeResults,
                     licenceFinderPreviousIterationMatches,
                     wradiLocalFilesInventory);
-
+            
+            Console.WriteLine(
+                $"Completed Process each NALD record and find matches using rules.");
+            
+            Console.WriteLine(
+                $"Start Save to DB.");
             // Save to DB
             await generalApiClient.ClearLicenceFinderResultsAsync();
+            
             const int chunkSize = 1_000;
 
             var chunks = licenceMatchResults.Chunk(chunkSize);
@@ -212,6 +219,11 @@ public class LicenceFileFinder : ILicenceFileFinder
             {
                 await generalApiClient.SaveLicenceFinderResultsAsync(chunk.ToList());
             }
+            Console.WriteLine(
+                $"Completed Find Licence Files Save to DB.");
+            
+            Console.WriteLine(
+                $"Start worksheet generation for Find Licence Files.");
 
             // Generate output Excel file
             var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>

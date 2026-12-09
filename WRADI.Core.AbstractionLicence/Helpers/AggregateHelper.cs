@@ -286,7 +286,7 @@ public static class AggregateHelper
                 {
                     Name = AggregateDifferenceReasonName.LimitHasDifferentValue,
                     Detail = [$"The limit for {sourceLimit.PeriodType} ({sourceLimit.Units}) is {sourceLimit.Value} " +
-                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {otherAggregate.Id}"]
+                        $"in the aggregate but {matchingLimits[0].Value} in this variation"]
                 });
             }
             else
@@ -320,8 +320,8 @@ public static class AggregateHelper
                 reasons.Add(new AggregateDifferenceReason
                 {
                     Name = AggregateDifferenceReasonName.LimitHasDifferentValue,
-                    Detail = [$"The limit for {otherLimit.PeriodType} ({otherLimit.Units}) is {otherLimit.Value} " +
-                        $"in {sourceAggregate.Id} but {matchingLimits[0].Value} in {sourceAggregate.Id}"]
+                    Detail = [$"The limit for {otherLimit.PeriodType} ({otherLimit.Units}) is {matchingLimits[0].Value} " +
+                        $"in the aggregate but {otherLimit.Value} in this variation"]
                 });
             }
             else
@@ -340,8 +340,8 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifferenceReason
             {
                 Name = AggregateDifferenceReasonName.CombinedTotalDifferent,
-                Detail = [$"The combined total for {otherAggregate.Id} is {otherAggregate.GetCombinedLimitValue()}, " +
-                    $"where as the combined total for {sourceAggregate.Id} is {sourceAggregate.GetCombinedLimitValue()}"]
+                Detail = [$"The combined total for the aggregate is {sourceAggregate.GetCombinedLimitValue()}, " +
+                    $"where as the combined total for this variation is {otherAggregate.GetCombinedLimitValue()}"]
             });
         }
 
@@ -531,7 +531,7 @@ public static class AggregateHelper
                 }]
             };
             
-            // TODO this is menat to be about finding things without a backlink but isnt working right
+            // TODO this is menat to be about finding things without a backlink but isn't working right
             returnDiscrepancy = new AggregateDiscrepancies
             {
                 // TODO Name?
@@ -588,6 +588,13 @@ public static class AggregateHelper
                     Name = AggregateDifferenceReasonName.IsSuperset,
                     Detail = [$"{aggregate.Id} is a superset of its variations"]
                 });
+            }
+
+            foreach (var group in groupedNewReasons)
+            {
+                group.Detail = group.Detail
+                    .Select(detail => detail.Replace("this variation", $"variation {variation.Id}"))
+                    .ToArray();
             }
             
             returnDiscrepancy.DiscrepancyReasons = groupedNewReasons.ToArray();
@@ -844,7 +851,7 @@ public static class AggregateHelper
                     var newAggregates = new List<Aggregate>();
 
                     var licenceAlreadyHasAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
-                        .Any(agg => AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _));
+                        .Any(agg => AreAggregatesSimilarEnoughToGroup(aggregate, agg, out _, out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
                     {

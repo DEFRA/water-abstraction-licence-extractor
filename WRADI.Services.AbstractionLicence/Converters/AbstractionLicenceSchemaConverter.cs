@@ -1452,18 +1452,18 @@ public static class AbstractionLicenceSchemaConverter
                     }
 
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out _, out _)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
                         AggregateDifferenceReason[] variationReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(agg, aggregate, out percentageLikeness, out variationReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, out percentageLikeness, out variationReasons));
 
                         existingIsSubSet = variationReasons
                             .Any(r => r.Name == AggregateDifferenceReasonName.MissingLinkedLicences);
 
-                        variations = new List<AggregateVariation>();
+                        variations = [];
                         variations.AddRange(primary.Variations ?? []);
                         
                         if (existingIsSubSet)
@@ -1498,10 +1498,15 @@ public static class AbstractionLicenceSchemaConverter
                         }
                         else
                         {
-                            variations.Add(AggregateVariation.FromAggregate(
-                                aggregate,
+                            var previouslyMatched = primary;
+                            primary = aggregate;
+                            
+                            var variation = AggregateVariation.FromAggregate(
+                                previouslyMatched,
                                 variationReasons,
-                                percentageLikeness));
+                                percentageLikeness);
+                            
+                            variations.Add(variation);
                         }
 
                         primary.Variations = variations.ToArray();

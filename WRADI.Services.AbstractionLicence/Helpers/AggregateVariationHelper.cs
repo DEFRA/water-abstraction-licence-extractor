@@ -220,8 +220,8 @@ public static class AggregateVariationHelper
                     foreach (var variation in matchingSourceAggregate.Variations)
                     {
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
-                            variation,
                             matchingSourceAggregate,
+                            variation,
                             out percentageLikeness,
                             out var variationReasons);
                         

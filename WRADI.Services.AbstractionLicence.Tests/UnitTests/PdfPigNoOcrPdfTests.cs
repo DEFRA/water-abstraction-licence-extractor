@@ -603,31 +603,30 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue,
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101001-LVUNKNOWN-LL-10101002-10101003-C30 " +
-            "but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60",
+        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in variation 10101003-LVUNKNOWN-LL-10101001-10101002-C60",
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent,
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where " +
-            "as the combined total for 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30",
+        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for variation 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60",
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Variations);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations!.Length);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Variations![0].Id);
-        Assert.False(licence1.AbstractionLimits.Aggregates[0].Variations![0].IsAsIssued);
+        Assert.True(licence1.AbstractionLimits.Aggregates[0].Variations![0].IsAsIssued);
         Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
         Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(100, licence1.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence1.AbstractionLimits.Aggregates[0].Variations![1].Id);
-        Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);        
+        Assert.False(licence1.AbstractionLimits.Aggregates[0].Variations![1].IsAsIssued);
+        Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101001-LVUNKNOWN-LL-10101002-10101003-C30 but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in this variation", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where as the combined total for 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for this variation is 60", licence1.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
         Assert.Equal(90, licence1.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         Assert.False(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -659,6 +658,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence2.AbstractionLimits.Aggregates);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Id);
+        Assert.True(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence2.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -673,30 +673,28 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue,
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101002-LVUNKNOWN-LL-10101001-10101003-C30 " +
-            "but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60",
+        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in variation 10101003-LVUNKNOWN-LL-10101001-10101002-C60",
             licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent,
             licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where " +
-            "as the combined total for 10101002-LVUNKNOWN-LL-10101001-10101003-C30 is 30",
+        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for variation 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60",
             licence2.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Variations![0].Id);
+        Assert.True(licence2.AbstractionLimits.Aggregates[0].Variations![0].IsAsIssued);
         Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
         Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence2.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(100, licence1.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence2.AbstractionLimits.Aggregates[0].Variations![1].Id);
+        Assert.False(licence2.AbstractionLimits.Aggregates[0].Variations![1].IsAsIssued);
         Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60 " +
-            "but 30 in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in this variation", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail);
-        Assert.Equal("The combined total for 10101002-LVUNKNOWN-LL-10101001-10101003-C30 is 30, where " +
-            "as the combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for this variation is 60", licence2.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
         Assert.Equal(90, licence1.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         Assert.Single(licence2.LicenceSets);
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
@@ -719,6 +717,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence3.AbstractionLimits.Aggregates);
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence3.AbstractionLimits.Aggregates[0].Id);
+        Assert.True(licence3.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence3.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -731,29 +730,31 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail.Length);
-        Assert.Equal("The limit for PerDay (cubic meters) is 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60 but 30 in 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
-        Assert.Equal("The limit for PerDay (cubic meters) is 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60 but 30 in 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[1]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in variation 10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in variation 10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[1]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail.Length);
-        Assert.Equal("The combined total for 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30, where as the combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
-        Assert.Equal("The combined total for 10101002-LVUNKNOWN-LL-10101001-10101003-C30 is 30, where as the combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
+        Assert.Equal("The combined total for the aggregate is 60, where as the combined total for variation 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 60, where as the combined total for variation 10101002-LVUNKNOWN-LL-10101001-10101003-C30 is 30", licence3.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[1]);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![0].Id);
+        Assert.False(licence3.AbstractionLimits.Aggregates[0].Variations![0].IsAsIssued);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101001-LVUNKNOWN-LL-10101002-10101003-C30 but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in this variation", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[1].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where as the combined total for 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 60, where as the combined total for this variation is 30", licence3.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[1].Detail[0]);
         Assert.Equal(90, licence3.AbstractionLimits.Aggregates[0].Variations![0].PercentageSimilarity);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].Variations![1].Id);
+        Assert.False(licence3.AbstractionLimits.Aggregates[0].Variations![1].IsAsIssued);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101002-LVUNKNOWN-LL-10101001-10101003-C30 but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in this variation", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Name);
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where as the combined total for 10101002-LVUNKNOWN-LL-10101001-10101003-C30 is 30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 60, where as the combined total for this variation is 30", licence3.AbstractionLimits.Aggregates[0].Variations![1].VariationReasons[1].Detail[0]);
         Assert.Equal(90, licence3.AbstractionLimits.Aggregates[0].Variations![1].PercentageSimilarity);
         Assert.Single(licence3.LicenceSets);
         Assert.Equal(expectedLicenceSetId, licence3.LicenceSets[0].LicenceSetId);
@@ -785,10 +786,10 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(2, licenceSets[0].AggregateSets![0].Variations![1].VariationReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.LimitHasDifferentValue, licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[0].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in 10101001-LVUNKNOWN-LL-10101002-10101003-C30 but 60 in 10101003-LVUNKNOWN-LL-10101001-10101002-C60", licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in this variation", licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[0].Detail[0]);
         Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[1].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[1].Detail);
-        Assert.Equal("The combined total for 10101003-LVUNKNOWN-LL-10101001-10101002-C60 is 60, where as the combined total for 10101001-LVUNKNOWN-LL-10101002-10101003-C30 is 30", licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for this variation is 60", licenceSets[0].AggregateSets![0].Variations![1].VariationReasons[1].Detail[0]);
         Assert.Equal(90, licenceSets[0].AggregateSets![0].Variations![1].PercentageSimilarity);
         Assert.Equal(2, licenceSets[0].AggregateSets![0].Variations![1].LinkedLicences!.Length);
         Assert.Single(licenceSets[0].AggregateSets![0].Variations![1].Limits);

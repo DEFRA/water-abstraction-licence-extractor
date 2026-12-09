@@ -857,7 +857,14 @@ public static class AggregateHelper
                     
                     if (licenceSetLicence.AbstractionLimits.Aggregates == null)
                     {
-                        licenceSetLicence.AbstractionLimits.Aggregates = [aggregate.Clone()];
+                        var newAggregate = aggregate.Clone();
+
+                        if (newAggregate.SourceLicenceNumber != licenceSetLicence.LicenceNumber?.Value)
+                        {
+                            newAggregate.IsAsIssued = false;
+                        }
+                        
+                        licenceSetLicence.AbstractionLimits.Aggregates = [newAggregate];
                         continue;
                     }
 

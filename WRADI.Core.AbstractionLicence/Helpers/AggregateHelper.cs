@@ -50,7 +50,12 @@ public static class AggregateHelper
         Aggregate sourceAggregate,
         Aggregate otherAggregate)
     {
-        var (percentageLikeness, _) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
+        var (percentageLikeness, _) = CalculateAggregatesSimilarity(
+            sourceAggregate,
+            otherAggregate,
+            ReasonPerspective.Aggregate
+            );
+        
         const int equalityCutoff = 100;
         
         return percentageLikeness == equalityCutoff;
@@ -59,18 +64,26 @@ public static class AggregateHelper
     public static bool AreAggregatesSimilarEnoughToGroup(
         Aggregate sourceAggregate,
         Aggregate otherAggregate,
+        ReasonPerspective reasonPerspective,
         out int? percentageLikeness,
         out AggregateDifferenceReason[] reasons)
     {
-        (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate);
+        (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate, reasonPerspective);
         const int similarCutoff = 90;
         
         return percentageLikeness >= similarCutoff;
     }
 
+    public enum ReasonPerspective
+    {
+        Aggregate = 1,
+        Variation = 2
+    }
+    
     private static (int PercentageLikeness, AggregateDifferenceReason[] Reasons) CalculateAggregatesSimilarity(
         Aggregate sourceAggregate,
-        Aggregate otherAggregate)
+        Aggregate otherAggregate,
+        ReasonPerspective reasonPerspective)
     {
         var reasons = new List<AggregateDifferenceReason>();
         
@@ -95,6 +108,8 @@ public static class AggregateHelper
                 Detail = [detail]
             });
         }
+        
+        var isFromAggregatePerspective = reasonPerspective == ReasonPerspective.Aggregate;
 
         var allSourceLicenceNumbers = AllLicenceNumbers(sourceAggregate);
         var allOtherLicenceNumbers = AllLicenceNumbers(otherAggregate);
@@ -115,7 +130,9 @@ public static class AggregateHelper
                 
                 reasons.Add(new AggregateDifferenceReason
                 {
-                    Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
+                    Name = isFromAggregatePerspective
+                        ? AggregateDifferenceReasonName.AdditionalLinkedLicences
+                        : AggregateDifferenceReasonName.MissingLinkedLicences,
                     Detail = [
                         isMultiple
                             ? $"There are {diff} more licences ({additionalStr}) in the aggregate than " +
@@ -174,7 +191,9 @@ public static class AggregateHelper
                 {
                     reasons.Add(new AggregateDifferenceReason
                     {
-                        Name = AggregateDifferenceReasonName.AdditionalLinkedLicences,
+                        Name = isFromAggregatePerspective
+                            ? AggregateDifferenceReasonName.AdditionalLinkedLicences
+                            : AggregateDifferenceReasonName.MissingLinkedLicences,
                         Detail = [$"The linked licence {sourceLinkedLicence} in the aggregate was not " +
                             $"contained in this variation"]
                     });
@@ -544,7 +563,8 @@ public static class AggregateHelper
         {
             var (_, discrepancyReasons) = CalculateAggregatesSimilarity(
                 aggregate,
-                variation);
+                variation,
+                ReasonPerspective.Aggregate);
 
             discrepancyReasons = discrepancyReasons
                 .Where(reason => reason.Name != AggregateDifferenceReasonName.DifferentOrderOnly)
@@ -850,7 +870,7 @@ public static class AggregateHelper
                     var newAggregates = new List<Aggregate>();
 
                     var licenceAlreadyHasAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
-                        .Any(agg => AreAggregatesSimilarEnoughToGroup(aggregate, agg, out _, out _));
+                        .Any(agg => AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
                     {

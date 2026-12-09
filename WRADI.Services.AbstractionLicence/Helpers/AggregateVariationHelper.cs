@@ -177,6 +177,7 @@ public static class AggregateVariationHelper
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
+                            AggregateHelper.ReasonPerspective.Aggregate,
                             out percentageLikeness,
                             out _));
 
@@ -222,6 +223,7 @@ public static class AggregateVariationHelper
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             matchingSourceAggregate,
                             variation,
+                            AggregateHelper.ReasonPerspective.Variation,
                             out percentageLikeness,
                             out var variationReasons);
                         

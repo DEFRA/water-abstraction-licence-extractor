@@ -235,6 +235,9 @@ public class LicenceFileFinder : ILicenceFileFinder
 
             var outputFileName = $"LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
             var firstFileMemoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
+            
+            Console.WriteLine(
+                $"Completed firstFileMemoryStream stage (without file generation) with licence matches results count - {licenceMatchResults.Count} saved to DB.");
 
             if (string.IsNullOrEmpty(regionName))
             {
@@ -267,7 +270,10 @@ public class LicenceFileFinder : ILicenceFileFinder
                 $"{regionName.Replace(" ", string.Empty)}Only_LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
 
             var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
-
+            
+            Console.WriteLine(
+                $"Completed main memory file stage for {outputFileName}.");
+            
             await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
                 StorageFolder.LicenceFinder);
 
@@ -279,7 +285,7 @@ public class LicenceFileFinder : ILicenceFileFinder
         catch (Exception ex)
         {
             Console.WriteLine(
-                $"Error occurred while finding licence files: {ex.Message}", ex);
+                $"Exception occurred while finding licence files: {ex.Message}, {ex.StackTrace}", ex);
 
             throw new InvalidOperationException($"Error occurred while finding licence files: {ex.Message}", ex);
         }

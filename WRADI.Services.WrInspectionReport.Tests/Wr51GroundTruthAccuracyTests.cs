@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -440,114 +441,149 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
         Assert.True(truthPaths.Length > 0, $"No .truth.json files found in {GroundTruthFolder}");
 
         var pdfFolder = TestConfig.PdfFolder;
-        var lookupTableExtractorService = tableExtractorService ?? new EmptyTableExtractorService();
-        var lookupConfiguration = BuildLookupConfiguration(pdfFolder, lookupTableExtractorService);
 
         // The properties cannot express "no tables", so the baseline gets an empty stub. The
         // parameter stays null: coalescing it would turn the baseline into a table-based run.
-        var detailRows = new List<DetailRow>();
-        var missingPdfs = new List<string>();
-        var extractionFailures = new List<(string SourceFile, string Error)>();
-        var fallbackUsedDocuments = new List<string>();
+        var lookupTableExtractorService = tableExtractorService ?? new EmptyTableExtractorService();
+        var lookupConfiguration = BuildLookupConfiguration(pdfFolder, lookupTableExtractorService);
+
+        var orderedTruthPaths = truthPaths.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
+
+        // A slot per document rather than a shared list, so the detail CSV keeps filename order and
+        // each document keeps truth.Fields order. Safe unsynchronised: one task writes one slot.
+        var detailRowsPerDocument = new List<DetailRow>?[orderedTruthPaths.Count];
+        var missingPdfsFound = new ConcurrentBag<string>();
+        var extractionFailuresFound = new ConcurrentBag<(string SourceFile, string Error)>();
+        var fallbackUsedDocumentsFound = new ConcurrentBag<string>();
         var t1DocumentCount = 0;
 
-        foreach (var truthPath in truthPaths.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-        {
-            var truth = JsonSerializer.Deserialize<TruthFile>(await File.ReadAllTextAsync(truthPath), JsonOptions);
-
-            if (truth?.SourceFile == null)
+        // Matches WrInspectionReportPdfPigNoOcrPdfTests, which walks the same corpus.
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, orderedTruthPaths.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 8 },
+            async (documentIndex, cancellationToken) =>
             {
-                extractionFailures.Add((Path.GetFileName(truthPath), "Could not parse truth file or missing sourceFile"));
-                continue;
-            }
+                var truthPath = orderedTruthPaths[documentIndex];
 
-            if (!File.Exists(Path.Combine(pdfFolder, truth.SourceFile)))
-            {
-                missingPdfs.Add(truth.SourceFile);
-                continue;
-            }
+                var truth = JsonSerializer.Deserialize<TruthFile>(
+                    await File.ReadAllTextAsync(truthPath, cancellationToken), JsonOptions);
 
-            var pdfDataExtractor = BuildPdfDataExtractor();
-
-            try
-            {
-                var fileId = FileHelper.ExtractFileId(truth.SourceFile);
-
-                if (fileId == null)
+                if (truth?.SourceFile == null)
                 {
-                    extractionFailures.Add((truth.SourceFile, "Could not extract file id from filename"));
-                    continue;
+                    extractionFailuresFound.Add((Path.GetFileName(truthPath), "Could not parse truth file or missing sourceFile"));
+                    return;
                 }
 
-                var dmsFileData = new DmsFileData { FileId = fileId.Value };
-
-                var pdfBytesForTableExtraction = tableExtractorService != null
-                    ? await File.ReadAllBytesAsync(Path.Combine(pdfFolder, truth.SourceFile))
-                    : null;
-
-                var (stopExecution, _, matchesResult, template) = await WrInspectionReportExtractionOrchestrator.ExtractAsync(
-                    truth.SourceFile,
-                    dmsFileData,
-                    lookupConfiguration,
-                    lookupConfiguration,
-                    [truth.SourceFile],
-                    processRunId: -99,
-                    pdfDataExtractor,
-                    tableExtractorService,
-                    pdfBytesForTableExtraction,
-                    fallbackTableExtractorService,
-                    minimumFieldsToSkipFallback);
-
-                if (stopExecution || matchesResult == null)
+                if (!File.Exists(Path.Combine(pdfFolder, truth.SourceFile)))
                 {
-                    extractionFailures.Add((truth.SourceFile, "Extraction reported StopExecution or returned no result"));
-                    continue;
+                    missingPdfsFound.Add(truth.SourceFile);
+                    return;
                 }
 
-                if (template == WrTemplateType.T1)
-                {
-                    t1DocumentCount++;
+                var pdfDataExtractor = BuildPdfDataExtractor();
 
-                    if (fallbackTableExtractorService != null
-                        && matchesResult.Matches!.Any(m => m.ServiceName == fallbackTableExtractorService.Name))
+                try
+                {
+                    var fileId = FileHelper.ExtractFileId(truth.SourceFile);
+
+                    if (fileId == null)
                     {
-                        fallbackUsedDocuments.Add(truth.SourceFile);
-                    }
-                }
-
-                var form = WrInspectionReportSchemaConverter.ToForm(matchesResult, dmsFileData, template);
-                var templateName = template.ToString();
-
-                foreach (var (fieldName, truthField) in truth.Fields)
-                {
-                    string? extractedRaw = null;
-
-                    if (!UnmodeledFields.Contains(fieldName) && !FieldExtractors.TryGetValue(fieldName, out _))
-                    {
-                        // Schema drift between the golden set and this test, surfaced not skipped.
-                        extractionFailures.Add((truth.SourceFile, $"No extractor registered for ground-truth field '{fieldName}'"));
-                        continue;
+                        extractionFailuresFound.Add((truth.SourceFile, "Could not extract file id from filename"));
+                        return;
                     }
 
-                    if (!UnmodeledFields.Contains(fieldName))
+                    var dmsFileData = new DmsFileData { FileId = fileId.Value };
+
+                    var pdfBytesForTableExtraction = tableExtractorService != null
+                        ? await File.ReadAllBytesAsync(Path.Combine(pdfFolder, truth.SourceFile), cancellationToken)
+                        : null;
+
+                    var (stopExecution, _, matchesResult, template) = await WrInspectionReportExtractionOrchestrator.ExtractAsync(
+                        truth.SourceFile,
+                        dmsFileData,
+                        lookupConfiguration,
+                        lookupConfiguration,
+                        [truth.SourceFile],
+                        processRunId: -99,
+                        pdfDataExtractor,
+                        tableExtractorService,
+                        pdfBytesForTableExtraction,
+                        fallbackTableExtractorService,
+                        minimumFieldsToSkipFallback);
+
+                    if (stopExecution || matchesResult == null)
                     {
-                        extractedRaw = FieldExtractors[fieldName](form);
+                        extractionFailuresFound.Add((truth.SourceFile, "Extraction reported StopExecution or returned no result"));
+                        return;
                     }
 
-                    var outcome = Classify(fieldName, truthField, extractedRaw);
+                    if (template == WrTemplateType.T1)
+                    {
+                        Interlocked.Increment(ref t1DocumentCount);
 
-                    detailRows.Add(new DetailRow(truth.SourceFile, templateName, fieldName, outcome.ToString(), truthField.TruthValue, extractedRaw));
+                        if (fallbackTableExtractorService != null
+                            && matchesResult.Matches!.Any(m => m.ServiceName == fallbackTableExtractorService.Name))
+                        {
+                            fallbackUsedDocumentsFound.Add(truth.SourceFile);
+                        }
+                    }
+
+                    var form = WrInspectionReportSchemaConverter.ToForm(matchesResult, dmsFileData, template);
+                    var templateName = template.ToString();
+                    var documentDetailRows = new List<DetailRow>();
+
+                    foreach (var (fieldName, truthField) in truth.Fields)
+                    {
+                        string? extractedRaw = null;
+
+                        if (!UnmodeledFields.Contains(fieldName) && !FieldExtractors.TryGetValue(fieldName, out _))
+                        {
+                            // Schema drift between the golden set and this test, surfaced not skipped.
+                            extractionFailuresFound.Add((truth.SourceFile, $"No extractor registered for ground-truth field '{fieldName}'"));
+                            continue;
+                        }
+
+                        if (!UnmodeledFields.Contains(fieldName))
+                        {
+                            extractedRaw = FieldExtractors[fieldName](form);
+                        }
+
+                        var outcome = Classify(fieldName, truthField, extractedRaw);
+
+                        documentDetailRows.Add(new DetailRow(truth.SourceFile, templateName, fieldName, outcome.ToString(), truthField.TruthValue, extractedRaw));
+                    }
+
+                    detailRowsPerDocument[documentIndex] = documentDetailRows;
                 }
-            }
-            catch (Exception ex)
-            {
-                extractionFailures.Add((truth.SourceFile, ex.Message));
-            }
-            finally
-            {
-                pdfDataExtractor.Dispose();
-            }
-        }
+                catch (Exception ex)
+                {
+                    extractionFailuresFound.Add((truth.SourceFile, ex.Message));
+                }
+                finally
+                {
+                    pdfDataExtractor.Dispose();
+                }
+            });
+
+        var detailRows = detailRowsPerDocument
+            .Where(rows => rows != null)
+            .SelectMany(rows => rows!)
+            .ToList();
+
+        // Sorted out of the bags: both are printed, and extractionFailures is joined into the
+        // assert message at the end, so completion order would make a run report differently.
+        var missingPdfs = missingPdfsFound
+            .OrderBy(sourceFile => sourceFile, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var extractionFailures = extractionFailuresFound
+            .OrderBy(failure => failure.SourceFile, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(failure => failure.Error, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var fallbackUsedDocuments = fallbackUsedDocumentsFound
+            .OrderBy(sourceFile => sourceFile, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         Directory.CreateDirectory(OutputService.OutputFolder!);
 

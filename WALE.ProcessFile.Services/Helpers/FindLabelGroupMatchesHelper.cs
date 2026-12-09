@@ -757,7 +757,9 @@ public static class FindLabelGroupMatchesHelper
                 continue;
             }
 
-            if (realEndMarkers.Any(marker => line.Text.StartsWith(marker, StringComparison.OrdinalIgnoreCase)))
+            var lineText = line.Text;
+
+            if (realEndMarkers.Any(marker => lineText.StartsWith(marker, StringComparison.OrdinalIgnoreCase)))
             {
                 return line.Top;
             }
@@ -785,7 +787,9 @@ public static class FindLabelGroupMatchesHelper
         {
             if (newColumns.Count == 0)
             {
-                if (string.IsNullOrEmpty(matchedText) || !column.Text.Contains(matchedText))
+                var columnText = column.Text;
+
+                if (string.IsNullOrEmpty(matchedText) || !columnText.Contains(matchedText))
                 {
                     columnIndex += 1;
                     continue;
@@ -797,13 +801,13 @@ public static class FindLabelGroupMatchesHelper
                 // column already starts with matchedText.
                 var columnToAdd = column;
 
-                if (!column.Text.StartsWith(matchedText))
+                if (!columnText.StartsWith(matchedText))
                 {
-                    var indexOfMatch = column.Text.IndexOf(matchedText, StringComparison.Ordinal);
+                    var indexOfMatch = columnText.IndexOf(matchedText, StringComparison.Ordinal);
 
                     if (indexOfMatch > 0)
                     {
-                        var textFromMatch = column.Text[indexOfMatch..];
+                        var textFromMatch = columnText[indexOfMatch..];
                         var trimmedWords = DocumentLineColumn.FilterWordsFromText(column.Words, textFromMatch);
 
                         if (trimmedWords.Count > 0)

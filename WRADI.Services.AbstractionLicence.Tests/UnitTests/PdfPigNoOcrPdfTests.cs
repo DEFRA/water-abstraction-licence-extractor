@@ -596,6 +596,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence1.AbstractionLimits.Aggregates);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Id);
+        Assert.True(licence1.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Discrepancies);
         Assert.True(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.HasDiscrepancies);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons.Length);
@@ -614,6 +615,7 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Variations);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Variations!.Length);
         Assert.Equal("10101002-LVUNKNOWN-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Variations![0].Id);
+        Assert.False(licence1.AbstractionLimits.Aggregates[0].Variations![0].IsAsIssued);
         Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
         Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence1.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
@@ -887,6 +889,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence1.AbstractionLimits.Aggregates);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-10101004-C30", licence1.AbstractionLimits.Aggregates[0].Id);
+        Assert.False(licence1.AbstractionLimits.Aggregates[0].IsAsIssued); // TODO more of them
         Assert.True(licence1.AbstractionLimits.Aggregates![0].Discrepancies!.HasDiscrepancies);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons.Length);
         Assert.Equal(AggregateDifferenceReasonName.IsSuperset, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);

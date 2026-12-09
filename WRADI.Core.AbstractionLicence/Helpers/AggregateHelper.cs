@@ -431,7 +431,7 @@ public static class AggregateHelper
             .Select(group => group.First())
             .ToArray();
 
-        if (uniqueReasons.Length == 0)
+        if (uniqueReasons.Length == 0 && sourceAggregate.Id != otherAggregate.Id)
         {
             uniqueReasons = [new AggregateDifferenceReason
             {

@@ -84,7 +84,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons);
         Assert.Equal(AggregateDifferenceReasonName.NoIncomingVersionOfAggregate, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("No accompanying incoming version of this aggregate in at least one of the licences referenced", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal("No accompanying incoming link from 1/01/01/002", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Equal("LIM10101001-10101002", licence1.AbstractionLimits.Aggregates[0].LicenceSetId);
         Assert.False(licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
@@ -134,8 +134,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons);
         Assert.Equal(AggregateDifferenceReasonName.NoIncomingVersionOfAggregate, licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("No accompanying incoming version of this aggregate in at least one of the licences referenced", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal("No accompanying incoming link from 1/01/01/002", licenceSets[0].AggregateSets![0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Null(licenceSets[0].AggregateSets![0].Variations);
         Assert.Single(licenceSets[0].AggregateSets![0].LinkedLicences!);
         Assert.Single(licenceSets[0].AggregateSets![0].Limits);

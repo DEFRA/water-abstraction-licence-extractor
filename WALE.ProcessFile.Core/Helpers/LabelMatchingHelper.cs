@@ -114,14 +114,14 @@ public static class LabelMatchingHelper
         return labelText.Equals(PositionConstants.StartOfBlockMarker);
     }
 
-    private static bool ColumnStartsWithLabel(DocumentLineColumn column, string labelTextWithoutMarkers, ref bool? resultOut)
+    private static bool ColumnStartsWithLabel(string columnText, string labelTextWithoutMarkers, ref bool? resultOut)
     {
         if (resultOut.HasValue)
         {
             return resultOut.Value;
         }
         
-        var result = column.Text.StartsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase);
+        var result = columnText.StartsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase);
 
         resultOut = result;
         return result;
@@ -176,10 +176,13 @@ public static class LabelMatchingHelper
             return true;
         }
         
+        // Re-read wherever lineToCheck is reassigned below - its text changes there.
+        var lineToCheckText = lineToCheck.Text;
+
         var combinedText = nextLineToContinueOnto != null ?
-            $"{lineToCheck.Text} {nextLineToContinueOnto.Text}"
-            : lineToCheck.Text;
-        
+            $"{lineToCheckText} {nextLineToContinueOnto.Text}"
+            : lineToCheckText;
+
         foreach (var labelTextOption in labelTextOptions!)
         {
             var labelText = labelTextOption.Text;
@@ -211,7 +214,7 @@ public static class LabelMatchingHelper
             
             if (combinedTextStartCharIndex > -1)
             {
-                var startsOnLine1 = combinedTextStartCharIndex < lineToCheck.Text.Length;
+                var startsOnLine1 = combinedTextStartCharIndex < lineToCheckText.Length;
 
                 if (!startsOnLine1)
                 {
@@ -220,7 +223,7 @@ public static class LabelMatchingHelper
                 
                 labelStartCharIndex = startsOnLine1
                     ? combinedTextStartCharIndex.Value
-                    : combinedTextStartCharIndex.Value - lineToCheck.Text.Length;
+                    : combinedTextStartCharIndex.Value - lineToCheckText.Length;
                 labelStartLineNumber = startsOnLine1
                     ? lineToCheck.LineNumber
                     : nextLineToContinueOnto!.LineNumber;
@@ -229,10 +232,10 @@ public static class LabelMatchingHelper
                     : nextLineToContinueOnto!.PageNumber;
                 
                 var combinedTextEndCharIndex = combinedTextStartCharIndex + labelTextWithoutMarkers.Length;
-                var endsOnLine2 = combinedTextEndCharIndex > lineToCheck.Text.Length;
+                var endsOnLine2 = combinedTextEndCharIndex > lineToCheckText.Length;
 
                 labelEndCharIndex = endsOnLine2
-                    ? combinedTextEndCharIndex.Value - lineToCheck.Text.Length - 1
+                    ? combinedTextEndCharIndex.Value - lineToCheckText.Length - 1
                     : combinedTextEndCharIndex.Value;
                 labelEndLineNumber = endsOnLine2
                     ? nextLineToContinueOnto!.LineNumber
@@ -245,6 +248,7 @@ public static class LabelMatchingHelper
                 {
                     lineToCheck = lineToCheck.Clone();
                     lineToCheck.Columns.AddRange(nextLineToContinueOnto!.Columns);
+                    lineToCheckText = lineToCheck.Text;
                 }
                 
                 matchedText = labelTextOption;
@@ -291,20 +295,22 @@ public static class LabelMatchingHelper
             var labelTextWithSpaceBefore = $" {labelText}";
             var labelTextWithAsteriskBefore = $"*{labelText}";            
             
-            var lineStartsWithLabel =  lineToCheck.Text.StartsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase)
-                || lineToCheck.Text.StartsWith(labelTextWithSpaceBefore, StringComparison.OrdinalIgnoreCase) // Might be redundant because of the way wr trim
-                || lineToCheck.Text.StartsWith(labelTextWithAsteriskBefore, StringComparison.OrdinalIgnoreCase);
+            var lineStartsWithLabel =  lineToCheckText.StartsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase)
+                || lineToCheckText.StartsWith(labelTextWithSpaceBefore, StringComparison.OrdinalIgnoreCase) // Might be redundant because of the way wr trim
+                || lineToCheckText.StartsWith(labelTextWithAsteriskBefore, StringComparison.OrdinalIgnoreCase);
             
             var lineEndsWithLabel =
-                lineToCheck.Text.EndsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase);
+                lineToCheckText.EndsWith(labelTextWithoutMarkers, StringComparison.OrdinalIgnoreCase);
             
             foreach (var column in lineToCheck.Columns)
             {
                 var columnStartsWithLabel = (bool?)null;
 
+                var columnText = column.Text;
+
                 if (mustContainEndOfColumnMarker)
                 {
-                    var columnEndsWithMarker = column.Text.EndsWith(
+                    var columnEndsWithMarker = columnText.EndsWith(
                         labelTextWithoutMarkers,
                         StringComparison.OrdinalIgnoreCase);
                     
@@ -312,7 +318,7 @@ public static class LabelMatchingHelper
                     {
                         if (labelTextOption.ColumnMustStartWith)
                         {
-                            if (ColumnStartsWithLabel(column, labelTextWithoutMarkers, ref columnStartsWithLabel))
+                            if (ColumnStartsWithLabel(columnText, labelTextWithoutMarkers, ref columnStartsWithLabel))
                             {
                                 matchedText = labelTextOption.Clone(labelTextWithoutMarkers);
                                 return true;
@@ -339,7 +345,7 @@ public static class LabelMatchingHelper
                     {
                         if (labelTextOption.ColumnMustStartWith)
                         {
-                            if (ColumnStartsWithLabel(column, labelTextWithoutMarkers, ref columnStartsWithLabel))
+                            if (ColumnStartsWithLabel(columnText, labelTextWithoutMarkers, ref columnStartsWithLabel))
                             {
                                 matchedText = labelTextOption.Clone(labelTextWithoutMarkers);
                                 return true;
@@ -364,7 +370,7 @@ public static class LabelMatchingHelper
                 {
                     if (labelTextOption.ColumnMustStartWith)
                     {
-                        if (ColumnStartsWithLabel(column, labelTextWithoutMarkers, ref columnStartsWithLabel))
+                        if (ColumnStartsWithLabel(columnText, labelTextWithoutMarkers, ref columnStartsWithLabel))
                         {
                             matchedText = labelTextOption;
                             return true;
@@ -380,10 +386,10 @@ public static class LabelMatchingHelper
                     }
                     else if (lineStartsWithLabel
                         || lineEndsWithLabel
-                        || ColumnStartsWithLabel(column, labelTextWithoutMarkers, ref columnStartsWithLabel)
-                        || column.Text.EndsWith(labelText, StringComparison.OrdinalIgnoreCase)
-                        || column.Text.Contains(labelTextWithSpaceBefore, StringComparison.OrdinalIgnoreCase)
-                        || column.Text.Contains(labelTextWithAsteriskBefore, StringComparison.OrdinalIgnoreCase))
+                        || ColumnStartsWithLabel(columnText, labelTextWithoutMarkers, ref columnStartsWithLabel)
+                        || columnText.EndsWith(labelText, StringComparison.OrdinalIgnoreCase)
+                        || columnText.Contains(labelTextWithSpaceBefore, StringComparison.OrdinalIgnoreCase)
+                        || columnText.Contains(labelTextWithAsteriskBefore, StringComparison.OrdinalIgnoreCase))
                     {
                         matchedText = labelTextOption;
                         return true;
@@ -393,10 +399,10 @@ public static class LabelMatchingHelper
                 
             if (isSplitAtLabelAndLast)
             {
-                labelStartCharIndex = lineToCheck.Text.Length;
+                labelStartCharIndex = lineToCheckText.Length;
                 labelStartLineNumber = lineToCheck.LineNumber;
                 labelStartPageNumber = lineToCheck.PageNumber;
-                labelEndCharIndex = lineToCheck.Text.Length;
+                labelEndCharIndex = lineToCheckText.Length;
                 labelEndLineNumber = lineToCheck.LineNumber;
                 labelEndPageNumber = lineToCheck.PageNumber;
                 

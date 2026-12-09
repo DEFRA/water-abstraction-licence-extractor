@@ -778,9 +778,14 @@ public static partial class DataHelper
         }
         
         var containsAPhraseSuggestingItsAMap = documentLines
-            .Any(l => l.Text.Contains("Map accompanying ", StringComparison.OrdinalIgnoreCase)
-              || l.Text.Contains("Location Map ", StringComparison.OrdinalIgnoreCase)
-              || l.Text.Contains("REFERENCE DRAWINGS", StringComparison.OrdinalIgnoreCase));
+            .Any(l =>
+            {
+                var text = l.Text;
+
+                return text.Contains("Map accompanying ", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("Location Map ", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("REFERENCE DRAWINGS", StringComparison.OrdinalIgnoreCase);
+            });
 
         if (containsAPhraseSuggestingItsAMap)
         {

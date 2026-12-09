@@ -73,12 +73,6 @@ public static class AggregateHelper
         
         return percentageLikeness >= similarCutoff;
     }
-
-    public enum ReasonPerspective
-    {
-        Aggregate = 1,
-        Variation = 2
-    }
     
     private static (int PercentageLikeness, AggregateDifferenceReason[] Reasons) CalculateAggregatesSimilarity(
         Aggregate sourceAggregate,

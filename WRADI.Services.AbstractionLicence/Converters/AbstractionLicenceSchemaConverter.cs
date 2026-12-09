@@ -1372,7 +1372,7 @@ public static class AbstractionLicenceSchemaConverter
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             aggregate,
                             agg,
-                            AggregateHelper.ReasonPerspective.Aggregate,
+                            ReasonPerspective.Aggregate,
                             out var likeness,
                             out var reasons))
                         {
@@ -1453,13 +1453,13 @@ public static class AbstractionLicenceSchemaConverter
                     }
 
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, AggregateHelper.ReasonPerspective.Aggregate, out _, out _)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
                         AggregateDifferenceReason[] variationReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, AggregateHelper.ReasonPerspective.Aggregate, out percentageLikeness, out variationReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out variationReasons));
 
                         existingIsSubSet = variationReasons
                             .Any(r => r.Name == AggregateDifferenceReasonName.AdditionalLinkedLicences);
@@ -1477,7 +1477,7 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                                 previouslyMatched,
                                 primary,
-                                AggregateHelper.ReasonPerspective.Aggregate,
+                                ReasonPerspective.Aggregate,
                                 out percentageLikeness,
                                 out variationReasons);
                             

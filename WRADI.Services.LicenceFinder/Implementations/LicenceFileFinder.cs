@@ -185,7 +185,8 @@ public class LicenceFileFinder : ILicenceFileFinder
     {
         try
         {
-            // Process each NALD record and find matches using rules
+            Console.WriteLine(
+                $"Start Process each NALD record and find matches using rules.");
             var (
                     licenceMatchResults,
                     unmatchedLicenceMatchResults,
@@ -201,9 +202,19 @@ public class LicenceFileFinder : ILicenceFileFinder
                     wradiToolScrapeResults,
                     licenceFinderPreviousIterationMatches,
                     wradiLocalFilesInventory);
-
+            
+            Console.WriteLine(
+                $"Completed Process each NALD record and find matches using rules.");
+            
+            Console.WriteLine(
+                $"Start ClearLicenceFinderResultsAsync to DB.");
             // Save to DB
-            await generalApiClient.ClearLicenceFinderResultsAsync();
+            await generalApiClient.ClearLicenceFinderResultsAsync("Abstraction");
+            Console.WriteLine(
+                $"Completed ClearLicenceFinderResultsAsync to DB.");
+            
+            Console.WriteLine(
+                $"Start Save to DB.");
             const int chunkSize = 1_000;
 
             var chunks = licenceMatchResults.Chunk(chunkSize);
@@ -212,6 +223,11 @@ public class LicenceFileFinder : ILicenceFileFinder
             {
                 await generalApiClient.SaveLicenceFinderResultsAsync(chunk.ToList());
             }
+            Console.WriteLine(
+                $"Completed Find Licence Files Save to DB.");
+            
+            Console.WriteLine(
+                $"Start worksheet generation for Find Licence Files.");
 
             // Generate output Excel file
             var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
@@ -235,6 +251,9 @@ public class LicenceFileFinder : ILicenceFileFinder
 
             var outputFileName = $"LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
             var firstFileMemoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
+            
+            Console.WriteLine(
+                $"Completed firstFileMemoryStream stage (without file generation) with licence matches results count - {licenceMatchResults.Count} saved to DB.");
 
             if (string.IsNullOrEmpty(regionName))
             {
@@ -267,7 +286,10 @@ public class LicenceFileFinder : ILicenceFileFinder
                 $"{regionName.Replace(" ", string.Empty)}Only_LicenceMatchResults_{DateTime.Now:yyyyMMdd_HHmmss}";
 
             var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(worksheetData, outputFileName);
-
+            
+            Console.WriteLine(
+                $"Completed main memory file stage for {outputFileName}.");
+            
             await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
                 StorageFolder.LicenceFinder);
 
@@ -278,6 +300,9 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
         catch (Exception ex)
         {
+            Console.WriteLine(
+                $"Exception occurred while finding licence files: {ex.Message}, {ex.StackTrace}", ex);
+
             throw new InvalidOperationException($"Error occurred while finding licence files: {ex.Message}", ex);
         }
     }
@@ -288,315 +313,347 @@ public class LicenceFileFinder : ILicenceFileFinder
         List<LicenceMatchResult> currentMatches,
         string? filterRegion = null)
     {
-        // Foreach permit number in the newest created file (that was also included on the previous version of that file),
-        // check if the permit number row has a fileId that is different to the previous run. If so fetch the DMS info
-        // for that file and include it in files to download
-        
-        var filteredPrevMatches = prevMatches;
 
-        if (!string.IsNullOrWhiteSpace(filterRegion))
+        try
         {
-            filteredPrevMatches = prevMatches
-                .Where(pm => pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
+            // Foreach permit number in the newest created file (that was also included on the previous version of that file),
+            // check if the permit number row has a fileId that is different to the previous run. If so fetch the DMS info
+            // for that file and include it in files to download
+
+            var filteredPrevMatches = prevMatches;
+
+            if (!string.IsNullOrWhiteSpace(filterRegion))
+            {
+                filteredPrevMatches = prevMatches
+                    .Where(pm => pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
+            // Create a set of valid permit numbers from filtered prevMatches
+            var previouslySeenPermitNumbers = new HashSet<string>(
+                filteredPrevMatches.Select(pm => pm.PermitNumber),
+                StringComparer.OrdinalIgnoreCase
+            );
+
+            // Filter current matches to only include permit numbers that exist in prevMatches
+            var currentMatchesSeenPreviously = currentMatches
+                .Where(c => previouslySeenPermitNumbers.Contains(c.PermitNumber))
                 .ToList();
-        }
-        
-        // Create a set of valid permit numbers from filtered prevMatches
-        var previouslySeenPermitNumbers = new HashSet<string>(
-            filteredPrevMatches.Select(pm => pm.PermitNumber),
-            StringComparer.OrdinalIgnoreCase
-        );
 
-        // Filter current matches to only include permit numbers that exist in prevMatches
-        var currentMatchesSeenPreviously = currentMatches
-            .Where(c => previouslySeenPermitNumbers.Contains(c.PermitNumber))
-            .ToList();
-        
-        var missingFileDmsRecords = new List<(WALE.ProcessFile.Core.Models.Dms.DmsExtract DmsExtract, string FileId, string Reason)>();
+            var missingFileDmsRecords =
+                new List<(WALE.ProcessFile.Core.Models.Dms.DmsExtract DmsExtract, string FileId, string Reason)>();
 
-        foreach (var currentMatchSeenPreviously in currentMatchesSeenPreviously)
-        {
+            foreach (var currentMatchSeenPreviously in currentMatchesSeenPreviously)
+            {
+                try
+                {
+                    var matchedFileId = filteredPrevMatches.FirstOrDefault(pm =>
+                        pm.FileId?.Equals(currentMatchSeenPreviously.FileId, StringComparison.OrdinalIgnoreCase) ==
+                        true);
+
+                    // Seen this file id before, so we don't want it
+                    if (matchedFileId != null)
+                    {
+                        continue;
+                    }
+
+                    var missingFileDmsRecord =
+                        dmsRecords.FirstOrDefault(dms => dms.FileId == currentMatchSeenPreviously.FileId);
+
+                    if (missingFileDmsRecord == null)
+                    {
+                        var dmsPermitMatches = dmsRecords
+                            .Where(dms => dms.PermitNumber == currentMatchSeenPreviously.PermitNumber)
+                            .ToList();
+
+                        var dmsFileUrlMatch =
+                            dmsPermitMatches.FirstOrDefault(dms => dms.FileUrl == currentMatchSeenPreviously.FileUrl);
+
+                        if (dmsFileUrlMatch == null)
+                        {
+                            Console.WriteLine($"WARNING - FileId {currentMatchSeenPreviously.FileId} not found in" +
+                                              $" DMS current extract. {dmsPermitMatches.Count} matches found in DMS on permit number.");
+
+                            continue;
+                        }
+
+                        var d = new DateTime(1900, 1, 1);
+                        d = d.AddDays(Convert.ToDouble(dmsFileUrlMatch.ModifiedDate));
+
+                        Console.WriteLine(
+                            $"INFO - File URL '{currentMatchSeenPreviously.FileUrl}' matches." +
+                            $" Current DMS file id is '{dmsFileUrlMatch.FileId}, ours was '{currentMatchSeenPreviously.FileId}'." +
+                            $" File changed on '{d.ToShortDateString()}'");
+
+                        var isOverride = currentMatchSeenPreviously.RuleUsed == "Override";
+
+                        if (isOverride)
+                        {
+                            Console.WriteLine("Is override so skipping");
+                            continue;
+                        }
+
+                        // No matching permit number + filename in DMS records, include this file
+                        missingFileDmsRecords.Add((dmsFileUrlMatch, dmsFileUrlMatch.FileId,
+                            $"FileId changed (Not an override, from {currentMatchSeenPreviously.FileId!}"));
+
+                        continue;
+                    }
+
+                    // No matching permit number + filename in DMS records, include this file
+                    missingFileDmsRecords.Add((missingFileDmsRecord, currentMatchSeenPreviously.FileId!, "TODO"));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"ERROR - {ex.Message}");
+                    throw;
+                }
+            }
+
+            // Build download info records
+            var downloadInfoRecords = new List<DownloadInfoOriginal>();
+
             try
             {
-                var matchedFileId = filteredPrevMatches.FirstOrDefault(pm =>
-                    pm.FileId?.Equals(currentMatchSeenPreviously.FileId, StringComparison.OrdinalIgnoreCase) == true);
-
-                // Seen this file id before, so we don't want it
-                if (matchedFileId != null)
-                {
-                    continue;
-                }
-                
-                var missingFileDmsRecord = dmsRecords.FirstOrDefault(dms => dms.FileId == currentMatchSeenPreviously.FileId);
-
-                if (missingFileDmsRecord == null)
-                {
-                    var dmsPermitMatches = dmsRecords
-                        .Where(dms => dms.PermitNumber == currentMatchSeenPreviously.PermitNumber)
-                        .ToList();
-
-                    var dmsFileUrlMatch = dmsPermitMatches.FirstOrDefault(dms => dms.FileUrl == currentMatchSeenPreviously.FileUrl);
-
-                    if (dmsFileUrlMatch == null)
+                downloadInfoRecords.AddRange(
+                    missingFileDmsRecords.Select(file => new DownloadInfoOriginal
                     {
-                        Console.WriteLine($"WARNING - FileId {currentMatchSeenPreviously.FileId} not found in" +
-                            $" DMS current extract. {dmsPermitMatches.Count} matches found in DMS on permit number.");   
-                        
-                        continue;
-                    }
-
-                    var d = new DateTime(1900, 1, 1);
-                    d = d.AddDays(Convert.ToDouble(dmsFileUrlMatch.ModifiedDate));
-                    
-                    Console.WriteLine(
-                        $"INFO - File URL '{currentMatchSeenPreviously.FileUrl}' matches." +
-                        $" Current DMS file id is '{dmsFileUrlMatch.FileId}, ours was '{currentMatchSeenPreviously.FileId}'." +
-                        $" File changed on '{d.ToShortDateString()}'");
-
-                    var isOverride = currentMatchSeenPreviously.RuleUsed == "Override";
-
-                    if (isOverride)
-                    {
-                        Console.WriteLine("Is override so skipping");
-                        continue;
-                    }
-                    
-                    // No matching permit number + filename in DMS records, include this file
-                    missingFileDmsRecords.Add((dmsFileUrlMatch, dmsFileUrlMatch.FileId, $"FileId changed (Not an override, from {currentMatchSeenPreviously.FileId!}"));
-                    
-                    continue;
-                }
-                
-                // No matching permit number + filename in DMS records, include this file
-                missingFileDmsRecords.Add((missingFileDmsRecord, currentMatchSeenPreviously.FileId!, "TODO"));
+                        PermitNumber = file.DmsExtract.PermitNumber,
+                        FullPath = file.DmsExtract.FileUrl,
+                        SitePath = ExtractSitePath(file.DmsExtract.FileUrl),
+                        LibraryAndFilePath = ExtractLibraryAndFilePath(file.DmsExtract.FileUrl),
+                        FileId = file.FileId,
+                        Reason = file.Reason
+                    }));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"ERROR - {ex.Message}");
                 throw;
             }
-        }
 
-        // Build download info records
-        var downloadInfoRecords = new List<DownloadInfoOriginal>();
-        
-        try
-        {
-            downloadInfoRecords.AddRange(
-                missingFileDmsRecords.Select(file => new DownloadInfoOriginal
-                {
-                    PermitNumber = file.DmsExtract.PermitNumber,
-                    FullPath = file.DmsExtract.FileUrl,
-                    SitePath = ExtractSitePath(file.DmsExtract.FileUrl),
-                    LibraryAndFilePath = ExtractLibraryAndFilePath(file.DmsExtract.FileUrl),
-                    FileId = file.FileId,
-                    Reason = file.Reason
-                }));
+            // Create Excel output with specified column headers
+            var headerMapping = new Dictionary<string, string>
+            {
+                { "PermitNumber", "PermitNumber" },
+                { "FullPath", "FullPath" },
+                { "SitePath", "SitePath" },
+                { "LibraryAndFilePath", "LibraryAndFilePath" },
+                { "FileId", "FileId" },
+                { "Reason", "Reason" }
+            };
+
+            var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+            var memoryStream = _fileProcessor.GenerateExcelMemoryStream(
+                downloadInfoRecords,
+                $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}",
+                headerMapping);
+
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+                StorageFolder.LicenceFinder);
+
+            return outputFileName;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"ERROR - {ex.Message}");
+            Console.WriteLine(
+                $"Error occurred while FindLicenceFilesToDownload_SpreadsheetCompareOnly: {ex.Message}", ex);
             throw;
         }
-
-        // Create Excel output with specified column headers
-        var headerMapping = new Dictionary<string, string>
-        {
-            { "PermitNumber", "PermitNumber" },
-            { "FullPath", "FullPath" },
-            { "SitePath", "SitePath" },
-            { "LibraryAndFilePath", "LibraryAndFilePath" },
-            { "FileId", "FileId" },
-            { "Reason", "Reason" }
-        };
-
-        var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
-        
-        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(
-            downloadInfoRecords,
-            $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}",
-            headerMapping);
- 
-        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
-            StorageFolder.LicenceFinder);
-        
-        return outputFileName;
     }
-    
+
     public async Task<string> FindAllFilesToDownloadAsync(Dictionary<string, List<DmsExtract>> dmsRecords,
         List<LicenceMatchResult> currentMatches,
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,
         IGeneralApiClient apiClient)
     {
-        // Foreach permit number in the newest created file, find the DMS records for that permit number.
-        // Check if the permit number row has a fileId that is different to the previous run. If so fetch the DMS info
-        // for that file and include it in files to download
-        
-        Console.WriteLine("Getting filtered current matches");
-        
-        var filteredCurrentMatches = currentMatches
-            .Where(c => !c.DoiSignatureDateMatch
-                && !string.IsNullOrEmpty(c.SignatureDate)
-                && !c.ChangeAuditAction.Equals("Override", StringComparison.CurrentCultureIgnoreCase)
-                && c.RuleUsed != "Not Applicable") // Folder not found
-            .ToList();
 
-        // Filter current match by region if specified, otherwise use all
-        /*if (!string.IsNullOrWhiteSpace(filterRegion))
+        try
         {
-            filteredCurrentMatches = filteredCurrentMatches
-                .Where(pm =>
-                    pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-        }*/
+// Foreach permit number in the newest created file, find the DMS records for that permit number.
+            // Check if the permit number row has a fileId that is different to the previous run. If so fetch the DMS info
+            // for that file and include it in files to download
 
-        Console.WriteLine($"Got {filteredCurrentMatches.Count} filtered current matches");
-        
-        var missingFiles = new List<DmsExtract>();
-        var allFiles = new List<DmsExtract>();
+            Console.WriteLine("Getting filtered current matches");
 
-        var permitNumberRegions = new Dictionary<string, int>();
-
-        var idx = 0;
-        
-        foreach (var filteredCurrentMatch in filteredCurrentMatches)
-        {
-            if (idx++ % 1000 == 0)
-            {
-                Console.WriteLine($"Processing record {idx - 1}");
-            }
-            
-            var permitNumber = filteredCurrentMatch.PermitNumber.ToLower();
-            
-            // Find all files in DMS records that match the permit number of the current match
-            var dmsRecordsForPermitNumber = dmsRecords.TryGetValue(
-                permitNumber,
-                out var records) ? records : [];
-
-            if (!dmsRecordsForPermitNumber.Any())
-            {
-                continue;
-            }
-
-            permitNumberRegions.Add(permitNumber, RegionHelper.GetRegionId(filteredCurrentMatch.Region));
-            allFiles.AddRange(dmsRecordsForPermitNumber);
-            
-            // Find missing files (i.e. that are NOT in allFilesInventory)
-            var filesNotInInventory = dmsRecordsForPermitNumber
-                .Where(dmsRecordForPermitNumber =>
-                {
-                    var exists = wradiAllLocalFilesInventory.Any(inventoryRecord =>
-                        inventoryRecord.Value.PermitNumber?
-                            .Equals(dmsRecordForPermitNumber.PermitNumber, StringComparison.CurrentCultureIgnoreCase) == true
-                        && inventoryRecord.Value.FileId?
-                            .Equals(dmsRecordForPermitNumber.FileId, StringComparison.InvariantCultureIgnoreCase) == true);
-                    
-                    return !exists;
-                })
+            var filteredCurrentMatches = currentMatches
+                .Where(c => !c.DoiSignatureDateMatch
+                            && !string.IsNullOrEmpty(c.SignatureDate)
+                            && !c.ChangeAuditAction.Equals("Override", StringComparison.CurrentCultureIgnoreCase)
+                            && c.RuleUsed != "Not Applicable") // Folder not found
                 .ToList();
 
-            // Add all files not in inventory to missing files
-            missingFiles.AddRange(filesNotInInventory);
-        }
-        
-        Console.WriteLine("Getting mising records");
-
-        var missingRecords = missingFiles
-            .Select(file => new DownloadInfoMissing
+            // Filter current match by region if specified, otherwise use all
+            /*if (!string.IsNullOrWhiteSpace(filterRegion))
             {
-                PermitNumber = file.PermitNumber,
-                FullPath = file.FileUrl,
-                SitePath = ExtractSitePath(file.FileUrl),
-                LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl)
-            })
-            .ToList();
-        
-        Console.WriteLine("Getting all records");
-        
-        var allRecords = allFiles
-            .Select(file =>
-            {
-                int fileSize;
+                filteredCurrentMatches = filteredCurrentMatches
+                    .Where(pm =>
+                        pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }*/
 
-                if (file.FileSize.EndsWith(" KB"))
+            Console.WriteLine($"Got {filteredCurrentMatches.Count} filtered current matches");
+
+            var missingFiles = new List<DmsExtract>();
+            var allFiles = new List<DmsExtract>();
+
+            var permitNumberRegions = new Dictionary<string, int>();
+
+            var idx = 0;
+
+            foreach (var filteredCurrentMatch in filteredCurrentMatches)
+            {
+                if (idx++ % 1000 == 0)
                 {
-                    fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" KB", string.Empty)) * 1024.0);
+                    Console.WriteLine($"Processing record {idx - 1}");
                 }
-                else if (file.FileSize.EndsWith(" MB"))
+
+                var permitNumber = filteredCurrentMatch.PermitNumber.ToLower();
+
+                // Find all files in DMS records that match the permit number of the current match
+                var dmsRecordsForPermitNumber = dmsRecords.TryGetValue(
+                    permitNumber,
+                    out var records)
+                    ? records
+                    : [];
+
+                if (!dmsRecordsForPermitNumber.Any())
                 {
-                    fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" MB", string.Empty)) * 1024.0 * 1024.0);
+                    continue;
                 }
-                else if (file.FileSize.EndsWith(" B"))
-                {
-                    fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" B", string.Empty)));
-                }
-                else
-                {
-                    fileSize = int.Parse(file.FileSize);
-                }
-                
-                return new DownloadInfoAll
+
+                permitNumberRegions.Add(permitNumber, RegionHelper.GetRegionId(filteredCurrentMatch.Region));
+                allFiles.AddRange(dmsRecordsForPermitNumber);
+
+                // Find missing files (i.e. that are NOT in allFilesInventory)
+                var filesNotInInventory = dmsRecordsForPermitNumber
+                    .Where(dmsRecordForPermitNumber =>
+                    {
+                        var exists = wradiAllLocalFilesInventory.Any(inventoryRecord =>
+                            inventoryRecord.Value.PermitNumber?
+                                .Equals(dmsRecordForPermitNumber.PermitNumber,
+                                    StringComparison.CurrentCultureIgnoreCase) == true
+                            && inventoryRecord.Value.FileId?
+                                .Equals(dmsRecordForPermitNumber.FileId, StringComparison.InvariantCultureIgnoreCase) ==
+                            true);
+
+                        return !exists;
+                    })
+                    .ToList();
+
+                // Add all files not in inventory to missing files
+                missingFiles.AddRange(filesNotInInventory);
+            }
+
+            Console.WriteLine("Getting mising records");
+
+            var missingRecords = missingFiles
+                .Select(file => new DownloadInfoMissing
                 {
                     PermitNumber = file.PermitNumber,
                     FullPath = file.FileUrl,
                     SitePath = ExtractSitePath(file.FileUrl),
-                    LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl),
-                    RegionId = permitNumberRegions[file.PermitNumber.ToLower()],
-                    FileId = Guid.Parse(file.FileId),
-                    FileName = file.FileName,
-                    FileSize = fileSize
-                };
-            })
-            .ToList();
-        
-        Console.WriteLine("Starting saving version files");
-        
-        var saveVersionAllTask = SaveVersionFilesAsync(apiClient, allRecords);
-        await SaveVersionFilesToDownloadAsync(apiClient, missingRecords);
+                    LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl)
+                })
+                .ToList();
 
-        await saveVersionAllTask;
-        
-        Console.WriteLine("Starting Csv preparations.");
-        
-        var missingHeaderMapping = new Dictionary<string, string>
-        {
-            { "PermitNumber", "PermitNumber" },
-            { "FullPath", "FullPath" },
-            { "SitePath", "SitePath" },
-            { "LibraryAndFilePath", "LibraryAndFilePath" }
-        };
-        
-        var allHeaderMapping = new Dictionary<string, string>
-        {
-            { "PermitNumber", "PermitNumber" },
-            { "FullPath", "FullPath" },
-            { "SitePath", "SitePath" },
-            { "LibraryAndFilePath", "LibraryAndFilePath" },
-            { "RegionId", "RegionId" },
-            { "FileId", "FileId" },
-            { "FileName", "FileName" },
-            { "FileSize", "FileSize" }
-        };
-        
-        var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
-        {
-            ("Missing", missingHeaderMapping, missingRecords),
-            ("All", allHeaderMapping, allRecords)
-        };
-        
-        
-        // NOTE! 2026-May-21 - The number we get for missing is less then the number JP calculated - we need to
-        // look at this in the future to see where the difference in logic is
+            Console.WriteLine("Getting all records");
 
-        var outputFileName = $"Version_Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+            var allRecords = allFiles
+                .Select(file =>
+                {
+                    int fileSize;
 
-        var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(
-            worksheetData, outputFileName
+                    if (file.FileSize.EndsWith(" KB"))
+                    {
+                        fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" KB", string.Empty)) * 1024.0);
+                    }
+                    else if (file.FileSize.EndsWith(" MB"))
+                    {
+                        fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" MB", string.Empty)) * 1024.0 *
+                                                   1024.0);
+                    }
+                    else if (file.FileSize.EndsWith(" B"))
+                    {
+                        fileSize = Convert.ToInt32(double.Parse(file.FileSize.Replace(" B", string.Empty)));
+                    }
+                    else
+                    {
+                        fileSize = int.Parse(file.FileSize);
+                    }
+
+                    return new DownloadInfoAll
+                    {
+                        PermitNumber = file.PermitNumber,
+                        FullPath = file.FileUrl,
+                        SitePath = ExtractSitePath(file.FileUrl),
+                        LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl),
+                        RegionId = permitNumberRegions[file.PermitNumber.ToLower()],
+                        FileId = Guid.Parse(file.FileId),
+                        FileName = file.FileName,
+                        FileSize = fileSize
+                    };
+                })
+                .ToList();
+
+            Console.WriteLine("Starting saving version files");
+
+            var saveVersionAllTask = SaveVersionFilesAsync(apiClient, allRecords);
+            await SaveVersionFilesToDownloadAsync(apiClient, missingRecords);
+
+            await saveVersionAllTask;
+
+            Console.WriteLine("Starting Csv preparations.");
+
+            var missingHeaderMapping = new Dictionary<string, string>
+            {
+                { "PermitNumber", "PermitNumber" },
+                { "FullPath", "FullPath" },
+                { "SitePath", "SitePath" },
+                { "LibraryAndFilePath", "LibraryAndFilePath" }
+            };
+
+            var allHeaderMapping = new Dictionary<string, string>
+            {
+                { "PermitNumber", "PermitNumber" },
+                { "FullPath", "FullPath" },
+                { "SitePath", "SitePath" },
+                { "LibraryAndFilePath", "LibraryAndFilePath" },
+                { "RegionId", "RegionId" },
+                { "FileId", "FileId" },
+                { "FileName", "FileName" },
+                { "FileSize", "FileSize" }
+            };
+
+            var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
+            {
+                ("Missing", missingHeaderMapping, missingRecords),
+                ("All", allHeaderMapping, allRecords)
+            };
+
+
+            // NOTE! 2026-May-21 - The number we get for missing is less then the number JP calculated - we need to
+            // look at this in the future to see where the difference in logic is
+
+            var outputFileName = $"Version_Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+            var memoryStream = _fileProcessor.GenerateExcelMultipleWorksheetStream(
+                worksheetData, outputFileName
             );
 
-        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+                StorageFolder.LicenceFinder);
 
-        return outputFileName;
+            return outputFileName;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(
+                $"Error occurred while finding all files to download: {ex.Message}", ex);
+            throw;
+        }
+
     }
 
     private static async Task SaveVersionFilesAsync(
@@ -643,136 +700,146 @@ public class LicenceFileFinder : ILicenceFileFinder
         Dictionary<string, FileInventory> wradiAllLocalFilesInventory,
         string? filterRegion = null)
     {
-        // Foreach permit number in the newest created file, find the DMS records for that file url.
-        // Then fetch the inventory records for that permit number. If we don't have a file with the right
-        // filename ([permit_number]__[file_id]__[filename]) we add it to the report
-        
-        var filteredCurrentMatches = currentMatches
-            .Where(c => !c.DoiSignatureDateMatch
-                && !c.ChangeAuditAction.Contains("Override", StringComparison.CurrentCultureIgnoreCase))
-            .ToList();
-
-        // Filter current match by region if specified, otherwise use all
-        if (!string.IsNullOrWhiteSpace(filterRegion))
+        try
         {
-            filteredCurrentMatches = filteredCurrentMatches
-                .Where(pm =>
-                    pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
+            // Foreach permit number in the newest created file, find the DMS records for that file url.
+            // Then fetch the inventory records for that permit number. If we don't have a file with the right
+            // filename ([permit_number]__[file_id]__[filename]) we add it to the report
+
+            var filteredCurrentMatches = currentMatches
+                .Where(c => !c.DoiSignatureDateMatch
+                            && !c.ChangeAuditAction.Contains("Override", StringComparison.CurrentCultureIgnoreCase))
                 .ToList();
-        }
 
-        // Files that should be included in the report
-        var missingFiles = new List<DmsExtract>();
-        
-        foreach (var filteredCurrentMatch in filteredCurrentMatches)
-        {
+            // Filter current match by region if specified, otherwise use all
+            if (!string.IsNullOrWhiteSpace(filterRegion))
+            {
+                filteredCurrentMatches = filteredCurrentMatches
+                    .Where(pm =>
+                        pm.Region.Equals(filterRegion, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
+            // Files that should be included in the report
+            var missingFiles = new List<DmsExtract>();
+
+            foreach (var filteredCurrentMatch in filteredCurrentMatches)
+            {
+                try
+                {
+                    // Find all files in DMS records that match the permit number of the current match
+                    var dmsRecordsForFileUrl = dmsRecords
+                        .Where(dmsRecord => dmsRecord.FileUrl == filteredCurrentMatch.FileUrl)
+                        .ToList();
+
+                    var inventoryRecordsForPermitNumber = wradiAllLocalFilesInventory
+                        .Where(fileInventory => fileInventory.Value.PermitNumber == filteredCurrentMatch.PermitNumber)
+                        .ToList();
+
+                    // Find files that are NOT in allFilesInventory
+                    var filesNotInInventory = dmsRecordsForFileUrl
+                        .Where(dmsRecordForPermitNumber =>
+                        {
+                            var exists = inventoryRecordsForPermitNumber.Any(inventoryRecord =>
+                            {
+                                // Extract filename after first occurrence of "__" from inventory record
+                                var fileNameParts = inventoryRecord.Value.FileName.Split("__");
+
+                                var extractedFileName =
+                                    fileNameParts.Length > 1 ? fileNameParts.Last() : inventoryRecord.Value.FileName;
+
+                                return inventoryRecord.Value.FileId == dmsRecordForPermitNumber.FileId
+                                       && extractedFileName.Equals(dmsRecordForPermitNumber.FileName);
+                            });
+
+                            return !exists;
+                        })
+                        .ToList();
+
+                    // Add all files not in inventory to missing files
+                    missingFiles.AddRange(filesNotInInventory);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"ERROR - {ex.Message}");
+                    throw;
+                }
+            }
+
+            // Build download info records
+            var downloadInfoRecords = new List<DownloadInfoOriginal>();
+
             try
             {
-                // Find all files in DMS records that match the permit number of the current match
-                var dmsRecordsForFileUrl = dmsRecords
-                    .Where(dmsRecord => dmsRecord.FileUrl == filteredCurrentMatch.FileUrl)
-                    .ToList();
-
-                var inventoryRecordsForPermitNumber = wradiAllLocalFilesInventory
-                    .Where(fileInventory => fileInventory.Value.PermitNumber == filteredCurrentMatch.PermitNumber)
-                    .ToList();
-                
-                // Find files that are NOT in allFilesInventory
-                var filesNotInInventory = dmsRecordsForFileUrl
-                    .Where(dmsRecordForPermitNumber =>
+                downloadInfoRecords.AddRange(
+                    missingFiles.Select(file => new DownloadInfoOriginal
                     {
-                        var exists = inventoryRecordsForPermitNumber.Any(inventoryRecord =>
-                        {
-                            // Extract filename after first occurrence of "__" from inventory record
-                            var fileNameParts = inventoryRecord.Value.FileName.Split("__");
-                            
-                            var extractedFileName =
-                                fileNameParts.Length > 1 ? fileNameParts.Last() : inventoryRecord.Value.FileName;
-
-                            return inventoryRecord.Value.FileId == dmsRecordForPermitNumber.FileId
-                                && extractedFileName.Equals(dmsRecordForPermitNumber.FileName);
-                        });
-                        
-                        return !exists;
-                    })
-                    .ToList();
-
-                // Add all files not in inventory to missing files
-                missingFiles.AddRange(filesNotInInventory);
+                        PermitNumber = file.PermitNumber,
+                        FullPath = file.FileUrl,
+                        SitePath = ExtractSitePath(file.FileUrl),
+                        LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl),
+                        FileId = file.FileId,
+                        Reason = "Don't have locally"
+                    }));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"ERROR - {ex.Message}");
                 throw;
             }
-        }
 
-        // Build download info records
-        var downloadInfoRecords = new List<DownloadInfoOriginal>();
-        
-        try
-        {
-            downloadInfoRecords.AddRange(
-                missingFiles.Select(file => new DownloadInfoOriginal
+            // Create Excel output with specified column headers
+            var headerMappingMissing = new Dictionary<string, string>
+            {
+                { "PermitNumber", "PermitNumber" },
+                { "FullPath", "FullPath" },
+                { "SitePath", "SitePath" },
+                { "LibraryAndFilePath", "LibraryAndFilePath" },
+                { "OriginalFileName", "OriginalFileName" },
+                { "DestinationFileName__1", "DestinationFileName__1" },
+                { "FileId", "FileId" },
+                { "Reason", "Reason" }
+            };
+
+            // Create Excel output with specified column headers
+            var headerMappingHave = new Dictionary<string, string>
+            {
+                { "FolderName", "FolderName" },
+                { "PermitNumber", "PermitNumber" },
+                { "FileId", "FileId" },
+                { "FileName", "FileName" },
+                { "FileSize", "FileSizeBytes" },
+                { "ModifiedTime", "ModifiedTime" }
+            };
+
+            var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
+            {
+                ("Missing", headerMappingMissing, downloadInfoRecords),
+                ("Have", headerMappingHave, wradiAllLocalFilesInventory)
+            };
+
+            var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+            var memoryStream = _fileProcessor.GenerateExcelMemoryStream(worksheetData, outputFileName,
+                new Dictionary<string, string>()
                 {
-                    PermitNumber = file.PermitNumber,
-                    FullPath = file.FileUrl,
-                    SitePath = ExtractSitePath(file.FileUrl),
-                    LibraryAndFilePath = ExtractLibraryAndFilePath(file.FileUrl),
-                    FileId = file.FileId,
-                    Reason = "Don't have locally"
-                }));
+                    { "PermitNumber", "Permit Number" },
+                    { "FileUrl", "File URL" },
+                    { "FileName", "File Name" },
+                    { "Region", "Region" }
+                });
+
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+                StorageFolder.LicenceFinder);
+
+            return outputFileName;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"ERROR - {ex.Message}");
+            Console.WriteLine(
+                $"Error occurred while FindLicenceFilesToDownload: {ex.Message}", ex);
             throw;
         }
-
-        // Create Excel output with specified column headers
-        var headerMappingMissing = new Dictionary<string, string>
-        {
-            { "PermitNumber", "PermitNumber" },
-            { "FullPath", "FullPath" },
-            { "SitePath", "SitePath" },
-            { "LibraryAndFilePath", "LibraryAndFilePath" },
-            { "OriginalFileName", "OriginalFileName" },
-            { "DestinationFileName__1", "DestinationFileName__1" },
-            { "FileId", "FileId" },
-            { "Reason", "Reason" }
-        };
-        
-        // Create Excel output with specified column headers
-        var headerMappingHave = new Dictionary<string, string>
-        {
-            { "FolderName", "FolderName" },
-            { "PermitNumber", "PermitNumber" },
-            { "FileId", "FileId" },
-            { "FileName", "FileName" },
-            { "FileSize", "FileSizeBytes" },
-            { "ModifiedTime", "ModifiedTime" }
-        };
-
-        var worksheetData = new List<(string SheetName, Dictionary<string, string>? HeaderMapping, object Data)>
-        {
-            ("Missing", headerMappingMissing, downloadInfoRecords),
-            ("Have", headerMappingHave, wradiAllLocalFilesInventory)
-        };
-
-        var outputFileName = $"Download_Info_{DateTime.Now:yyyyMMdd_HHmmss}";
-        
-        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(worksheetData, outputFileName, new Dictionary<string, string>()
-        {
-            { "PermitNumber", "Permit Number" },
-            { "FileUrl", "File URL" },
-            { "FileName", "File Name" },
-            { "Region", "Region" }
-        });
-            
-        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType, StorageFolder.LicenceFinder);
-             
-        return outputFileName;
-        
     }
 
     /// <summary>
@@ -837,6 +904,8 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
         catch (Exception ex)
         {
+            Console.WriteLine(
+                $"Error occurred while FindDuplicateLicenceFiles: {ex.Message}", ex);
             throw new InvalidOperationException($"Error occurred while finding licence files: {ex.Message}", ex);
         }
     }
@@ -1049,6 +1118,8 @@ public class LicenceFileFinder : ILicenceFileFinder
         }
         catch (Exception ex)
         {
+            Console.WriteLine(
+                $"Error occurred while finding inspection report files: {ex.Message}", ex);
             throw new InvalidOperationException($"Error occurred while finding inspection report files: {ex.Message}", ex);
         }
     }
@@ -1390,233 +1461,243 @@ public class LicenceFileFinder : ILicenceFileFinder
         List<Override> overrides,
         List<UnmatchedLicenceMatchResult> fileVersionResults)
     {
-        var passResults = new List<string>
+
+        try
         {
-            "12100004",
-            "12100052",
-            "12100065",
-            "12201021",
-            "12202043",
-            "12203017",
-            "12203108",
-            "12205021",
-            "12206055",
-            "12301004",
-            "12301067",
-            "12303142",
-            "12305029",
-            "12401075",
-            "12401076",
-            "12403015",
-            "12405035",
-            "12501028",
-            "12501033",
-            "12502109",
-            "12504008",
-            "12504107",
-            "12504118",
-            "12504124",
-            "12504125",
-            "12504128",
-            "12504136",
-            "12504138",
-            "12504141",
-            "22631018",
-            "22631131",
-            "22632003",
-            "22632122",
-            "22632370",
-            "22634080",
-            "22634140A",
-            "22701015",
-            "22702013",
-            "22706035",
-            "22706087R01",
-            "22707039",
-            "22708052",
-            "22708083",
-            "22708137R01",
-            "22709026",
-            "22709081",
-            "22709120",
-            "22709178R01",
-            "22709197R01",
-            "22709198R01",
-            "22710063",
-            "22711092",
-            "22711156",
-            "22711167",
-            "22712041",
-            "22712163",
-            "22713080",
-            "22713121",
-            "22713200",
-            "22713211R01",
-            "22715147",
-            "22715238",
-            "22715293",
-            "22716022",
-            "22717070",
-            "22717171",
-            "22718078",
-            "22718079",
-            "22718129R01",
-            "22718132R01",
-            "22718141R01",
-            "22719130",
-            "22719172",
-            "22719174",
-            "22719175",
-            "22719188",
-            "22719190",
-            "22719197",
-            "22720082",
-            "22721099",
-            "22721251",
-            "22721360R01",
-            "22721361R01",
-            "22722010",
-            "22722093",
-            "22722174",
-            "22722509",
-            "22722555R01",
-            "22723125",
-            "22723389",
-            "22723671R01",
-            "22723716R01",
-            "22723727R01",
-            "22724199",
-            "22724416R01",
-            "22724428",
-            "22725023",
-            "22725061",
-            "22725079",
-            "22725136",
-            "22725206",
-            "22728260R01",
-            "22728266R01",
-            "22728285",
-            "22728290R01",
-            "NE0220001003",
-            "NE0220002007",
-            "NE0220002009",
-            "NE0220003012",
-            "NE0230001007",
-            "NE0250002029",
-            "NE0250003004",
-            "NE0260031021R01",
-            "NE0260032053",
-            "NE0270006016",
-            "NE0270007008",
-            "NE0270009030",
-            "NE0270011021",
-            "NE0270011023",
-            "NE0270011024",
-            "NE0270011025",
-            "NE0270011026",
-            "NE0270011027",
-            "NE0270011028",
-            "NE0270012035",
-            "NE0270012037",
-            "NE0270012038",
-            "NE0270012039",
-            "NE0270012040",
-            "NE0270012041",
-            "NE0270012042",
-            "NE0270012043",
-            "NE0270012044",
-            "NE0270012045",
-            "NE0270012046",
-            "NE0270012048",
-            "NE0270013011",
-            "NE0270013012",
-            "NE0270013027",
-            "NE0270015016",
-            "NE0270015020",
-            "NE0270015021",
-            "NE0270016003",
-            "NE0270016020",
-            "NE0270016022",
-            "NE0270016023",
-            "NE0270018014",
-            "NE0270018026",
-            "NE0270023046",
-            "NE0270023047",
-            "NE0270024049",
-            "NE0270024065",
-            "NE0270027025"
-        };
+            var passResults = new List<string>
+            {
+                "12100004",
+                "12100052",
+                "12100065",
+                "12201021",
+                "12202043",
+                "12203017",
+                "12203108",
+                "12205021",
+                "12206055",
+                "12301004",
+                "12301067",
+                "12303142",
+                "12305029",
+                "12401075",
+                "12401076",
+                "12403015",
+                "12405035",
+                "12501028",
+                "12501033",
+                "12502109",
+                "12504008",
+                "12504107",
+                "12504118",
+                "12504124",
+                "12504125",
+                "12504128",
+                "12504136",
+                "12504138",
+                "12504141",
+                "22631018",
+                "22631131",
+                "22632003",
+                "22632122",
+                "22632370",
+                "22634080",
+                "22634140A",
+                "22701015",
+                "22702013",
+                "22706035",
+                "22706087R01",
+                "22707039",
+                "22708052",
+                "22708083",
+                "22708137R01",
+                "22709026",
+                "22709081",
+                "22709120",
+                "22709178R01",
+                "22709197R01",
+                "22709198R01",
+                "22710063",
+                "22711092",
+                "22711156",
+                "22711167",
+                "22712041",
+                "22712163",
+                "22713080",
+                "22713121",
+                "22713200",
+                "22713211R01",
+                "22715147",
+                "22715238",
+                "22715293",
+                "22716022",
+                "22717070",
+                "22717171",
+                "22718078",
+                "22718079",
+                "22718129R01",
+                "22718132R01",
+                "22718141R01",
+                "22719130",
+                "22719172",
+                "22719174",
+                "22719175",
+                "22719188",
+                "22719190",
+                "22719197",
+                "22720082",
+                "22721099",
+                "22721251",
+                "22721360R01",
+                "22721361R01",
+                "22722010",
+                "22722093",
+                "22722174",
+                "22722509",
+                "22722555R01",
+                "22723125",
+                "22723389",
+                "22723671R01",
+                "22723716R01",
+                "22723727R01",
+                "22724199",
+                "22724416R01",
+                "22724428",
+                "22725023",
+                "22725061",
+                "22725079",
+                "22725136",
+                "22725206",
+                "22728260R01",
+                "22728266R01",
+                "22728285",
+                "22728290R01",
+                "NE0220001003",
+                "NE0220002007",
+                "NE0220002009",
+                "NE0220003012",
+                "NE0230001007",
+                "NE0250002029",
+                "NE0250003004",
+                "NE0260031021R01",
+                "NE0260032053",
+                "NE0270006016",
+                "NE0270007008",
+                "NE0270009030",
+                "NE0270011021",
+                "NE0270011023",
+                "NE0270011024",
+                "NE0270011025",
+                "NE0270011026",
+                "NE0270011027",
+                "NE0270011028",
+                "NE0270012035",
+                "NE0270012037",
+                "NE0270012038",
+                "NE0270012039",
+                "NE0270012040",
+                "NE0270012041",
+                "NE0270012042",
+                "NE0270012043",
+                "NE0270012044",
+                "NE0270012045",
+                "NE0270012046",
+                "NE0270012048",
+                "NE0270013011",
+                "NE0270013012",
+                "NE0270013027",
+                "NE0270015016",
+                "NE0270015020",
+                "NE0270015021",
+                "NE0270016003",
+                "NE0270016020",
+                "NE0270016022",
+                "NE0270016023",
+                "NE0270018014",
+                "NE0270018026",
+                "NE0270023046",
+                "NE0270023047",
+                "NE0270024049",
+                "NE0270024065",
+                "NE0270027025"
+            };
 
-        // Step 1: Read all PreviousExtract
-        var prevMatchResults = previousIterationMatches
-            .Where(d => !string.IsNullOrWhiteSpace(d.DateOfIssue)
-                        && d.DateOfIssue.Equals(d.SignatureDate, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+            // Step 1: Read all PreviousExtract
+            var prevMatchResults = previousIterationMatches
+                .Where(d => !string.IsNullOrWhiteSpace(d.DateOfIssue)
+                            && d.DateOfIssue.Equals(d.SignatureDate, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-        // Step 2: Receive Overrides
+            // Step 2: Receive Overrides
 
-        // Step 3: Read previous iteration version files
-        var previousFileVersionMatches = fileVersionResults
-            .Where(d => passResults.Contains(d.PermitNumber.Trim()))
-            .ToList();
+            // Step 3: Read previous iteration version files
+            var previousFileVersionMatches = fileVersionResults
+                .Where(d => passResults.Contains(d.PermitNumber.Trim()))
+                .ToList();
 
-        var results = new List<FileTemplateFinderResult>();
+            var results = new List<FileTemplateFinderResult>();
 
-        results.AddRange(prevMatchResults.Select(p => new FileTemplateFinderResult
+            results.AddRange(prevMatchResults.Select(p => new FileTemplateFinderResult
+            {
+                PermitNumber = p.PermitNumber,
+                FileUrl = p.FileUrl,
+                DateOfIssue = p.DateOfIssue,
+                SignatureDate = p.SignatureDate,
+                NaldIssueNumber = p.NaldIssueNo.ToString(),
+                NaldIncrementNumber = p.NaldIncrementNo,
+                FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
+            }));
+
+            results.AddRange(previousFileVersionMatches.Select(p => new FileTemplateFinderResult
+            {
+                PermitNumber = p.PermitNumber,
+                FileUrl = p.FileUrl,
+                DateOfIssue = p.DateOfIssueOfEvaluatedFile,
+                SignatureDate = p.SignatureDateOfFileEvaluated,
+                NaldIssueNumber = p.NaldIssueNo.ToString(),
+                NaldIncrementNumber = p.NaldIncrementNo,
+                FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
+            }));
+
+            results.AddRange(overrides.Select(p => new FileTemplateFinderResult
+            {
+                PermitNumber = p.PermitNumber,
+                FileUrl = p.FileUrl,
+                NaldIssueNumber = p.IssueNo,
+                NaldIncrementNumber = p.IncrementNo,
+                FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
+            }));
+
+            // Generate output Excel file with appropriate header mapping for TemplateFinderResult
+            var templateHeaderMapping = new Dictionary<string, string>
+            {
+                { "PermitNumber", "Permit Number" },
+                { "FileUrl", "File URL" },
+                { "DateOfIssue", "Date of Issue" },
+                { "SignatureDate", "Signature Date" },
+                { "NaldIssueNumber", "NALD Issue Number" },
+                { "FileName", "File Name" }
+            };
+
+            var outputFileName = $"TemplateIdentificationResults_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+            var memoryStream = _fileProcessor.GenerateExcelMemoryStream(results
+                    .DistinctBy(f => f.FileUrl)
+                    .OrderBy(p => p.PermitNumber)
+                    .ToList(),
+                "Template",
+                templateHeaderMapping);
+
+            await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
+                StorageFolder.LicenceFinder);
+
+            return outputFileName;
+        }
+        catch (Exception ex)
         {
-            PermitNumber = p.PermitNumber,
-            FileUrl = p.FileUrl,
-            DateOfIssue = p.DateOfIssue,
-            SignatureDate = p.SignatureDate,
-            NaldIssueNumber = p.NaldIssueNo.ToString(),
-            NaldIncrementNumber = p.NaldIncrementNo,
-            FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
-        }));
-
-        results.AddRange(previousFileVersionMatches.Select(p => new FileTemplateFinderResult
-        {
-            PermitNumber = p.PermitNumber,
-            FileUrl = p.FileUrl,
-            DateOfIssue = p.DateOfIssueOfEvaluatedFile,
-            SignatureDate = p.SignatureDateOfFileEvaluated,
-            NaldIssueNumber = p.NaldIssueNo.ToString(),
-            NaldIncrementNumber = p.NaldIncrementNo,
-            FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
-        }));
-
-        results.AddRange(overrides.Select(p => new FileTemplateFinderResult
-        {
-            PermitNumber = p.PermitNumber,
-            FileUrl = p.FileUrl,
-            NaldIssueNumber = p.IssueNo,
-            NaldIncrementNumber = p.IncrementNo,
-            FileName = LicenceFileHelpers.ExtractFilenameFromUrl(p.FileUrl),
-        }));
-
-        // Generate output Excel file with appropriate header mapping for TemplateFinderResult
-        var templateHeaderMapping = new Dictionary<string, string>
-        {
-            { "PermitNumber", "Permit Number" },
-            { "FileUrl", "File URL" },
-            { "DateOfIssue", "Date of Issue" },
-            { "SignatureDate", "Signature Date" },
-            { "NaldIssueNumber", "NALD Issue Number" },
-            { "FileName", "File Name" }
-        };
-
-        var outputFileName = $"TemplateIdentificationResults_{DateTime.Now:yyyyMMdd_HHmmss}";
-
-        var memoryStream = _fileProcessor.GenerateExcelMemoryStream(results
-                .DistinctBy(f => f.FileUrl)
-                .OrderBy(p => p.PermitNumber)
-                .ToList(),
-            "Template",
-            templateHeaderMapping);
-
-        await _fileService.UploadFileAsStreamAsync(outputFileName, memoryStream, ExcelContentType,
-            StorageFolder.LicenceFinder);
-        
-        return outputFileName;
+            Console.WriteLine(
+                $"Error occurred while BuildFileTemplateIdentificationExtract: {ex.Message}", ex);
+            throw;
+        }
     }
 
     /// <summary>

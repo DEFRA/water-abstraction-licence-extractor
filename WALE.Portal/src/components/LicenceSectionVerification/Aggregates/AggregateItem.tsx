@@ -21,6 +21,7 @@ import {ContainedInList} from "../ContainedInList.tsx";
 import {ContainedInEdit} from "../ContainedInEdit.tsx";
 import {VerificationActions} from "../VerificationActions.tsx";
 import {CollapsibleItem} from "../CollapsibleItem.tsx";
+import NaldStatusTag from "../../NaldStatusTag.tsx";
 import {getFlaggedItem, groupLinkedLicencesByFollowOn} from "../../../utils/verificationUtils.ts";
 import {useFileIdMap} from "../../../utils/useFileIdMap.tsx";
 
@@ -123,6 +124,8 @@ export const AggregateItem = ({
         !!licenceNumber
         && licenceNumber !== currentLicenceNumber
         && !linkedLicenceOptionNumbers.includes(licenceNumber);
+    const findLinkedLicenceOption = (licenceNumber: string) =>
+        linkedLicenceOptions?.find(ll => ll.licenceNumber === licenceNumber);
     const lookupPointDescription = (id?: string) => pointDescriptions?.get(id?.trim() ?? '');
     const lookupPurposeDescription = (id?: string) => purposeDescriptions?.get(id?.trim() ?? '');
 
@@ -708,6 +711,7 @@ export const AggregateItem = ({
                                     {stageIdx > 0 && ' -> '}
                                     {stage.map((entry, entryIdx) => {
                                         const unrecognised = isLinkedLicenceUnrecognised(entry.licenceNumber);
+                                        const linkedLicenceOption = findLinkedLicenceOption(entry.licenceNumber);
                                         return (
                                             <React.Fragment key={entry.licenceNumber}>
                                                 {entryIdx > 0 && ', '}
@@ -719,9 +723,10 @@ export const AggregateItem = ({
                                                           padding: '0 4px',
                                                           cursor: 'help'
                                                       } : undefined}>
-                                                    <span style={entry.isScraped ? {textDecoration: 'underline'} : undefined}>
+                                                    <span style={entry.isScraped ? undefined : {color: '#888'}}>
                                                         {entry.licenceNumber}
                                                     </span>
+                                                    {linkedLicenceOption && <NaldStatusTag status={linkedLicenceOption.naldStatus} style={{verticalAlign: 'baseline'}}/>}
                                                     {unrecognised ? ' ⚠️' : ''}
                                                 </span>
                                             </React.Fragment>

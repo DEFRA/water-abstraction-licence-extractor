@@ -15,6 +15,7 @@ import {hasAnyOutgoingSections, getVerificationTypeBackgroundColor} from "../../
 import {compareAlphanumeric} from "../../../utils/formatting.ts";
 import {useFileIdMap} from "../../../utils/useFileIdMap.tsx";
 import NaldStatusTag from "../../NaldStatusTag.tsx";
+import NaldOnlyTag from "../../NaldOnlyTag.tsx";
 interface LinkedLicencesProps extends LicenceSectionBodyProps {
     licence?: Licence;
     currentLicence?: Licence | null;
@@ -411,8 +412,9 @@ export const LinkedLicences = forwardRef<ILicenceSectionBody, LinkedLicencesProp
                                                     }}
                                                 >
                                                     {styledLicenceNumber}
-                                                    <NaldStatusTag status={ll.naldStatus} />
-                                                </a>                                                 
+                                                </a>
+                                                <NaldStatusTag status={ll.naldStatus} />
+                                                <NaldOnlyTag containedIn={ll.containedIn}/>
                                             </li>
                                         );
                                     }

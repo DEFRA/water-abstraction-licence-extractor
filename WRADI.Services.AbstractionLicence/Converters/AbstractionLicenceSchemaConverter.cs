@@ -941,23 +941,7 @@ public static class AbstractionLicenceSchemaConverter
 
                 foreach (var sectionItem in sectionItems)
                 {
-                    if (containedIn.Any(fs => fs.SectionName == sectionItem.SectionName
-                                              && fs.Direction == sectionItem.Direction
-                                              && fs.History == null
-                                              && sectionItem.History == null))
-                    {
-                        continue;
-                    }
-
-                    // Use case for this is Additional and ReasonsForConditions sometimes being the same thing
-                    // in documents
-                    if (containedIn.Any(fs =>
-                            sectionItem.Source != InformationSource.Nald
-                            && fs.LineNumber == sectionItem.LineNumber
-                            && fs.PageNumber == sectionItem.PageNumber
-                            && fs.Direction == sectionItem.Direction
-                            && fs.History == null
-                            && sectionItem.History == null))
+                    if (LinkedLicenceDecisions.IsAlreadyRepresented(containedIn, sectionItem))
                     {
                         continue;
                     }
@@ -2242,7 +2226,8 @@ public static class AbstractionLicenceSchemaConverter
                         // If already output, don't add again
                         if (licence.LinkedLicences.Any(ll =>
                             ll.LicenceNumber == incomingLink.LicenceNumber &&
-                            ll.ContainedIn?.Any(ci => ci.Direction == InformationDirection.Incoming) == true))
+                            ll.ContainedIn?.Any(ci => ci.Direction == InformationDirection.Incoming) == true)
+                            || LinkedLicenceDecisions.AlreadyLinksIn(licence, incomingLink.LicenceNumber))
                         {
                             continue;
                         }
@@ -2739,8 +2724,7 @@ public static class AbstractionLicenceSchemaConverter
 
         foreach (var generalLinkedLicenceNumber in generalLinkedLicenceNumbers)
         {
-            // Ignore matches near the top of the first page
-            if (generalLinkedLicenceNumber is { LabelStartPageNumber: 1, LabelStartLineNumber: <= 3 })
+            if (LinkedLicenceDecisions.IsInTheDocumentHeader(generalLinkedLicenceNumber))
             {
                 continue;
             }

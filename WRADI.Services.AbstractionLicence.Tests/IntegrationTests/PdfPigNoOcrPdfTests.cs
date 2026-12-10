@@ -330,7 +330,7 @@ public class PdfPigNoOcrPdfTests
         var resultList = resultFull.Matches!;
 
         // Assert
-        Assert.Equal(29, resultList.Count);
+        Assert.Equal(30, resultList.Count);
         
         var config = await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder);
         
@@ -351,11 +351,10 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets[0].Licences[0];
         Assert.Equal("2/27/22/265", licence.LicenceNumber!.Value);
 
-        Assert.NotNull(licence.AbstractionLimits.Individual);
-        Assert.Single(licence.AbstractionLimits.Individual);
+        Assert.Null(licence.AbstractionLimits.Individual);
         
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
-//        Assert.Equal(2, licence.AbstractionLimits.Aggregates.Length);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates.Length);
         Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_1-C31034", licence.AbstractionLimits.Aggregates[0].Id);
         Assert.Equal("LIM22722265-NE0270022043", licence.AbstractionLimits.Aggregates[0].LicenceSetId);
         Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
@@ -371,7 +370,14 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);
-        
+
+        // Not a duplicate of 6.1: this is the clause whose co-licence the document misspells.
+        var sixTwo = licence.AbstractionLimits.Aggregates!.Single(a => a.DocumentIdentifier == "6.2");
+        Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_2-C4632", sixTwo.Id);
+        Assert.Equal(PrimaryType.LicenceToLicence, sixTwo.PrimaryType);
+        Assert.Equal("2/27/22/265", sixTwo.SourceLicenceNumber);
+        Assert.Equal(["NE/027/0022/043"], sixTwo.LinkedLicences);
+
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
     }

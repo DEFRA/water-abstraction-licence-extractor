@@ -1,3 +1,5 @@
+using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Formats;
 
 namespace WALE.ProcessFile.Services.Tests.UnitTests;
@@ -65,4 +67,60 @@ public class LicenceNumberTests
         // Assert
         Assert.Equal(expected, result);
     }
+
+    // Every candidate here normalises to the same index key as the NALD number, so each one
+    // reaches AllChecksMatch rather than being dropped by the index lookup first.
+    [Theory]
+    [InlineData("NE/027/0022/043", true)]
+    [InlineData("NE/0270022/043", true)]
+    [InlineData("NE/0270022043", true)]
+    [InlineData("NE/02700022/043", false)]
+    [InlineData("NE/0/27/0022/043", false)]
+    [InlineData("NE/02700/22/043", false)]
+    public void GetNaldLicences_MatchesADroppedSeparatorButNotALooserNearMiss(
+        string candidate,
+        bool expectedToMatch)
+    {
+        // Arrange
+        var service = ServiceFor("NE/027/0022/043");
+
+        // Act
+        var result = service.GetNaldLicences(candidate);
+
+        // Assert
+        Assert.Equal(expectedToMatch, result.Count == 1);
+    }
+
+    [Theory]
+    [InlineData("12/34/56", true)]
+    [InlineData("1234/56", true)]
+    [InlineData("123456", true)]
+    [InlineData("123/456", false)]
+    [InlineData("1/2/34/56", false)]
+    public void GetNaldLicences_RejectsSectionsThatStraddleANaldBoundary(
+        string candidate,
+        bool expectedToMatch)
+    {
+        // Arrange
+        var service = ServiceFor("12/34/56");
+
+        // Act
+        var result = service.GetNaldLicences(candidate);
+
+        // Assert
+        Assert.Equal(expectedToMatch, result.Count == 1);
+    }
+
+    private static AbstractionLicenceNumber ServiceFor(string naldLicenceNumber)
+        => new(
+            [
+                new NaldLicence
+                {
+                    Id = 1,
+                    Type = LicenceType.Abstraction,
+                    LicenceNumber = naldLicenceNumber,
+                    RegionCode = 3,
+                },
+            ],
+            []);
 }

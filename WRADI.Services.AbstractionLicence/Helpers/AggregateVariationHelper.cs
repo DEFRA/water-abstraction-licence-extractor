@@ -177,6 +177,7 @@ public static class AggregateVariationHelper
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
+                            ReasonPerspective.Aggregate,
                             out percentageLikeness,
                             out _));
 
@@ -220,13 +221,19 @@ public static class AggregateVariationHelper
                     foreach (var variation in matchingSourceAggregate.Variations)
                     {
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
-                            variation,
                             matchingSourceAggregate,
+                            variation,
+                            ReasonPerspective.Variation,
                             out percentageLikeness,
                             out var variationReasons);
                         
                         variation.VariationReasons = variationReasons;
                         variation.PercentageSimilarity = percentageLikeness;
+
+                        if (variation.SourceLicenceNumber != sourceLicence.LicenceNumber?.Value)
+                        {
+                            variation.IsAsIssued = null;
+                        }
                     }
                 }
             }

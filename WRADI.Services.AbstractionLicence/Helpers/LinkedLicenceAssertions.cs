@@ -139,84 +139,86 @@ public static class LinkedLicenceAssertions
                         .Replace("/", string.Empty)
                         .Replace(" ", string.Empty) == licenceSetIdPart);
 
-                    if (!hasLinkedLicence)
+                    if (hasLinkedLicence)
                     {
-                        var licenceToAdd = uniqueLicences.FirstOrDefault(ll => ll.LicenceNumber!.Value!
-                            .Replace(".", string.Empty)
-                            .Replace("-", string.Empty)
-                            .Replace("/", string.Empty)
-                            .Replace(" ", string.Empty) == licenceSetIdPart);
+                        continue;
+                    }
+                    
+                    var licenceToAdd = uniqueLicences.FirstOrDefault(ll => ll.LicenceNumber!.Value!
+                        .Replace(".", string.Empty)
+                        .Replace("-", string.Empty)
+                        .Replace("/", string.Empty)
+                        .Replace(" ", string.Empty) == licenceSetIdPart);
 
-                        if (licenceToAdd == null)
+                    if (licenceToAdd == null)
+                    {
+                        throw new Exception($"Cant find licence to add {licenceToAdd}");
+                    }
+
+                    var newLinkedLicences = licence.LinkedLicences.ToList();
+
+                    var licencesReferencingBoth = uniqueLicences
+                        .Where(al =>
                         {
-                            throw new Exception($"Cant find licence to add {licenceToAdd}");
-                        }
+                            var contains1 =
+                                al.LinkedLicences.Any(ll => ll.LicenceNumber == licence.LicenceNumber.Value);
+                            var contains2 = al.LinkedLicences.Any(ll =>
+                                ll.LicenceNumber == licenceToAdd.LicenceNumber?.Value);
 
-                        var newLinkedLicences = licence.LinkedLicences.ToList();
+                            return contains1 && contains2;
+                        })
+                        .ToList();
 
-                        var licencesReferencingBoth = uniqueLicences
-                            .Where(al =>
+                    var containedIn = licencesReferencingBoth
+                        .SelectMany(l =>
+                        {
+                            var containedInList = new List<ContainedInInformation>();
+
+                            var innerLinkedLicences = l.LinkedLicences
+                                .Where(ll => ll.LicenceNumber == licence.LicenceNumber.Value)
+                                .ToList();
+
+                            foreach (var ll in innerLinkedLicences)
                             {
-                                var contains1 =
-                                    al.LinkedLicences.Any(ll => ll.LicenceNumber == licence.LicenceNumber.Value);
-                                var contains2 = al.LinkedLicences.Any(ll =>
-                                    ll.LicenceNumber == licenceToAdd.LicenceNumber?.Value);
-
-                                return contains1 && contains2;
-                            })
-                            .ToList();
-
-                        var containedIn = licencesReferencingBoth
-                            .SelectMany(l =>
-                            {
-                                var containedInList = new List<ContainedInInformation>();
-
-                                var innerLinkedLicences = l.LinkedLicences
-                                    .Where(ll => ll.LicenceNumber == licence.LicenceNumber.Value)
-                                    .ToList();
-
-                                foreach (var ll in innerLinkedLicences)
+                                if (ll.ContainedIn == null)
                                 {
-                                    if (ll.ContainedIn == null)
-                                    {
-                                        return containedInList;
-                                    }
-
-                                    foreach (var ci in ll.ContainedIn!)
-                                    {
-                                        if (ci.Direction != InformationDirection.Outgoing)
-                                        {
-                                            continue;
-                                        }
-
-                                        var cloned = ci.Clone();
-                                        cloned.Direction = InformationDirection.ReferencedAlongside;
-                                        cloned.SourceLicence = l.LicenceNumber?.Value;
-
-                                        containedInList.Add(cloned);
-                                    }
+                                    return containedInList;
                                 }
 
-                                return containedInList;
-                            })
-                            .ToArray();
+                                foreach (var ci in ll.ContainedIn!)
+                                {
+                                    if (ci.Direction != InformationDirection.Outgoing)
+                                    {
+                                        continue;
+                                    }
 
-                        newLinkedLicences.Add(new LinkedLicence
-                        {
-                            LicenceNumber = licenceToAdd.LicenceNumber!.Value,
-                            RegionId = licenceToAdd.RegionId,
-                            ContainedIn = containedIn,
-                            NaldStatus = licenceToAdd.NaldStatus,
-                            Filename = licenceToAdd.Filename,
-                            DmsPath = licenceToAdd.DmsPath,
-                            DmsFileId = licenceToAdd.DmsFileId,
-                            DmsPermitNumber = licenceToAdd.DmsPermitNumber,
-                            LicenceType = licenceToAdd.LicenceType,
-                            LicenceVersion = licenceToAdd.LicenceVersion
-                        });
+                                    var cloned = ci.Clone();
+                                    cloned.Direction = InformationDirection.ReferencedAlongside;
+                                    cloned.SourceLicence = l.LicenceNumber?.Value;
 
-                        licence.LinkedLicences = newLinkedLicences.ToArray();
-                    }
+                                    containedInList.Add(cloned);
+                                }
+                            }
+
+                            return containedInList;
+                        })
+                        .ToArray();
+
+                    newLinkedLicences.Add(new LinkedLicence
+                    {
+                        LicenceNumber = licenceToAdd.LicenceNumber!.Value,
+                        RegionId = licenceToAdd.RegionId,
+                        ContainedIn = containedIn,
+                        NaldStatus = licenceToAdd.NaldStatus,
+                        Filename = licenceToAdd.Filename,
+                        DmsPath = licenceToAdd.DmsPath,
+                        DmsFileId = licenceToAdd.DmsFileId,
+                        DmsPermitNumber = licenceToAdd.DmsPermitNumber,
+                        LicenceType = licenceToAdd.LicenceType,
+                        LicenceVersion = licenceToAdd.LicenceVersion
+                    });
+
+                    licence.LinkedLicences = newLinkedLicences.ToArray();
                 }
             }
         }

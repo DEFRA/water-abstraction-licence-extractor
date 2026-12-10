@@ -11,7 +11,7 @@ public interface IGeneralApiClient
 
     public Task SaveLicenceFinderResultsAsync(List<LicenceMatchResult> results);
 
-    public Task ClearLicenceFinderResultsAsync();
+    public Task ClearLicenceFinderResultsAsync(string licenceType);
 
     public Task SaveVersionFilesToDownloadAsync(List<DownloadInfoMissing> results, string licenceType);
 

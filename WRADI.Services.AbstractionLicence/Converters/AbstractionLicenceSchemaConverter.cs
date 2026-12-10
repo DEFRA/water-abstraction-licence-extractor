@@ -1348,9 +1348,9 @@ public static class AbstractionLicenceSchemaConverter
                     continue;
                 }
 
-                var variations = new List<AggregateVariation>();
-                variations.AddRange(aggregate.Variations ?? []);
-                variations.AddRange(issuedAggregatesWithLinkedLicences
+                var views = new List<AggregateView>();
+                views.AddRange(aggregate.OtherLicenceViews ?? []);
+                views.AddRange(issuedAggregatesWithLinkedLicences
                     .Select(agg =>
                     {
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
@@ -1389,16 +1389,16 @@ public static class AbstractionLicenceSchemaConverter
                         };
                         reasonsExpanded.AddRange(reasons);
 
-                        return AggregateVariation.FromAggregate(
+                        return AggregateView.FromAggregate(
                             agg,
                             reasonsExpanded.ToArray(),
                             likeness);
                     })
                     .Where(agg => agg != null)!);
                 
-                if (variations.Count >= 1)
+                if (views.Count >= 1)
                 {
-                    aggregate.Variations = variations.ToArray();
+                    aggregate.OtherLicenceViews = views.ToArray();
                 }
                 
                 var returnLimitsLicenceSets = returnLicenceSets
@@ -1440,16 +1440,16 @@ public static class AbstractionLicenceSchemaConverter
                         agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
-                        AggregateDifferenceReason[] variationReasons = [];
+                        AggregateDifferenceReason[] differenceReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out variationReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
 
-                        existingIsSubSet = variationReasons
+                        existingIsSubSet = differenceReasons
                             .Any(r => r.Name == AggregateDifferenceReasonName.AdditionalLinkedLicences);
 
-                        variations = [];
-                        variations.AddRange(primary.Variations ?? []);
+                        views = [];
+                        views.AddRange(primary.OtherLicenceViews ?? []);
                         
                         if (existingIsSubSet)
                         {
@@ -1463,11 +1463,11 @@ public static class AbstractionLicenceSchemaConverter
                                 primary,
                                 ReasonPerspective.Aggregate,
                                 out percentageLikeness,
-                                out variationReasons);
+                                out differenceReasons);
                             
-                            variations.Add(AggregateVariation.FromAggregate(
+                            views.Add(AggregateView.FromAggregate(
                                 previouslyMatched,
-                                variationReasons,
+                                differenceReasons,
                                 percentageLikeness));
                             
                             // Update licence aggregate set
@@ -1483,7 +1483,7 @@ public static class AbstractionLicenceSchemaConverter
 
                             licence.AbstractionLimits.Aggregates = newLicenceAggregates.ToArray();
                             
-                            AggregateVariationHelper.SwapOutInstancesOfAggregates(
+                            AggregateViewHelper.SwapOutInstancesOfAggregates(
                                 allLicences,
                                 previouslyMatched,
                                 primary);
@@ -1493,15 +1493,15 @@ public static class AbstractionLicenceSchemaConverter
                             var previouslyMatched = primary;
                             primary = aggregate;
                             
-                            var variation = AggregateVariation.FromAggregate(
+                            var view = AggregateView.FromAggregate(
                                 previouslyMatched,
-                                variationReasons,
+                                differenceReasons,
                                 percentageLikeness);
                             
-                            variations.Add(variation);
+                            views.Add(view);
                         }
 
-                        primary.Variations = variations.ToArray();
+                        primary.OtherLicenceViews = views.ToArray();
                         continue;
                     }
 
@@ -1637,16 +1637,16 @@ public static class AbstractionLicenceSchemaConverter
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 
-        AggregateVariationHelper.SquashTwoLevelVariations(allLicences);
-        AggregateVariationHelper.SquashTwoLevelVariations(returnLicenceSets);
+        AggregateViewHelper.SquashTwoLevelViews(allLicences);
+        AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);
         
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
-        AggregateVariationHelper.AddVariationsToLicenceAggregates(allLicences);
+        AggregateViewHelper.AddViewsToLicenceAggregates(allLicences);
         
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
         var licencesGroupedByAbstractionLimitsLicenceSets = returnLicenceSets
             .Where(ls =>
@@ -1659,8 +1659,8 @@ public static class AbstractionLicenceSchemaConverter
             allLicences,
             licencesGroupedByAbstractionLimitsLicenceSets);
 
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
         // Populate licence.LicenceSets collection
         foreach (var licence in allLicences)
@@ -1727,7 +1727,7 @@ public static class AbstractionLicenceSchemaConverter
         LinkedLicenceAssertions.AssertOrFixNoLicenceIsLinkedToItself(allLicences, true);
         LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicences);
 
-        AggregateVariationHelper.RemoveDuplicateVariations(allLicences);
+        AggregateViewHelper.RemoveDuplicateViews(allLicences);
 
         AggregateHelper.DeDuplicateAggregates(allLicences);
         AggregateAssertions.AssertNoDuplicateAggregates(allLicences);
@@ -2052,7 +2052,7 @@ public static class AbstractionLicenceSchemaConverter
             {
                 foreach (var superset in supersets)
                 {
-                    // TODO something to do with variations
+                    // TODO something to do with views
                 }
 
                 continue;
@@ -2197,9 +2197,9 @@ public static class AbstractionLicenceSchemaConverter
                         .Where(agg => (licence.AbstractionLimits.Aggregates ?? []).All(agg2 =>
                         {
                             var matchesId = agg2.Id == agg.Id;
-                            var containedInVariations = agg2.Variations?.Any(v => v.Id == agg.Id) == true;
+                            var containedInViews = agg2.OtherLicenceViews?.Any(v => v.Id == agg.Id) == true;
 
-                            return !matchesId && !containedInVariations;
+                            return !matchesId && !containedInViews;
                         }))
                         .ToList();
 
@@ -5477,10 +5477,10 @@ public static class AbstractionLicenceSchemaConverter
         LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);
         LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicencesIncludingDuplicates);
 
-        AggregateVariationHelper.RemoveDuplicateVariations(allLicencesIncludingDuplicates);
-        AggregateAssertions.AssertNoDuplicateVariations(allLicencesIncludingDuplicates);
+        AggregateViewHelper.RemoveDuplicateViews(allLicencesIncludingDuplicates);
+        AggregateAssertions.AssertNoDuplicateViews(allLicencesIncludingDuplicates);
 
-        LogStep("duplicate variations");
+        LogStep("duplicate views");
         
         distinctLicenceSets = RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
             distinctLicenceSets,

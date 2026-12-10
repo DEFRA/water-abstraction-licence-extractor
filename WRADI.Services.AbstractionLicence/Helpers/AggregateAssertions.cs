@@ -34,7 +34,7 @@ public static class AggregateAssertions
         }
     }
 
-    public static void AssertNoDuplicateVariations(IEnumerable<Licence> licences)
+    public static void AssertNoDuplicateViews(IEnumerable<Licence> licences)
     {
         var okayLicences = licences
             .Where(l => l.Status == ScrapeStatus.Ok)
@@ -49,25 +49,25 @@ public static class AggregateAssertions
             
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
                 
-                var groupedVariations = aggregate.Variations
+                var groupedViews = aggregate.OtherLicenceViews
                     .GroupBy(v => v.Id)
                     .Where(v => v.Count() > 1)
                     .ToList();
 
-                if (groupedVariations.Any())
+                if (groupedViews.Any())
                 {
-                    throw new Exception($"Grouped variations found in {aggregate.Id}");
+                    throw new Exception($"Grouped views found in {aggregate.Id}");
                 }
             }
         }
     }
 
-    public static void AssertNoMultipleLevelVariations(IEnumerable<Licence> licences)
+    public static void AssertNoMultipleLevelViews(IEnumerable<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -78,32 +78,32 @@ public static class AggregateAssertions
 
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
 
-                foreach (var variation in aggregate.Variations)
+                foreach (var view in aggregate.OtherLicenceViews)
                 {
-                    if (variation.Variations == null)
+                    if (view.OtherLicenceViews == null)
                     {
                         continue;
                     }
 
-                    if (variation.Variations.Length >= 1)
+                    if (view.OtherLicenceViews.Length >= 1)
                     {
-                        throw new Exception("Multi level variation detected");
+                        throw new Exception("Multi level view detected");
                     }
                 }
             }
         }
     }
 
-    public static void AssertNoMultipleLevelVariations(IEnumerable<LicenceSet> licenceSets)
+    public static void AssertNoMultipleLevelViews(IEnumerable<LicenceSet> licenceSets)
     {
         foreach (var licenceSet in licenceSets)
         {
-            AssertNoMultipleLevelVariations(licenceSet.Licences);
+            AssertNoMultipleLevelViews(licenceSet.Licences);
             
             if (licenceSet.AggregateSets == null)
             {
@@ -112,21 +112,21 @@ public static class AggregateAssertions
             
             foreach (var aggregate in licenceSet.AggregateSets)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
 
-                foreach (var variation in aggregate.Variations)
+                foreach (var view in aggregate.OtherLicenceViews)
                 {
-                    if (variation.Variations == null)
+                    if (view.OtherLicenceViews == null)
                     {
                         continue;
                     }
 
-                    if (variation.Variations.Length >= 1)
+                    if (view.OtherLicenceViews.Length >= 1)
                     {
-                        throw new Exception("Multi level variation detected");
+                        throw new Exception("Multi level view detected");
                     }
                 }
             }

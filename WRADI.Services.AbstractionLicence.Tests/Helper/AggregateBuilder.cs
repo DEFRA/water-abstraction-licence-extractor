@@ -11,7 +11,7 @@ public class AggregateBuilder
     private PrimaryType _primaryType = PrimaryType.LicenceToLicence;
     private SubType _subType = SubType.PointToPoint;
     private ContainedInInformation[]? _containedIn;
-    private AggregateVariation[]? _variations;
+    private AggregateView[]? _views;
     private string? _licenceSetId;
 
     public static AggregateBuilder An() => new();
@@ -67,9 +67,9 @@ public class AggregateBuilder
         return this;
     }
 
-    public AggregateBuilder Varying(params AggregateVariation[] variations)
+    public AggregateBuilder Varying(params AggregateView[] views)
     {
-        _variations = variations;
+        _views = views;
         return this;
     }
 
@@ -81,16 +81,16 @@ public class AggregateBuilder
 
     public Aggregate Build() => Fill(new Aggregate());
 
-    public AggregateVariation BuildVariation(
+    public AggregateView BuildView(
         AggregateDifferenceReasonName reasonName = AggregateDifferenceReasonName.CombinedTotalDifferent)
     {
-        var variation = Fill(new AggregateVariation());
-        variation.VariationReasons = [new AggregateDifferenceReason
+        var view = Fill(new AggregateView());
+        view.DifferenceReasons = [new AggregateDifferenceReason
         {
             Name = reasonName
         }];
 
-        return variation;
+        return view;
     }
 
     private T Fill<T>(T aggregate) where T : Aggregate
@@ -101,7 +101,7 @@ public class AggregateBuilder
         aggregate.LinkedLicences = _linkedLicences;
         aggregate.Limits = _limits;
         aggregate.ContainedIn = _containedIn;
-        aggregate.Variations = _variations;
+        aggregate.OtherLicenceViews = _views;
         aggregate.LicenceSetId = _licenceSetId;
 
         return aggregate;

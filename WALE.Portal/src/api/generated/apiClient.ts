@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:5299/";
+        this.baseUrl = baseUrl ?? "http://localhost:8080/";
     }
 
     /**
@@ -2011,10 +2011,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearResults2(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/LicenceFinder/ClearResults";
+    clearResults2(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/LicenceFinder/ClearResults?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -2395,6 +2400,59 @@ export class Client {
     }
 
     /**
+     * @param regionCode (optional) 
+     * @param allVersions (optional) 
+     * @param skip (optional) 
+     * @param take (optional) 
+     * @return OK
+     */
+    getAllImpoundment(regionCode: number | undefined, allVersions: boolean | undefined, skip: number | undefined, take: number | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/NaldData/GetAllImpoundment?";
+        if (regionCode === null)
+            throw new globalThis.Error("The parameter 'regionCode' cannot be null.");
+        else if (regionCode !== undefined)
+            url_ += "regionCode=" + encodeURIComponent("" + regionCode) + "&";
+        if (allVersions === null)
+            throw new globalThis.Error("The parameter 'allVersions' cannot be null.");
+        else if (allVersions !== undefined)
+            url_ += "allVersions=" + encodeURIComponent("" + allVersions) + "&";
+        if (skip === null)
+            throw new globalThis.Error("The parameter 'skip' cannot be null.");
+        else if (skip !== undefined)
+            url_ += "skip=" + encodeURIComponent("" + skip) + "&";
+        if (take === null)
+            throw new globalThis.Error("The parameter 'take' cannot be null.");
+        else if (take !== undefined)
+            url_ += "take=" + encodeURIComponent("" + take) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllImpoundment(_response);
+        });
+    }
+
+    protected processGetAllImpoundment(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
      * @return OK
      */
     getImpoundmentAndAbstractionLicences(): Promise<void> {
@@ -2413,6 +2471,44 @@ export class Client {
     }
 
     protected processGetImpoundmentAndAbstractionLicences(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @param regionCode (optional) 
+     * @return OK
+     */
+    getImpoundmentLicenceStatusData(regionCode: number | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/NaldData/GetImpoundmentLicenceStatusData?";
+        if (regionCode === null)
+            throw new globalThis.Error("The parameter 'regionCode' cannot be null.");
+        else if (regionCode !== undefined)
+            url_ += "regionCode=" + encodeURIComponent("" + regionCode) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetImpoundmentLicenceStatusData(_response);
+        });
+    }
+
+    protected processGetImpoundmentLicenceStatusData(response: Response): Promise<void> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -3635,10 +3731,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    getToDownload(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetToDownload";
+    getToDownload(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetToDownload?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3668,10 +3769,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    getAll7(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetAll";
+    getAll7(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetAll?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3701,10 +3807,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    saveToDownload(body: VersionFilesToDownloadCreateRequest): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveToDownload";
+    saveToDownload(licenceType: string | undefined, body: VersionFilesToDownloadCreateRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveToDownload?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -3738,10 +3849,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    saveAll(body: VersionFilesCreateRequest): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveAll";
+    saveAll(licenceType: string | undefined, body: VersionFilesCreateRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveAll?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -3775,10 +3891,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearDownloadFiles(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearDownloadFiles";
+    clearDownloadFiles(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearDownloadFiles?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3808,10 +3929,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearAllFiles(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearAllFiles";
+    clearAllFiles(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearAllFiles?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3846,9 +3972,10 @@ export class Client {
      * @param template (optional) 
      * @param skip (optional) 
      * @param take (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    getWrInspectionReportsByDate(from: Date | undefined, to: Date | undefined, template: string | undefined, skip: number | undefined, take: number | undefined): Promise<void> {
+    getWrInspectionReportsByDate(from: Date | undefined, to: Date | undefined, template: string | undefined, skip: number | undefined, take: number | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/GetWrInspectionReportsByDate?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -3870,6 +3997,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'take' cannot be null.");
         else if (take !== undefined)
             url_ += "take=" + encodeURIComponent("" + take) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -4213,9 +4344,10 @@ export class Client {
      * @param to (optional) 
      * @param template (optional) 
      * @param excludeInternalColumns (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined): Promise<void> {
+    exportWrInspectionReportLatestCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -4233,6 +4365,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'excludeInternalColumns' cannot be null.");
         else if (excludeInternalColumns !== undefined)
             url_ += "excludeInternalColumns=" + encodeURIComponent("" + excludeInternalColumns) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -4266,9 +4402,10 @@ export class Client {
      * @param to (optional) 
      * @param template (optional) 
      * @param excludeInternalColumns (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestXlsx(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined): Promise<void> {
+    exportWrInspectionReportLatestXlsx(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestXlsx?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -4286,6 +4423,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'excludeInternalColumns' cannot be null.");
         else if (excludeInternalColumns !== undefined)
             url_ += "excludeInternalColumns=" + encodeURIComponent("" + excludeInternalColumns) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -5363,9 +5504,10 @@ export class Client {
      * @param from (optional) 
      * @param to (optional) 
      * @param template (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestMetersCsv(from: Date | undefined, to: Date | undefined, template: string | undefined): Promise<void> {
+    exportWrInspectionReportLatestMetersCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestMetersCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -5379,6 +5521,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'template' cannot be null.");
         else if (template !== undefined)
             url_ += "template=" + encodeURIComponent("" + template) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -5411,9 +5557,10 @@ export class Client {
      * @param from (optional) 
      * @param to (optional) 
      * @param template (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestActionsCsv(from: Date | undefined, to: Date | undefined, template: string | undefined): Promise<void> {
+    exportWrInspectionReportLatestActionsCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestActionsCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -5427,6 +5574,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'template' cannot be null.");
         else if (template !== undefined)
             url_ += "template=" + encodeURIComponent("" + template) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -7972,7 +8123,11 @@ export class Aggregate implements IAggregate {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    variations?: AggregateVariation[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: AggregateView | undefined;
+    otherLicenceViews?: any[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8013,11 +8168,19 @@ export class Aggregate implements IAggregate {
                 for (let item of _data["linkedLicences"])
                     this.linkedLicences!.push(item);
             }
-            if (Array.isArray(_data["variations"])) {
-                this.variations = [] as any;
-                for (let item of _data["variations"])
-                    this.variations!.push(AggregateVariation.fromJS(item));
+            this.isAsIssued = _data["isAsIssued"];
+            this.issuedDocumentView = _data["issuedDocumentView"] ? AggregateView.fromJS(_data["issuedDocumentView"]) : undefined as any;
+            if (Array.isArray(_data["otherLicenceViews"])) {
+                this.otherLicenceViews = [] as any;
+                for (let item of _data["otherLicenceViews"])
+                    this.otherLicenceViews!.push(item);
             }
+            if (Array.isArray(_data["historicalViews"])) {
+                this.historicalViews = [] as any;
+                for (let item of _data["historicalViews"])
+                    this.historicalViews!.push(item);
+            }
+            this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
             this.documentIdentifier = _data["documentIdentifier"];
             this.timePeriod = _data["timePeriod"] ? TimePeriod.fromJS(_data["timePeriod"]) : undefined as any;
@@ -8072,11 +8235,19 @@ export class Aggregate implements IAggregate {
             for (let item of this.linkedLicences)
                 data["linkedLicences"].push(item);
         }
-        if (Array.isArray(this.variations)) {
-            data["variations"] = [];
-            for (let item of this.variations)
-                data["variations"].push(item ? item.toJSON() : undefined as any);
+        data["isAsIssued"] = this.isAsIssued;
+        data["issuedDocumentView"] = this.issuedDocumentView ? this.issuedDocumentView.toJSON() : undefined as any;
+        if (Array.isArray(this.otherLicenceViews)) {
+            data["otherLicenceViews"] = [];
+            for (let item of this.otherLicenceViews)
+                data["otherLicenceViews"].push(item);
         }
+        if (Array.isArray(this.historicalViews)) {
+            data["historicalViews"] = [];
+            for (let item of this.historicalViews)
+                data["historicalViews"].push(item);
+        }
+        data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
         data["documentIdentifier"] = this.documentIdentifier;
         data["timePeriod"] = this.timePeriod ? this.timePeriod.toJSON() : undefined as any;
@@ -8116,7 +8287,11 @@ export interface IAggregate {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    variations?: AggregateVariation[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: AggregateView | undefined;
+    otherLicenceViews?: any[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8130,31 +8305,13 @@ export interface IAggregate {
     [key: string]: any;
 }
 
-export class AggregateVariation implements IAggregateVariation {
-    difference?: string | undefined;
-    id?: string | undefined;
-    licenceSetId?: string | undefined;
-    sourceLicenceNumber?: string | undefined;
-    sourceLicenceVersionId?: string | undefined;
-    isExplicitlyAggregate?: boolean | undefined;
-    primaryType?: PrimaryType;
-    subType?: NullableOfSubType | undefined;
-    naldType?: string | undefined;
-    linkedLicences?: string[] | undefined;
-    variations?: any[] | undefined;
-    description?: string | undefined;
-    documentIdentifier?: string | undefined;
-    timePeriod?: TimePeriod | undefined;
-    timeCutoff?: TimeCutoff | undefined;
-    limits?: any[];
-    containedIn?: any[] | undefined;
-    containsLegalText?: boolean | undefined;
-    points?: any[] | undefined;
-    purposes?: any[] | undefined;
+export class AggregateDifferenceReason implements IAggregateDifferenceReason {
+    name?: AggregateDifferenceReasonName;
+    detail?: string[];
 
     [key: string]: any;
 
-    constructor(data?: IAggregateVariation) {
+    constructor(data?: IAggregateDifferenceReason) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -8169,7 +8326,178 @@ export class AggregateVariation implements IAggregateVariation {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.difference = _data["difference"];
+            this.name = _data["name"];
+            if (Array.isArray(_data["detail"])) {
+                this.detail = [] as any;
+                for (let item of _data["detail"])
+                    this.detail!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateDifferenceReason {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateDifferenceReason();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        if (Array.isArray(this.detail)) {
+            data["detail"] = [];
+            for (let item of this.detail)
+                data["detail"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateDifferenceReason {
+    name?: AggregateDifferenceReasonName;
+    detail?: string[];
+
+    [key: string]: any;
+}
+
+export enum AggregateDifferenceReasonName {
+    Unknown = "Unknown",
+    NoOutgoingVersionOfAggregate = "NoOutgoingVersionOfAggregate",
+    DifferentLinkedLicences = "DifferentLinkedLicences",
+    CombinedTotalDifferent = "CombinedTotalDifferent",
+    IsSuperset = "IsSuperset",
+    DifferentOrderOnly = "DifferentOrderOnly",
+    DifferentAggregateType = "DifferentAggregateType",
+    MissingLinkedLicences = "MissingLinkedLicences",
+    AdditionalLinkedLicences = "AdditionalLinkedLicences",
+    SingleLinkedLicenceIsDifferent = "SingleLinkedLicenceIsDifferent",
+    MissingLimits = "MissingLimits",
+    AdditionalLimits = "AdditionalLimits",
+    LimitHasDifferentValue = "LimitHasDifferentValue",
+    PointsAreDifferent = "PointsAreDifferent",
+    PurposesAreDifferent = "PurposesAreDifferent",
+    TimeCutoffIsDifferent = "TimeCutoffIsDifferent",
+    TimePeriodIsDifferent = "TimePeriodIsDifferent",
+    NoIncomingVersionOfAggregateNotAllLicencesAvailable = "NoIncomingVersionOfAggregateNotAllLicencesAvailable",
+    NoIncomingVersionOfAggregate = "NoIncomingVersionOfAggregate",
+    AsIssued = "AsIssued",
+}
+
+export class AggregateDiscrepancies implements IAggregateDiscrepancies {
+    hasDiscrepancies?: boolean;
+    discrepancyReasons?: any[];
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateDiscrepancies) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.hasDiscrepancies = _data["hasDiscrepancies"];
+            if (Array.isArray(_data["discrepancyReasons"])) {
+                this.discrepancyReasons = [] as any;
+                for (let item of _data["discrepancyReasons"])
+                    this.discrepancyReasons!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateDiscrepancies {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateDiscrepancies();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["hasDiscrepancies"] = this.hasDiscrepancies;
+        if (Array.isArray(this.discrepancyReasons)) {
+            data["discrepancyReasons"] = [];
+            for (let item of this.discrepancyReasons)
+                data["discrepancyReasons"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateDiscrepancies {
+    hasDiscrepancies?: boolean;
+    discrepancyReasons?: any[];
+
+    [key: string]: any;
+}
+
+export class AggregateView implements IAggregateView {
+    differenceReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
+    id?: string | undefined;
+    licenceSetId?: string | undefined;
+    sourceLicenceNumber?: string | undefined;
+    sourceLicenceVersionId?: string | undefined;
+    isExplicitlyAggregate?: boolean | undefined;
+    primaryType?: PrimaryType;
+    subType?: NullableOfSubType | undefined;
+    naldType?: string | undefined;
+    linkedLicences?: string[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: AggregateView | undefined;
+    otherLicenceViews?: AggregateView2[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: any | undefined;
+    description?: string | undefined;
+    documentIdentifier?: string | undefined;
+    timePeriod?: any | undefined;
+    timeCutoff?: any | undefined;
+    limits?: any[];
+    containedIn?: any[] | undefined;
+    containsLegalText?: boolean | undefined;
+    points?: any[] | undefined;
+    purposes?: any[] | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateView) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["differenceReasons"])) {
+                this.differenceReasons = [] as any;
+                for (let item of _data["differenceReasons"])
+                    this.differenceReasons!.push(AggregateDifferenceReason.fromJS(item));
+            }
+            this.percentageSimilarity = _data["percentageSimilarity"];
             this.id = _data["id"];
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
@@ -8183,11 +8511,227 @@ export class AggregateVariation implements IAggregateVariation {
                 for (let item of _data["linkedLicences"])
                     this.linkedLicences!.push(item);
             }
-            if (Array.isArray(_data["variations"])) {
-                this.variations = [] as any;
-                for (let item of _data["variations"])
-                    this.variations!.push(item);
+            this.isAsIssued = _data["isAsIssued"];
+            this.issuedDocumentView = _data["issuedDocumentView"] ? AggregateView.fromJS(_data["issuedDocumentView"]) : undefined as any;
+            if (Array.isArray(_data["otherLicenceViews"])) {
+                this.otherLicenceViews = [] as any;
+                for (let item of _data["otherLicenceViews"])
+                    this.otherLicenceViews!.push(AggregateView2.fromJS(item));
             }
+            if (Array.isArray(_data["historicalViews"])) {
+                this.historicalViews = [] as any;
+                for (let item of _data["historicalViews"])
+                    this.historicalViews!.push(item);
+            }
+            this.discrepancies = _data["discrepancies"];
+            this.description = _data["description"];
+            this.documentIdentifier = _data["documentIdentifier"];
+            this.timePeriod = _data["timePeriod"];
+            this.timeCutoff = _data["timeCutoff"];
+            if (Array.isArray(_data["limits"])) {
+                this.limits = [] as any;
+                for (let item of _data["limits"])
+                    this.limits!.push(item);
+            }
+            if (Array.isArray(_data["containedIn"])) {
+                this.containedIn = [] as any;
+                for (let item of _data["containedIn"])
+                    this.containedIn!.push(item);
+            }
+            this.containsLegalText = _data["containsLegalText"];
+            if (Array.isArray(_data["points"])) {
+                this.points = [] as any;
+                for (let item of _data["points"])
+                    this.points!.push(item);
+            }
+            if (Array.isArray(_data["purposes"])) {
+                this.purposes = [] as any;
+                for (let item of _data["purposes"])
+                    this.purposes!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateView {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateView();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.differenceReasons)) {
+            data["differenceReasons"] = [];
+            for (let item of this.differenceReasons)
+                data["differenceReasons"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["percentageSimilarity"] = this.percentageSimilarity;
+        data["id"] = this.id;
+        data["licenceSetId"] = this.licenceSetId;
+        data["sourceLicenceNumber"] = this.sourceLicenceNumber;
+        data["sourceLicenceVersionId"] = this.sourceLicenceVersionId;
+        data["isExplicitlyAggregate"] = this.isExplicitlyAggregate;
+        data["primaryType"] = this.primaryType;
+        data["subType"] = this.subType;
+        data["naldType"] = this.naldType;
+        if (Array.isArray(this.linkedLicences)) {
+            data["linkedLicences"] = [];
+            for (let item of this.linkedLicences)
+                data["linkedLicences"].push(item);
+        }
+        data["isAsIssued"] = this.isAsIssued;
+        data["issuedDocumentView"] = this.issuedDocumentView ? this.issuedDocumentView.toJSON() : undefined as any;
+        if (Array.isArray(this.otherLicenceViews)) {
+            data["otherLicenceViews"] = [];
+            for (let item of this.otherLicenceViews)
+                data["otherLicenceViews"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.historicalViews)) {
+            data["historicalViews"] = [];
+            for (let item of this.historicalViews)
+                data["historicalViews"].push(item);
+        }
+        data["discrepancies"] = this.discrepancies;
+        data["description"] = this.description;
+        data["documentIdentifier"] = this.documentIdentifier;
+        data["timePeriod"] = this.timePeriod;
+        data["timeCutoff"] = this.timeCutoff;
+        if (Array.isArray(this.limits)) {
+            data["limits"] = [];
+            for (let item of this.limits)
+                data["limits"].push(item);
+        }
+        if (Array.isArray(this.containedIn)) {
+            data["containedIn"] = [];
+            for (let item of this.containedIn)
+                data["containedIn"].push(item);
+        }
+        data["containsLegalText"] = this.containsLegalText;
+        if (Array.isArray(this.points)) {
+            data["points"] = [];
+            for (let item of this.points)
+                data["points"].push(item);
+        }
+        if (Array.isArray(this.purposes)) {
+            data["purposes"] = [];
+            for (let item of this.purposes)
+                data["purposes"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateView {
+    differenceReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
+    id?: string | undefined;
+    licenceSetId?: string | undefined;
+    sourceLicenceNumber?: string | undefined;
+    sourceLicenceVersionId?: string | undefined;
+    isExplicitlyAggregate?: boolean | undefined;
+    primaryType?: PrimaryType;
+    subType?: NullableOfSubType | undefined;
+    naldType?: string | undefined;
+    linkedLicences?: string[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: AggregateView | undefined;
+    otherLicenceViews?: AggregateView2[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: any | undefined;
+    description?: string | undefined;
+    documentIdentifier?: string | undefined;
+    timePeriod?: any | undefined;
+    timeCutoff?: any | undefined;
+    limits?: any[];
+    containedIn?: any[] | undefined;
+    containsLegalText?: boolean | undefined;
+    points?: any[] | undefined;
+    purposes?: any[] | undefined;
+
+    [key: string]: any;
+}
+
+export class AggregateView2 implements IAggregateView2 {
+    differenceReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
+    id?: string | undefined;
+    licenceSetId?: string | undefined;
+    sourceLicenceNumber?: string | undefined;
+    sourceLicenceVersionId?: string | undefined;
+    isExplicitlyAggregate?: boolean | undefined;
+    primaryType?: PrimaryType;
+    subType?: NullableOfSubType | undefined;
+    naldType?: string | undefined;
+    linkedLicences?: string[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: any | undefined;
+    otherLicenceViews?: AggregateView2[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
+    description?: string | undefined;
+    documentIdentifier?: string | undefined;
+    timePeriod?: TimePeriod | undefined;
+    timeCutoff?: TimeCutoff | undefined;
+    limits?: any[];
+    containedIn?: any[] | undefined;
+    containsLegalText?: boolean | undefined;
+    points?: any[] | undefined;
+    purposes?: any[] | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateView2) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["differenceReasons"])) {
+                this.differenceReasons = [] as any;
+                for (let item of _data["differenceReasons"])
+                    this.differenceReasons!.push(AggregateDifferenceReason.fromJS(item));
+            }
+            this.percentageSimilarity = _data["percentageSimilarity"];
+            this.id = _data["id"];
+            this.licenceSetId = _data["licenceSetId"];
+            this.sourceLicenceNumber = _data["sourceLicenceNumber"];
+            this.sourceLicenceVersionId = _data["sourceLicenceVersionId"];
+            this.isExplicitlyAggregate = _data["isExplicitlyAggregate"];
+            this.primaryType = _data["primaryType"];
+            this.subType = _data["subType"];
+            this.naldType = _data["naldType"];
+            if (Array.isArray(_data["linkedLicences"])) {
+                this.linkedLicences = [] as any;
+                for (let item of _data["linkedLicences"])
+                    this.linkedLicences!.push(item);
+            }
+            this.isAsIssued = _data["isAsIssued"];
+            this.issuedDocumentView = _data["issuedDocumentView"];
+            if (Array.isArray(_data["otherLicenceViews"])) {
+                this.otherLicenceViews = [] as any;
+                for (let item of _data["otherLicenceViews"])
+                    this.otherLicenceViews!.push(AggregateView2.fromJS(item));
+            }
+            if (Array.isArray(_data["historicalViews"])) {
+                this.historicalViews = [] as any;
+                for (let item of _data["historicalViews"])
+                    this.historicalViews!.push(item);
+            }
+            this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
             this.documentIdentifier = _data["documentIdentifier"];
             this.timePeriod = _data["timePeriod"] ? TimePeriod.fromJS(_data["timePeriod"]) : undefined as any;
@@ -8216,9 +8760,9 @@ export class AggregateVariation implements IAggregateVariation {
         }
     }
 
-    static fromJS(data: any): AggregateVariation {
+    static fromJS(data: any): AggregateView2 {
         data = typeof data === 'object' ? data : {};
-        let result = new AggregateVariation();
+        let result = new AggregateView2();
         result.init(data);
         return result;
     }
@@ -8229,7 +8773,12 @@ export class AggregateVariation implements IAggregateVariation {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["difference"] = this.difference;
+        if (Array.isArray(this.differenceReasons)) {
+            data["differenceReasons"] = [];
+            for (let item of this.differenceReasons)
+                data["differenceReasons"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["percentageSimilarity"] = this.percentageSimilarity;
         data["id"] = this.id;
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
@@ -8243,11 +8792,19 @@ export class AggregateVariation implements IAggregateVariation {
             for (let item of this.linkedLicences)
                 data["linkedLicences"].push(item);
         }
-        if (Array.isArray(this.variations)) {
-            data["variations"] = [];
-            for (let item of this.variations)
-                data["variations"].push(item);
+        data["isAsIssued"] = this.isAsIssued;
+        data["issuedDocumentView"] = this.issuedDocumentView;
+        if (Array.isArray(this.otherLicenceViews)) {
+            data["otherLicenceViews"] = [];
+            for (let item of this.otherLicenceViews)
+                data["otherLicenceViews"].push(item ? item.toJSON() : undefined as any);
         }
+        if (Array.isArray(this.historicalViews)) {
+            data["historicalViews"] = [];
+            for (let item of this.historicalViews)
+                data["historicalViews"].push(item);
+        }
+        data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
         data["documentIdentifier"] = this.documentIdentifier;
         data["timePeriod"] = this.timePeriod ? this.timePeriod.toJSON() : undefined as any;
@@ -8277,8 +8834,9 @@ export class AggregateVariation implements IAggregateVariation {
     }
 }
 
-export interface IAggregateVariation {
-    difference?: string | undefined;
+export interface IAggregateView2 {
+    differenceReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
@@ -8288,7 +8846,11 @@ export interface IAggregateVariation {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    variations?: any[] | undefined;
+    isAsIssued?: boolean | undefined;
+    issuedDocumentView?: any | undefined;
+    otherLicenceViews?: AggregateView2[] | undefined;
+    historicalViews?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -10216,6 +10778,7 @@ export interface ILicenceFileMapEntry {
 
 export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
     results?: LicenceFinderResult[] | undefined;
+    licenceType?: string | undefined;
 
     [key: string]: any;
 
@@ -10239,6 +10802,7 @@ export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
                 for (let item of _data["results"])
                     this.results!.push(LicenceFinderResult.fromJS(item));
             }
+            this.licenceType = _data["licenceType"];
         }
     }
 
@@ -10260,12 +10824,14 @@ export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
             for (let item of this.results)
                 data["results"].push(item ? item.toJSON() : undefined as any);
         }
+        data["licenceType"] = this.licenceType;
         return data;
     }
 }
 
 export interface ILicenceFinderCreateRequest {
     results?: LicenceFinderResult[] | undefined;
+    licenceType?: string | undefined;
 
     [key: string]: any;
 }
@@ -11556,7 +12122,7 @@ export class MatchesResult implements IMatchesResult {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 
@@ -11666,7 +12232,7 @@ export interface IMatchesResult {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 }
@@ -11684,7 +12250,7 @@ export class MatchesResult2 implements IMatchesResult2 {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 
@@ -11794,7 +12360,7 @@ export interface IMatchesResult2 {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 }

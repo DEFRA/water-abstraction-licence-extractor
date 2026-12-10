@@ -9,7 +9,7 @@ public interface IAbstractionLicenceOutputService
 
     public Task SaveLicenceSetsAsync(Dictionary<string, LicenceSet> licenceSets, Guid? fileId, int processRunId);
 
-    public Task SaveLicenceSetAsync(LicenceSet licenceSet, Guid? fileId, int processRunId);
+    public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId);
 
     public Task<int> SaveLicenceAsync(Licence licence, int processRunId);
 

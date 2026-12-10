@@ -234,7 +234,6 @@ public static class SharedHelper
                         // Not batched as we get a 413 on the server
                         await outputService.SaveLicenceSetAsync(
                             licenceSet.Value,
-                            licenceLoop.DmsFileId,
                             processRun.ProcessRunId);   
                     }
                 }

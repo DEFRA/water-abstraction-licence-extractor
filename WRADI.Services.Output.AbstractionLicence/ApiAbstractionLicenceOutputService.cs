@@ -34,20 +34,13 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, Guid? fileId, int processRunId)
+    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
     {
-        if (fileId == null)
-        {
-            return;
-        }
-        
-        var path = "/Extractor/Licence/SaveLicenceSet";
-        
+        const string path = "/Extractor/Licence/SaveLicenceSet";
         var licenceSetSerialised = JsonSerializer.Serialize(licenceSet, JsonHelper.GetSerializerOptions());
 
         var json = JsonSerializer.Serialize(new
         {
-            fileId,
             processRunId,
             licenceSet = licenceSetSerialised
         }, JsonHelper.GetSerializerOptions());

@@ -6,19 +6,19 @@ using WRADI.Core.AbstractionLicence.Models;
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
 /// <summary>
-/// An aggregate's variations: the same limit reached by a different route.
+/// An aggregate's view: the same limit reached by a different route.
 /// </summary>
-public static class AggregateVariationHelper
+public static class AggregateViewHelper
 {
-    public static AggregateVariation[]? DeDupeVariations(AggregateVariation[]? variations)
+    public static AggregateView[]? DeDupeViews(AggregateView[]? views)
     {
-        return variations?
+        return views?
             .GroupBy(v => v.Id)
             .Select(v => v.First())
             .ToArray();
     }
 
-    public static void RemoveDuplicateVariations(IEnumerable<Licence> licences)
+    public static void RemoveDuplicateViews(IEnumerable<Licence> licences)
     {
         var okayLicences = licences
             .Where(l => l.Status == ScrapeStatus.Ok)
@@ -33,12 +33,12 @@ public static class AggregateVariationHelper
             
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
 
-                aggregate.Variations = aggregate.Variations
+                aggregate.OtherLicenceViews = aggregate.OtherLicenceViews
                     .GroupBy(v => v.Id)
                     .Select(g => g.First())
                     .ToArray();;
@@ -46,11 +46,11 @@ public static class AggregateVariationHelper
         }
     }
 
-    public static void SquashTwoLevelVariations(List<LicenceSet> licenceSets)
+    public static void SquashTwoLevelViews(List<LicenceSet> licenceSets)
     {
         foreach (var licenceSet in licenceSets)
         {
-            SquashTwoLevelVariations(licenceSet.Licences);
+            SquashTwoLevelViews(licenceSet.Licences);
                 
             if (licenceSet.AggregateSets == null)
             {
@@ -59,17 +59,17 @@ public static class AggregateVariationHelper
             
             foreach (var aggregate in licenceSet.AggregateSets)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
                 
-                aggregate.Variations = SquashTwoLevelVariations(aggregate.Variations).ToArray();
+                aggregate.OtherLicenceViews = SquashTwoLevelViews(aggregate.OtherLicenceViews).ToArray();
             }
         }
     }
 
-    public static void SquashTwoLevelVariations(IEnumerable<Licence> licences)
+    public static void SquashTwoLevelViews(IEnumerable<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -80,43 +80,43 @@ public static class AggregateVariationHelper
             
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                if (aggregate.Variations == null)
+                if (aggregate.OtherLicenceViews == null)
                 {
                     continue;
                 }
                 
-                aggregate.Variations = SquashTwoLevelVariations(aggregate.Variations).ToArray();
+                aggregate.OtherLicenceViews = SquashTwoLevelViews(aggregate.OtherLicenceViews).ToArray();
             }
         }
     }
 
-    public static List<AggregateVariation> SquashTwoLevelVariations(IEnumerable<AggregateVariation> variations)
+    public static List<AggregateView> SquashTwoLevelViews(IEnumerable<AggregateView> views)
     {
-        var newVariations = new List<AggregateVariation>();
-        var variationsList = variations.ToList();
+        var newViews = new List<AggregateView>();
+        var viewsList = views.ToList();
                     
-        foreach (var variation in variationsList)
+        foreach (var view in viewsList)
         {
-            newVariations.Add(variation);
+            newViews.Add(view);
 
-            if (!(variation.Variations?.Length > 0))
+            if (!(view.OtherLicenceViews?.Length > 0))
             {
                 continue;
             }
 
-            var uniqueVariations = variation.Variations
+            var uniqueViews = view.OtherLicenceViews
                 .Where(vv =>
                 {
-                    var contained = variationsList.Any(v => v.Id == vv.Id);
+                    var contained = viewsList.Any(v => v.Id == vv.Id);
                     return !contained;
                 })
                 .ToList();
                         
-            newVariations.AddRange(uniqueVariations);
-            variation.Variations = null;
+            newViews.AddRange(uniqueViews);
+            view.OtherLicenceViews = null;
         }
 
-        return newVariations;
+        return newViews;
     }
 
     public static void SwapOutInstancesOfAggregates(
@@ -149,7 +149,7 @@ public static class AggregateVariationHelper
         }
     }
 
-    public static void AddVariationsToLicenceAggregates(List<Licence> allLicences)
+    public static void AddViewsToLicenceAggregates(List<Licence> allLicences)
     {
         foreach (var sourceLicence in allLicences)
         {
@@ -186,53 +186,53 @@ public static class AggregateVariationHelper
                         continue;
                     }
                     
-                    if (matchingSourceAggregate.Variations?.Any(
+                    if (matchingSourceAggregate.OtherLicenceViews?.Any(
                         v => v.Id == otherAggregate.Id) == true)
                     {
                         continue;
                     }
 
-                    var variations = new List<AggregateVariation>();
+                    var views = new List<AggregateView>();
 
-                    if (matchingSourceAggregate.Variations != null)
+                    if (matchingSourceAggregate.OtherLicenceViews != null)
                     {
-                        variations.AddRange(matchingSourceAggregate.Variations);
+                        views.AddRange(matchingSourceAggregate.OtherLicenceViews);
                     }
                     
-                    variations.Add(AggregateVariation.FromAggregate(
+                    views.Add(AggregateView.FromAggregate(
                         otherAggregate,
                         [new AggregateDifferenceReason()],
                         percentageLikeness));
 
-                    variations = SquashTwoLevelVariations(variations)
+                    views = SquashTwoLevelViews(views)
                         .Where(v => v.Id != matchingSourceAggregate.Id)
                         .ToList();
                     
-                    // Decouple instances of the variations
-                    matchingSourceAggregate.Variations = variations.Count >= 1 ? variations
+                    // Decouple instances of the views
+                    matchingSourceAggregate.OtherLicenceViews = views.Count >= 1 ? views
                         .Select(v => v.Clone())
                         .ToArray() : null;
 
-                    if (matchingSourceAggregate.Variations == null)
+                    if (matchingSourceAggregate.OtherLicenceViews == null)
                     {
                         continue;
                     }
                     
-                    foreach (var variation in matchingSourceAggregate.Variations)
+                    foreach (var view in matchingSourceAggregate.OtherLicenceViews)
                     {
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             matchingSourceAggregate,
-                            variation,
-                            ReasonPerspective.Variation,
+                            view,
+                            ReasonPerspective.View,
                             out percentageLikeness,
-                            out var variationReasons);
+                            out var differenceReasons);
                         
-                        variation.VariationReasons = variationReasons;
-                        variation.PercentageSimilarity = percentageLikeness;
+                        view.DifferenceReasons = differenceReasons;
+                        view.PercentageSimilarity = percentageLikeness;
 
-                        if (variation.SourceLicenceNumber != sourceLicence.LicenceNumber?.Value)
+                        if (view.SourceLicenceNumber != sourceLicence.LicenceNumber?.Value)
                         {
-                            variation.IsAsIssued = null;
+                            view.IsAsIssued = null;
                         }
                     }
                 }

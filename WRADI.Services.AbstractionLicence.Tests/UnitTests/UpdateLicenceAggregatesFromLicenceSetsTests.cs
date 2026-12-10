@@ -48,7 +48,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
     }
 
     [Fact]
-    public void WhenTheLicencesAggregateIsAVariationOfTheSetsAndLinksAreMissing_ThenItIsReplaced()
+    public void WhenTheLicencesAggregateIsAViewOfTheSetsAndLinksAreMissing_ThenItIsReplaced()
     {
         var ownAggregate = AggregateBuilder.An().For("1/2/3").Build();
         var diffReason = new AggregateDifferenceReason
@@ -59,7 +59,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var setAggregate = AggregateBuilder.An()
             .For("1/2/3")
             .LinkedTo("4/5/6")
-            .Varying(AggregateVariation.FromAggregate(ownAggregate, [diffReason], null))
+            .Varying(AggregateView.FromAggregate(ownAggregate, [diffReason], null))
             .Build();
 
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();
@@ -108,7 +108,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
     // The licence's own aggregate covers fewer licences for the same total, so the set aggregate
     // counts as its superset and absorbs it rather than sitting beside it.
     [Fact]
-    public void WhenTheSetAggregateCoversTheLicencesOwn_ThenTheOwnBecomesAVariationOfIt()
+    public void WhenTheSetAggregateCoversTheLicencesOwn_ThenTheOwnBecomesAViewOfIt()
     {
         var setAggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var ownAggregate = AggregateBuilder.An().For("1/2/3").Build();
@@ -126,7 +126,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         ]);
 
         Assert.Same(setAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
-        Assert.Equal(ownAggregate.Id, Assert.Single(setAggregate.Variations!).Id);
+        Assert.Equal(ownAggregate.Id, Assert.Single(setAggregate.OtherLicenceViews!).Id);
     }
 
     [Fact]

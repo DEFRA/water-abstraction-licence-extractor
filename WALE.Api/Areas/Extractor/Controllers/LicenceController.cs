@@ -114,7 +114,6 @@ public class LicenceController(
         
         await abstractionLicenceOutputService.SaveLicenceSetAsync(
             licenceSet,
-            request.fileId,
             request.processRunId);
 
         return Ok();

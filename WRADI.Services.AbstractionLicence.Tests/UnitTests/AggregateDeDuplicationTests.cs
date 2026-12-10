@@ -126,58 +126,58 @@ public class AggregateDeDuplicationTests
     }
 
     [Fact]
-    public void WhenVariationsAreNull_ThenDeDupingThemReturnsNull()
+    public void WhenViewsAreNull_ThenDeDupingThemReturnsNull()
     {
-        Assert.Null(AggregateVariationHelper.DeDupeVariations(null));
+        Assert.Null(AggregateViewHelper.DeDupeViews(null));
     }
 
     [Fact]
-    public void WhenTwoVariationsShareAnId_ThenTheFirstIsKept()
+    public void WhenTwoViewsShareAnId_ThenTheFirstIsKept()
     {
-        var deduped = AggregateVariationHelper.DeDupeVariations(
+        var deduped = AggregateViewHelper.DeDupeViews(
         [
-            AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.IsSuperset),
-            AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences)
+            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.IsSuperset),
+            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences)
         ]);
 
         var survivor = Assert.Single(deduped!);
-        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.VariationReasons[0].Name);
+        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.DifferenceReasons[0].Name);
     }
 
     [Fact]
-    public void WhenAnAggregateHasTwoVariationsWithTheSameId_ThenRemovingDuplicatesKeepsTheFirst()
+    public void WhenAnAggregateHasTwoViewsWithTheSameId_ThenRemovingDuplicatesKeepsTheFirst()
     {
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences),
-                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.IsSuperset))
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences),
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.IsSuperset))
             .Build();
 
-        AggregateVariationHelper.RemoveDuplicateVariations(
+        AggregateViewHelper.RemoveDuplicateViews(
             [LicenceBuilder.A().Holding(aggregate).Build()]);
 
-        var survivor = Assert.Single(aggregate.Variations!);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.VariationReasons[0].Name);
+        var survivor = Assert.Single(aggregate.OtherLicenceViews!);
+        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.DifferenceReasons[0].Name);
     }
 
     [Theory]
     [InlineData(ScrapeStatus.Error)]
     [InlineData(ScrapeStatus.TransientError)]
-    public void WhenTheLicenceDidNotExtractCleanly_ThenDuplicateVariationsSurvive(ScrapeStatus status)
+    public void WhenTheLicenceDidNotExtractCleanly_ThenDuplicateViewsSurvive(ScrapeStatus status)
     {
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate),
-                AggregateBuilder.An().For("9/9/9").BuildVariation(AggregateDifferenceReasonName.DifferentLinkedLicences))
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate),
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences))
             .Build();
 
-        AggregateVariationHelper.RemoveDuplicateVariations(
+        AggregateViewHelper.RemoveDuplicateViews(
         [
             LicenceBuilder.A().ThatDidNotExtractCleanly(status).Holding(aggregate).Build()
         ]);
 
-        Assert.Equal(2, aggregate.Variations!.Length);
+        Assert.Equal(2, aggregate.OtherLicenceViews!.Length);
     }
 }

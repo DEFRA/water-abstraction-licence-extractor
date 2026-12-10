@@ -26,11 +26,11 @@ public class DatabaseAbstractionLicenceOutputService(
     {
         foreach (var licenceSetKvp in licenceSets)
         {
-            await SaveLicenceSetAsync(licenceSetKvp.Value, fileId, processRunId);
+            await SaveLicenceSetAsync(licenceSetKvp.Value, processRunId);
         }
     }
 
-    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, Guid? fileId, int processRunId)
+    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
     {
         var existingList = await databaseReadService.GetLicenceSetsSimpleAsync(processRunId);
 

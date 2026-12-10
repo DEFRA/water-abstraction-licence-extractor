@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
+using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
@@ -283,49 +284,116 @@ public static class LimitPeriodHelper
         };
     }
 
-    public static TimePeriod? GetDefinitionOfYear(List<LabelGroupResult> matches)
+    private static readonly string[] OtherDefinitionOfYearSections =
+    [
+        DocumentSectionNames.Records,
+        DocumentSectionNames.FurtherConditions,
+        DocumentSectionNames.Additional,
+        DocumentSectionNames.ReasonsForConditions,
+        DocumentSectionNames.OtherConditions,
+        DocumentSectionNames.FurtherProvisions
+    ];
+
+    public static DefinitionOfYear? GetDefinitionOfYear(List<LabelGroupResult> matches)
+    {
+        return GetDefinitionOfYearFromAbstractionLimits(matches)
+               ?? GetDefinitionOfYearFromOtherSections(matches);
+    }
+
+    private static DefinitionOfYear? GetDefinitionOfYearFromAbstractionLimits(List<LabelGroupResult> matches)
     {
         var abstractionLimitsSection = matches
             .FirstOrDefault(result => result.LabelGroupName == DocumentSectionNames.AbstractionLimits);
 
-        var abstractionLimitPoints = abstractionLimitsSection?
+        var definition = abstractionLimitsSection?
             .SubResults
             .Where(res => res.MatchedLabelName == "AbstractionLimitPoint")
-            .ToList();
-
-        var abstractionLimitPointSubs = abstractionLimitPoints?
             .SelectMany(res => res.SubResults)
             .Where(res => res.MatchedLabelName == "AbstractionLimitPointSub")
-            .ToList();
+            .Select(sub => sub.SubResults
+                .SingleOrDefault(sr => sr.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName))
+            .FirstOrDefault(d => d != null);
 
-        if (abstractionLimitPointSubs != null)
+        return definition == null
+            ? null
+            : ToDefinitionOfYear(definition, DocumentSectionNames.AbstractionLimits);
+    }
+
+    // Outside the limits, "beginning on" can also be abstraction period wording, so only accept a
+    // definition whose surrounding text says what a year means.
+    private static DefinitionOfYear? GetDefinitionOfYearFromOtherSections(List<LabelGroupResult> matches)
+    {
+        foreach (var sectionName in OtherDefinitionOfYearSections)
         {
-            foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
+            var section = matches.FirstOrDefault(result => result.LabelGroupName == sectionName);
+
+            var definition = section == null ? null : FindYearDefinition(section);
+
+            if (definition != null)
             {
-                var definition = abstractionLimitPointSub.SubResults
-                    .SingleOrDefault(sr => sr.MatchedLabelName == "AYearDefinitionLine");
-
-                if (definition == null)
-                {
-                    continue;
-                }
-
-                var dates = definition.SubResults;
-                var text = definition.Text?.FirstOrDefault()?.Text;
-                var inclusive = text?.Contains("beginning on") == true
-                                || text?.Contains("ending on") == true;
-
-                return new TimePeriod
-                {
-                    PeriodType = AbstractionPeriodType.SetPeriod,
-                    Inclusive = inclusive,
-                    StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
-                    EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text
-                };
+                return ToDefinitionOfYear(definition, sectionName);
             }
         }
 
         return null;
+    }
+
+    private static LabelGroupResult? FindYearDefinition(LabelGroupResult parent)
+    {
+        foreach (var child in parent.SubResults)
+        {
+            if (child.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName)
+            {
+                if (SaysWhatAYearMeans(parent))
+                {
+                    return child;
+                }
+
+                continue;
+            }
+
+            var nested = FindYearDefinition(child);
+
+            if (nested != null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool SaysWhatAYearMeans(LabelGroupResult result)
+    {
+        var text = string.Join(" ", result.Text?.Select(line => line.Text) ?? []);
+
+        return text.Contains("year means", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static DefinitionOfYear ToDefinitionOfYear(LabelGroupResult definition, string sectionName)
+    {
+        var dates = definition.SubResults;
+        var text = definition.Text?.FirstOrDefault()?.Text;
+        var inclusive = text?.Contains("beginning on") == true
+                        || text?.Contains("ending on") == true;
+
+        return new DefinitionOfYear
+        {
+            PeriodType = AbstractionPeriodType.SetPeriod,
+            Inclusive = inclusive,
+            StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
+            EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text,
+            ContainedIn =
+            [
+                new ContainedInInformation
+                {
+                    Source = InformationSource.Document,
+                    SectionName = sectionName,
+                    LineNumber = definition.LabelStartLineNumber,
+                    PageNumber = definition.LabelStartPageNumber
+                }
+            ]
+        };
     }
     public static string? GetNaldPeriodStartDate(NaldAbstractionData? naldDataLine, string? description)
     {

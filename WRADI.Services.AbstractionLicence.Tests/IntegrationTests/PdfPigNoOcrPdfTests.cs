@@ -520,4 +520,43 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence.LinkedLicences);
         Assert.NotEmpty(licence.LinkedLicences);
     }
+    
+    [Fact]
+    public async Task When_DefinitionOfYearIsInAdditionalInformation_ThenItIsFound()
+    {
+        // Arrange
+        const int regionCode = 1;
+
+        // Section 6 has no year definition; it is in Additional Information > Important Notes >
+        // Abstraction period details
+        const string filename = "12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode);
+
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder),
+            AbsLicCacheService,
+            NaldDataLookupService);
+
+        // Assert
+        var licence = licenceSets
+            .SelectMany(set => set.Licences)
+            .First(l => l.LicenceNumber?.Value == "1/25/05/044");
+
+        var definitionOfYear = licence.DefinitionOfYear;
+        Assert.NotNull(definitionOfYear);
+        Assert.Equal("1 April", definitionOfYear.StartDate);
+        Assert.Equal("31 March", definitionOfYear.EndDate);
+        Assert.True(definitionOfYear.Inclusive);
+        Assert.Equal(AbstractionPeriodType.SetPeriod, definitionOfYear.PeriodType);
+
+        var containedIn = Assert.Single(definitionOfYear.ContainedIn!);
+        Assert.Equal("Additional", containedIn.SectionName);
+        Assert.Equal(InformationSource.Document, containedIn.Source);
+        Assert.NotNull(containedIn.PageNumber);
+    }
 }

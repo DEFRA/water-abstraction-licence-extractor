@@ -21,6 +21,55 @@ public class GetDefinitionOfYearTests
         Assert.Equal("1 April", period.StartDate);
         Assert.Equal("31 March", period.EndDate);
         Assert.Equal(AbstractionPeriodType.SetPeriod, period.PeriodType);
+
+        var containedIn = Assert.Single(period.ContainedIn!);
+        Assert.Equal(DocumentSectionNames.AbstractionLimits, containedIn.SectionName);
+        Assert.Equal(InformationSource.Document, containedIn.Source);
+    }
+
+    [Fact]
+    public void WhenTheDefinitionIsOnlyInAdditionalInformation_ThenItIsFoundThere()
+    {
+        var matches = OtherSection(
+            DocumentSectionNames.Additional,
+            "a day means any period of 24 consecutive hours and a year means the 12 month period",
+            Definition("beginning on 1 April and", "1 April", "31 March"));
+
+        var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
+
+        Assert.NotNull(period);
+        Assert.Equal("1 April", period.StartDate);
+        Assert.Equal("31 March", period.EndDate);
+        Assert.True(period.Inclusive);
+        Assert.Equal(DocumentSectionNames.Additional, Assert.Single(period.ContainedIn!).SectionName);
+    }
+
+    [Fact]
+    public void WhenBothAbstractionLimitsAndAnotherSectionDefineTheYear_ThenAbstractionLimitsWins()
+    {
+        var matches = Section(PointSub(Definition("beginning on 1 January", "1 January", "31 December")));
+        matches.AddRange(OtherSection(
+            DocumentSectionNames.Additional,
+            "a year means the 12 month period",
+            Definition("beginning on 1 April", "1 April", "31 March")));
+
+        var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
+
+        Assert.Equal("1 January", period!.StartDate);
+        Assert.Equal(DocumentSectionNames.AbstractionLimits, period.ContainedIn![0].SectionName);
+    }
+
+    // Outside the limits "beginning on" can describe an abstraction period, so the surrounding
+    // text has to say what a year means.
+    [Fact]
+    public void WhenAnotherSectionMatchDoesNotDefineAYear_ThenItIsIgnored()
+    {
+        var matches = OtherSection(
+            DocumentSectionNames.FurtherConditions,
+            "abstraction shall only take place during the period",
+            Definition("beginning on 1 November", "1 November", "31 March"));
+
+        Assert.Null(LimitPeriodHelper.GetDefinitionOfYear(matches));
     }
 
     [Theory]
@@ -120,6 +169,24 @@ public class GetDefinitionOfYearTests
                     }
                 ]
             }
+        ];
+    }
+
+    private static List<LabelGroupResult> OtherSection(
+        string sectionName,
+        string pointText,
+        LabelGroupResult definition)
+    {
+        return
+        [
+            LabelGroupResultBuilder.A()
+                .Named(sectionName)
+                .Containing(LabelGroupResultBuilder.A()
+                    .Matching($"{sectionName}Point")
+                    .Saying(pointText)
+                    .Containing(definition)
+                    .Build())
+                .Build()
         ];
     }
 

@@ -125,6 +125,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("RecordsLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(8)
                         ]
                     }
@@ -195,6 +196,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("ReasonsForConditionsLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -265,6 +267,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("OtherConditionsLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(7)
                         ]
                     }
@@ -347,6 +350,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("AdditionalLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -578,6 +582,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("FurtherProvisionsLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -652,6 +657,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("FurtherConditionsLinkedLicenceNumber"),
+                            GetYearDefinitionLabel(),
                             ..GetLimitLineSubLabels(9)
                         ]
                     }
@@ -3261,28 +3267,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithASingleValuePerLabel,
                         FindMultipleOnSingleLine = true
                     },
-                    new()
-                    {
-                        Name = "AYearDefinitionLine",
-                        TextStart = [new("beginning on")],
-                        TextEnd = [new(".")],
-                        Position = LabelPosition.TextToFindIsBetweenLabels,
-                        PreviousLinesToFetch = 0,
-                        NextLinesToFetch = 1,
-                        Format = "Text",
-                        SubLabels =
-                        [
-                            new()
-                            {
-                                Name = "AYearDates",
-                                Position = LabelPosition.SplitAtLabel,
-                                Text = [new("and")],
-                                Remove = [new("ending on")],
-                                Format = "DateOrPurpose",
-                                MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues
-                            }
-                        ]
-                    },
+                    GetYearDefinitionLabel(),
                     new()
                     {
                         Name = "LimitPointTable",
@@ -3310,6 +3295,34 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
     
+    private static LabelToMatch GetYearDefinitionLabel()
+    {
+        return new LabelToMatch
+        {
+            Name = YearDefinitionLabelName,
+            TextStart = [new("beginning on")],
+            TextEnd = [new(".")],
+            Position = LabelPosition.TextToFindIsBetweenLabels,
+            PreviousLinesToFetch = 0,
+            NextLinesToFetch = 1,
+            Format = "Text",
+            SubLabels =
+            [
+                new()
+                {
+                    Name = "AYearDates",
+                    Position = LabelPosition.SplitAtLabel,
+                    Text = [new("and")],
+                    Remove = [new("ending on")],
+                    Format = "DateOrPurpose",
+                    MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues
+                }
+            ]
+        };
+    }
+
+    public const string YearDefinitionLabelName = "AYearDefinitionLine";
+
     private static LabelToMatch GetLinkedLicenceNumber(string labelName)
     {
         return new LabelToMatch

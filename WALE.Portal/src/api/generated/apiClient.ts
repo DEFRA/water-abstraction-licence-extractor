@@ -2011,10 +2011,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearResults2(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/LicenceFinder/ClearResults";
+    clearResults2(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/LicenceFinder/ClearResults?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -2395,6 +2400,59 @@ export class Client {
     }
 
     /**
+     * @param regionCode (optional) 
+     * @param allVersions (optional) 
+     * @param skip (optional) 
+     * @param take (optional) 
+     * @return OK
+     */
+    getAllImpoundment(regionCode: number | undefined, allVersions: boolean | undefined, skip: number | undefined, take: number | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/NaldData/GetAllImpoundment?";
+        if (regionCode === null)
+            throw new globalThis.Error("The parameter 'regionCode' cannot be null.");
+        else if (regionCode !== undefined)
+            url_ += "regionCode=" + encodeURIComponent("" + regionCode) + "&";
+        if (allVersions === null)
+            throw new globalThis.Error("The parameter 'allVersions' cannot be null.");
+        else if (allVersions !== undefined)
+            url_ += "allVersions=" + encodeURIComponent("" + allVersions) + "&";
+        if (skip === null)
+            throw new globalThis.Error("The parameter 'skip' cannot be null.");
+        else if (skip !== undefined)
+            url_ += "skip=" + encodeURIComponent("" + skip) + "&";
+        if (take === null)
+            throw new globalThis.Error("The parameter 'take' cannot be null.");
+        else if (take !== undefined)
+            url_ += "take=" + encodeURIComponent("" + take) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllImpoundment(_response);
+        });
+    }
+
+    protected processGetAllImpoundment(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
      * @return OK
      */
     getImpoundmentAndAbstractionLicences(): Promise<void> {
@@ -2413,6 +2471,44 @@ export class Client {
     }
 
     protected processGetImpoundmentAndAbstractionLicences(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @param regionCode (optional) 
+     * @return OK
+     */
+    getImpoundmentLicenceStatusData(regionCode: number | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/NaldData/GetImpoundmentLicenceStatusData?";
+        if (regionCode === null)
+            throw new globalThis.Error("The parameter 'regionCode' cannot be null.");
+        else if (regionCode !== undefined)
+            url_ += "regionCode=" + encodeURIComponent("" + regionCode) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetImpoundmentLicenceStatusData(_response);
+        });
+    }
+
+    protected processGetImpoundmentLicenceStatusData(response: Response): Promise<void> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -3635,10 +3731,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    getToDownload(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetToDownload";
+    getToDownload(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetToDownload?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3668,10 +3769,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    getAll7(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetAll";
+    getAll7(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/GetAll?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3701,10 +3807,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    saveToDownload(body: VersionFilesToDownloadCreateRequest): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveToDownload";
+    saveToDownload(licenceType: string | undefined, body: VersionFilesToDownloadCreateRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveToDownload?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -3738,10 +3849,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    saveAll(body: VersionFilesCreateRequest): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveAll";
+    saveAll(licenceType: string | undefined, body: VersionFilesCreateRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/SaveAll?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         const content_ = JSON.stringify(body);
@@ -3775,10 +3891,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearDownloadFiles(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearDownloadFiles";
+    clearDownloadFiles(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearDownloadFiles?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3808,10 +3929,15 @@ export class Client {
     }
 
     /**
+     * @param licenceType (optional) 
      * @return OK
      */
-    clearAllFiles(): Promise<void> {
-        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearAllFiles";
+    clearAllFiles(licenceType: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/VersionFiles/ClearAllFiles?";
+        if (licenceType === null)
+            throw new globalThis.Error("The parameter 'licenceType' cannot be null.");
+        else if (licenceType !== undefined)
+            url_ += "licenceType=" + encodeURIComponent("" + licenceType) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -3846,9 +3972,10 @@ export class Client {
      * @param template (optional) 
      * @param skip (optional) 
      * @param take (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    getWrInspectionReportsByDate(from: Date | undefined, to: Date | undefined, template: string | undefined, skip: number | undefined, take: number | undefined): Promise<void> {
+    getWrInspectionReportsByDate(from: Date | undefined, to: Date | undefined, template: string | undefined, skip: number | undefined, take: number | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/GetWrInspectionReportsByDate?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -3870,6 +3997,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'take' cannot be null.");
         else if (take !== undefined)
             url_ += "take=" + encodeURIComponent("" + take) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -4213,9 +4344,10 @@ export class Client {
      * @param to (optional) 
      * @param template (optional) 
      * @param excludeInternalColumns (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined): Promise<void> {
+    exportWrInspectionReportLatestCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -4233,6 +4365,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'excludeInternalColumns' cannot be null.");
         else if (excludeInternalColumns !== undefined)
             url_ += "excludeInternalColumns=" + encodeURIComponent("" + excludeInternalColumns) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -4266,9 +4402,10 @@ export class Client {
      * @param to (optional) 
      * @param template (optional) 
      * @param excludeInternalColumns (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestXlsx(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined): Promise<void> {
+    exportWrInspectionReportLatestXlsx(from: Date | undefined, to: Date | undefined, template: string | undefined, excludeInternalColumns: boolean | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestXlsx?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -4286,6 +4423,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'excludeInternalColumns' cannot be null.");
         else if (excludeInternalColumns !== undefined)
             url_ += "excludeInternalColumns=" + encodeURIComponent("" + excludeInternalColumns) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -5363,9 +5504,10 @@ export class Client {
      * @param from (optional) 
      * @param to (optional) 
      * @param template (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestMetersCsv(from: Date | undefined, to: Date | undefined, template: string | undefined): Promise<void> {
+    exportWrInspectionReportLatestMetersCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestMetersCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -5379,6 +5521,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'template' cannot be null.");
         else if (template !== undefined)
             url_ += "template=" + encodeURIComponent("" + template) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -5411,9 +5557,10 @@ export class Client {
      * @param from (optional) 
      * @param to (optional) 
      * @param template (optional) 
+     * @param processRunId (optional) 
      * @return OK
      */
-    exportWrInspectionReportLatestActionsCsv(from: Date | undefined, to: Date | undefined, template: string | undefined): Promise<void> {
+    exportWrInspectionReportLatestActionsCsv(from: Date | undefined, to: Date | undefined, template: string | undefined, processRunId: number | undefined): Promise<void> {
         let url_ = this.baseUrl + "/BFF/FileData/ExportWrInspectionReportLatestActionsCsv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
@@ -5427,6 +5574,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'template' cannot be null.");
         else if (template !== undefined)
             url_ += "template=" + encodeURIComponent("" + template) + "&";
+        if (processRunId === null)
+            throw new globalThis.Error("The parameter 'processRunId' cannot be null.");
+        else if (processRunId !== undefined)
+            url_ += "processRunId=" + encodeURIComponent("" + processRunId) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -7973,6 +8124,7 @@ export class Aggregate implements IAggregate {
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
     variations?: AggregateVariation[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8018,6 +8170,7 @@ export class Aggregate implements IAggregate {
                 for (let item of _data["variations"])
                     this.variations!.push(AggregateVariation.fromJS(item));
             }
+            this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
             this.documentIdentifier = _data["documentIdentifier"];
             this.timePeriod = _data["timePeriod"] ? TimePeriod.fromJS(_data["timePeriod"]) : undefined as any;
@@ -8077,6 +8230,7 @@ export class Aggregate implements IAggregate {
             for (let item of this.variations)
                 data["variations"].push(item ? item.toJSON() : undefined as any);
         }
+        data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
         data["documentIdentifier"] = this.documentIdentifier;
         data["timePeriod"] = this.timePeriod ? this.timePeriod.toJSON() : undefined as any;
@@ -8117,6 +8271,7 @@ export interface IAggregate {
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
     variations?: AggregateVariation[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8130,8 +8285,151 @@ export interface IAggregate {
     [key: string]: any;
 }
 
+export class AggregateDifferenceReason implements IAggregateDifferenceReason {
+    name?: AggregateDifferenceReasonName;
+    detail?: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateDifferenceReason) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            if (Array.isArray(_data["detail"])) {
+                this.detail = [] as any;
+                for (let item of _data["detail"])
+                    this.detail!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateDifferenceReason {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateDifferenceReason();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        if (Array.isArray(this.detail)) {
+            data["detail"] = [];
+            for (let item of this.detail)
+                data["detail"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateDifferenceReason {
+    name?: AggregateDifferenceReasonName;
+    detail?: string[];
+
+    [key: string]: any;
+}
+
+export enum AggregateDifferenceReasonName {
+    Unknown = "Unknown",
+    NoOutgoingVersionOfAggregate = "NoOutgoingVersionOfAggregate",
+    DifferentLinkedLicences = "DifferentLinkedLicences",
+    CombinedTotalDifferent = "CombinedTotalDifferent",
+    IsSuperset = "IsSuperset",
+    DifferentOrderOnly = "DifferentOrderOnly",
+    DifferentAggregateType = "DifferentAggregateType",
+    MissingLinkedLicences = "MissingLinkedLicences",
+    AdditionalLinkedLicences = "AdditionalLinkedLicences",
+    SingleLinkedLicenceIsDifferent = "SingleLinkedLicenceIsDifferent",
+    MissingLimits = "MissingLimits",
+    AdditionalLimits = "AdditionalLimits",
+    LimitHasDifferentValue = "LimitHasDifferentValue",
+    PointsAreDifferent = "PointsAreDifferent",
+    PurposesAreDifferent = "PurposesAreDifferent",
+    TimeCutoffIsDifferent = "TimeCutoffIsDifferent",
+    TimePeriodIsDifferent = "TimePeriodIsDifferent",
+    NoIncomingVersionOfAggregateNotAllLicencesAvailable = "NoIncomingVersionOfAggregateNotAllLicencesAvailable",
+    NoIncomingVersionOfAggregate = "NoIncomingVersionOfAggregate",
+}
+
+export class AggregateDiscrepancies implements IAggregateDiscrepancies {
+    hasDiscrepancies?: boolean;
+    discrepancyReasons?: any[];
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateDiscrepancies) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.hasDiscrepancies = _data["hasDiscrepancies"];
+            if (Array.isArray(_data["discrepancyReasons"])) {
+                this.discrepancyReasons = [] as any;
+                for (let item of _data["discrepancyReasons"])
+                    this.discrepancyReasons!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateDiscrepancies {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateDiscrepancies();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["hasDiscrepancies"] = this.hasDiscrepancies;
+        if (Array.isArray(this.discrepancyReasons)) {
+            data["discrepancyReasons"] = [];
+            for (let item of this.discrepancyReasons)
+                data["discrepancyReasons"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateDiscrepancies {
+    hasDiscrepancies?: boolean;
+    discrepancyReasons?: any[];
+
+    [key: string]: any;
+}
+
 export class AggregateVariation implements IAggregateVariation {
-    difference?: string | undefined;
+    variationReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
@@ -8142,6 +8440,7 @@ export class AggregateVariation implements IAggregateVariation {
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
     variations?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8169,7 +8468,12 @@ export class AggregateVariation implements IAggregateVariation {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.difference = _data["difference"];
+            if (Array.isArray(_data["variationReasons"])) {
+                this.variationReasons = [] as any;
+                for (let item of _data["variationReasons"])
+                    this.variationReasons!.push(AggregateDifferenceReason.fromJS(item));
+            }
+            this.percentageSimilarity = _data["percentageSimilarity"];
             this.id = _data["id"];
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
@@ -8188,6 +8492,7 @@ export class AggregateVariation implements IAggregateVariation {
                 for (let item of _data["variations"])
                     this.variations!.push(item);
             }
+            this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
             this.documentIdentifier = _data["documentIdentifier"];
             this.timePeriod = _data["timePeriod"] ? TimePeriod.fromJS(_data["timePeriod"]) : undefined as any;
@@ -8229,7 +8534,12 @@ export class AggregateVariation implements IAggregateVariation {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["difference"] = this.difference;
+        if (Array.isArray(this.variationReasons)) {
+            data["variationReasons"] = [];
+            for (let item of this.variationReasons)
+                data["variationReasons"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["percentageSimilarity"] = this.percentageSimilarity;
         data["id"] = this.id;
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
@@ -8248,6 +8558,7 @@ export class AggregateVariation implements IAggregateVariation {
             for (let item of this.variations)
                 data["variations"].push(item);
         }
+        data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
         data["documentIdentifier"] = this.documentIdentifier;
         data["timePeriod"] = this.timePeriod ? this.timePeriod.toJSON() : undefined as any;
@@ -8278,7 +8589,8 @@ export class AggregateVariation implements IAggregateVariation {
 }
 
 export interface IAggregateVariation {
-    difference?: string | undefined;
+    variationReasons?: AggregateDifferenceReason[];
+    percentageSimilarity?: number | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
@@ -8289,6 +8601,7 @@ export interface IAggregateVariation {
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
     variations?: any[] | undefined;
+    discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
     timePeriod?: TimePeriod | undefined;
@@ -8618,6 +8931,78 @@ export interface ICumulativeFilterCounts {
     status?: number | undefined;
     licenceSectionVerifications?: number | undefined;
     ocr?: number | undefined;
+
+    [key: string]: any;
+}
+
+export class DefinitionOfYear implements IDefinitionOfYear {
+    containedIn?: any[] | undefined;
+    periodType?: number | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    inclusive?: boolean | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IDefinitionOfYear) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["containedIn"])) {
+                this.containedIn = [] as any;
+                for (let item of _data["containedIn"])
+                    this.containedIn!.push(item);
+            }
+            this.periodType = _data["periodType"];
+            this.startDate = _data["startDate"];
+            this.endDate = _data["endDate"];
+            this.inclusive = _data["inclusive"];
+        }
+    }
+
+    static fromJS(data: any): DefinitionOfYear {
+        data = typeof data === 'object' ? data : {};
+        let result = new DefinitionOfYear();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.containedIn)) {
+            data["containedIn"] = [];
+            for (let item of this.containedIn)
+                data["containedIn"].push(item);
+        }
+        data["periodType"] = this.periodType;
+        data["startDate"] = this.startDate;
+        data["endDate"] = this.endDate;
+        data["inclusive"] = this.inclusive;
+        return data;
+    }
+}
+
+export interface IDefinitionOfYear {
+    containedIn?: any[] | undefined;
+    periodType?: number | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    inclusive?: boolean | undefined;
 
     [key: string]: any;
 }
@@ -9742,7 +10127,7 @@ export class Licence implements ILicence {
     periodsOfAbstraction?: PeriodOfAbstraction[];
     meansOfAbstraction?: MeanOfAbstraction[];
     abstractionLimits?: AbstractionLimits;
-    definitionOfYear?: TimePeriod | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     linkedLicences?: LinkedLicence[];
     licenceSets?: LicenceSetReference[];
     noneSchemaData?: any;
@@ -9802,7 +10187,7 @@ export class Licence implements ILicence {
                     this.meansOfAbstraction!.push(MeanOfAbstraction.fromJS(item));
             }
             this.abstractionLimits = _data["abstractionLimits"] ? AbstractionLimits.fromJS(_data["abstractionLimits"]) : undefined as any;
-            this.definitionOfYear = _data["definitionOfYear"] ? TimePeriod.fromJS(_data["definitionOfYear"]) : undefined as any;
+            this.definitionOfYear = _data["definitionOfYear"] ? DefinitionOfYear.fromJS(_data["definitionOfYear"]) : undefined as any;
             if (Array.isArray(_data["linkedLicences"])) {
                 this.linkedLicences = [] as any;
                 for (let item of _data["linkedLicences"])
@@ -9907,7 +10292,7 @@ export interface ILicence {
     periodsOfAbstraction?: PeriodOfAbstraction[];
     meansOfAbstraction?: MeanOfAbstraction[];
     abstractionLimits?: AbstractionLimits;
-    definitionOfYear?: TimePeriod | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     linkedLicences?: LinkedLicence[];
     licenceSets?: LicenceSetReference[];
     noneSchemaData?: any;
@@ -10216,6 +10601,7 @@ export interface ILicenceFileMapEntry {
 
 export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
     results?: LicenceFinderResult[] | undefined;
+    licenceType?: string | undefined;
 
     [key: string]: any;
 
@@ -10239,6 +10625,7 @@ export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
                 for (let item of _data["results"])
                     this.results!.push(LicenceFinderResult.fromJS(item));
             }
+            this.licenceType = _data["licenceType"];
         }
     }
 
@@ -10260,12 +10647,14 @@ export class LicenceFinderCreateRequest implements ILicenceFinderCreateRequest {
             for (let item of this.results)
                 data["results"].push(item ? item.toJSON() : undefined as any);
         }
+        data["licenceType"] = this.licenceType;
         return data;
     }
 }
 
 export interface ILicenceFinderCreateRequest {
     results?: LicenceFinderResult[] | undefined;
+    licenceType?: string | undefined;
 
     [key: string]: any;
 }
@@ -11556,7 +11945,7 @@ export class MatchesResult implements IMatchesResult {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 
@@ -11666,7 +12055,7 @@ export interface IMatchesResult {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 }
@@ -11684,7 +12073,7 @@ export class MatchesResult2 implements IMatchesResult2 {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 
@@ -11794,7 +12183,7 @@ export interface IMatchesResult2 {
     filename?: string | undefined;
     matchesResultId?: number;
     fileId?: string;
-    status?: string | undefined;
+    status?: ScrapeStatus;
 
     [key: string]: any;
 }

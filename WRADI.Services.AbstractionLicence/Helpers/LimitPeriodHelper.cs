@@ -92,7 +92,7 @@ public static class LimitPeriodHelper
                 : null;
 
             var number = periodPeriodNumber?.Text?.FirstOrDefault()?.Text;
-            
+
             var inclusive = text?.Contains("inclusive",
                 StringComparison.OrdinalIgnoreCase) ?? false;
 
@@ -127,6 +127,7 @@ public static class LimitPeriodHelper
 
         return returnList.ToArray();
     }
+
     // One phrase, one reading. These two used to match the same text independently, so
     // "Up to and including 31 March" satisfied both: a period running from "Up" to
     // "and including 31 March", and a correct Upto cutoff.
@@ -311,7 +312,8 @@ public static class LimitPeriodHelper
             .SelectMany(res => res.SubResults)
             .Where(res => res.MatchedLabelName == "AbstractionLimitPointSub")
             .Select(sub => sub.SubResults
-                .SingleOrDefault(sr => sr.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName))
+                .SingleOrDefault(sr =>
+                    sr.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName))
             .FirstOrDefault(d => d != null);
 
         return definition == null
@@ -319,8 +321,6 @@ public static class LimitPeriodHelper
             : ToDefinitionOfYear(definition, DocumentSectionNames.AbstractionLimits);
     }
 
-    // Outside the limits, "beginning on" can also be abstraction period wording, so only accept a
-    // definition whose surrounding text says what a year means.
     private static DefinitionOfYear? GetDefinitionOfYearFromOtherSections(List<LabelGroupResult> matches)
     {
         foreach (var sectionName in OtherDefinitionOfYearSections)
@@ -344,7 +344,7 @@ public static class LimitPeriodHelper
         {
             if (child.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName)
             {
-                if (SaysWhatAYearMeans(parent))
+                if (JoinLines(parent).Contains("year means", StringComparison.OrdinalIgnoreCase))
                 {
                     return child;
                 }
@@ -363,19 +363,14 @@ public static class LimitPeriodHelper
         return null;
     }
 
-    private static bool SaysWhatAYearMeans(LabelGroupResult result)
-    {
-        var text = string.Join(" ", result.Text?.Select(line => line.Text) ?? []);
-
-        return text.Contains("year means", StringComparison.OrdinalIgnoreCase);
-    }
+    private static string JoinLines(LabelGroupResult result)
+        => string.Join(" ", result.Text?.Select(line => line.Text) ?? []);
 
     private static DefinitionOfYear ToDefinitionOfYear(LabelGroupResult definition, string sectionName)
     {
         var dates = definition.SubResults;
-        var text = definition.Text?.FirstOrDefault()?.Text;
-        var inclusive = text?.Contains("beginning on") == true
-                        || text?.Contains("ending on") == true;
+        var text = JoinLines(definition);
+        var inclusive = text.Contains("beginning on") || text.Contains("ending on");
 
         return new DefinitionOfYear
         {
@@ -395,6 +390,7 @@ public static class LimitPeriodHelper
             ]
         };
     }
+
     public static string? GetNaldPeriodStartDate(NaldAbstractionData? naldDataLine, string? description)
     {
         if (naldDataLine == null)
@@ -413,6 +409,7 @@ public static class LimitPeriodHelper
 
         return $"{period.PeriodStartDay}/{period.PeriodStartMonth}";
     }
+
     public static string? GetNaldPeriodEndDate(NaldAbstractionData? naldDataLine, string? description)
     {
         if (naldDataLine?.Periods.Count is null or 0)
@@ -427,6 +424,7 @@ public static class LimitPeriodHelper
 
         return $"{period.PeriodEndDay}/{period.PeriodEndMonth}";
     }
+
     public static LimitPeriodType ToLimitPeriodType(string? text)
     {
         return text?.ToLower() switch

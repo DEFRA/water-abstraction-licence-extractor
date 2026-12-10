@@ -83,6 +83,17 @@ public class GetDefinitionOfYearTests
         Assert.Equal(expected, LimitPeriodHelper.GetDefinitionOfYear(matches)!.Inclusive);
     }
 
+    [Fact]
+    public void WhenEndingOnWrapsOntoTheNextLine_ThenItIsStillInclusive()
+    {
+        var definition = LabelGroupResultBuilder.A()
+            .Matching("AYearDefinitionLine")
+            .Saying("1 April and", "ending on 31 March")
+            .Build();
+
+        Assert.True(LimitPeriodHelper.GetDefinitionOfYear(Section(PointSub(definition)))!.Inclusive);
+    }
+
     // The wording test is case sensitive, unlike the same check in GetTimePeriod.
     [Fact]
     public void WhenTheWordingIsCapitalised_ThenItIsNotTreatedAsInclusive()

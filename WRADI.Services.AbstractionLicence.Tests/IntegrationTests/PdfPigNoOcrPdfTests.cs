@@ -377,7 +377,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.DiscrepancyReasons);
         Assert.Equal(AggregateDifferenceReasonName.NoIncomingVersionOfAggregate, licence.AbstractionLimits.Aggregates[1].Discrepancies!.DiscrepancyReasons[0].Name);
         Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("No accompanying incoming version of this aggregate in at least one of the licences referenced", licence.AbstractionLimits.Aggregates[1].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
+        Assert.Equal("No accompanying incoming link from A/B/C/D", licence.AbstractionLimits.Aggregates[1].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
         Assert.Null(licence.AbstractionLimits.Aggregates[1].Variations);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[1].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[1].ContainedIn!);

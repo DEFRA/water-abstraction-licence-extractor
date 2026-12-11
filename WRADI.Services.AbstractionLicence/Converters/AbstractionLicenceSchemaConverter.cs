@@ -2939,6 +2939,61 @@ public static class AbstractionLicenceSchemaConverter
             allAggregateLinkedLicences.ToArray());
     }
 
+    /// "Abstraction Point A and B" names two points but spells only the first out in full, so
+    /// matching whole names binds A alone and the clause reads as covering one point. Anchored
+    /// on a full name and limited to the list that follows it, so a bare "A" elsewhere in the
+    /// clause - "A borehole not exceeding" - cannot bind anything.
+    private static HashSet<string> GetPointsNamedByElidedList(
+        string qualifierSearchText,
+        PointOfAbstraction[] allPoints)
+    {
+        var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var documentPoint in allPoints)
+        {
+            // A one-word name is not safe to anchor on: "A" is an ordinary English word, so
+            // "A borehole ... and 273 millimetres" would bind point A and whatever follows.
+            if (string.IsNullOrEmpty(documentPoint.Name)
+                || string.IsNullOrEmpty(documentPoint.Id)
+                || !documentPoint.Name.Contains(' '))
+            {
+                continue;
+            }
+
+            var match = Regex.Match(
+                qualifierSearchText,
+                $@"(?<![\w-]){Regex.Escape(documentPoint.Name)}((?:\s*(?:,|and|&)\s*[A-Za-z0-9]+)+)",
+                RegexOptions.IgnoreCase);
+
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            bound.Add(documentPoint.Id);
+
+            foreach (Match token in Regex.Matches(match.Groups[1].Value, @"[A-Za-z0-9]+"))
+            {
+                if (token.Value.Equals("and", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var sibling = allPoints.FirstOrDefault(x =>
+                    !string.IsNullOrEmpty(x.Id)
+                    && !string.IsNullOrEmpty(x.Name)
+                    && x.Name.Split(' ').Last().Equals(token.Value, StringComparison.OrdinalIgnoreCase));
+
+                if (sibling != null)
+                {
+                    bound.Add(sibling.Id!);
+                }
+            }
+        }
+
+        return bound;
+    }
+
     private static async Task GetAbstractionLimitsFromSectionAsync(
         LabelGroupResult abstractionLimitPointSub,
         string? headingQualifierText,
@@ -3274,6 +3329,8 @@ public static class AbstractionLicenceSchemaConverter
                 .ToList()
             : null;
 
+        var elidedPointIds = GetPointsNamedByElidedList(qualifierSearchText, allPoints);
+
         foreach (var documentPoint in allPoints)
         {
             var documentPointNameSet = !string.IsNullOrEmpty(documentPoint.Name);
@@ -3340,6 +3397,7 @@ public static class AbstractionLicenceSchemaConverter
                 documentPoint.Id);
 
             var textContainsPoint = textContainsPointName1
+                                    || (documentPoint.Id != null && elidedPointIds.Contains(documentPoint.Id))
                                     || textContainsPointName2
                                     || textContainsPointName3
                                     || textContainsPointName4

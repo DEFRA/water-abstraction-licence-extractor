@@ -677,10 +677,11 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence1.AbstractionLimits.Aggregates);
         Assert.Single(licence1.AbstractionLimits.Aggregates);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0]);
-        Assert.Equal($"10101002-LV{expectedIssueDate1Str}-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal($"10101001-LV{expectedIssueDate1Str}-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Id);
         Assert.Equal("LIM10101001-10101002-10101003", licence1.AbstractionLimits.Aggregates[0].LicenceSetId);
         Assert.True(licence1.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.Equal(includeLegalText, licence1.AbstractionLimits.Aggregates[0].ContainsLegalText);
+        Assert.Equal(issueDates?[0], licence1.AbstractionLimits.Aggregates[0].IssuedDate);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/002", licence1.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -689,21 +690,45 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Limits);
         Assert.Equal("cubic meters", licence1.AbstractionLimits.Aggregates[0].Limits[0].Units);
         Assert.Equal(30, licence1.AbstractionLimits.Aggregates[0].Limits[0].Value);
-        Assert.Null(licence1.AbstractionLimits.Aggregates[0].Discrepancies); // No discrepancy because its only different order
+
+        Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Discrepancies);
+        Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons);
+        Assert.Equal(AggregateDifferenceName.IsOlderButOtherwiseIdentical,
+            licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Name);
+        Assert.Equal(2,
+            licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail.Length);
+        Assert.Equal(
+            "The aggregate is older (01/01/2026) then view 10101002-LV20260301-LL-10101001-10101003-C30 (01/03/2026)",
+            licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail[0]);
+        Assert.Equal(
+            "The aggregate is older (01/01/2026) then view 10101003-LV20260201-LL-10101001-10101002-C30 (01/02/2026)",
+            licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail[1]);
+
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
         Assert.Equal($"10101002-LV{expectedIssueDate2Str}-LL-10101001-10101003-C30", licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
         Assert.Null(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].IsAsIssued);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
+
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+        Assert.Equal(
+            "The view is newer (01/03/2026) then the aggregate (01/01/2026)",
+            licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
         Assert.Equal(100, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].PercentageSimilarity);
         Assert.Equal($"10101003-LV{expectedIssueDate3Str}-LL-10101001-10101002-C30", licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Id);
         Assert.Null(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].IsAsIssued);
+        
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
+        Assert.Equal(
+            "The view is newer (01/02/2026) then the aggregate (01/01/2026)",
+            licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
         Assert.Equal(100, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].PercentageSimilarity);
         Assert.Single(licence1.LicenceSets);
         Assert.Equal(expectedLicenceSetId, licence1.LicenceSets[0].LicenceSetId);
@@ -728,6 +753,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal($"10101002-LV{expectedIssueDate2Str}-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].Id);
         Assert.True(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.Equal(includeLegalText, licence2.AbstractionLimits.Aggregates[0].ContainsLegalText);
+        Assert.Equal(issueDates?[1], licence2.AbstractionLimits.Aggregates[0].IssuedDate);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence2.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -736,21 +762,41 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].Limits);
         Assert.Equal("cubic meters", licence2.AbstractionLimits.Aggregates[0].Limits[0].Units);
         Assert.Equal(30, licence2.AbstractionLimits.Aggregates[0].Limits[0].Value);
-        Assert.Null(licence2.AbstractionLimits.Aggregates[0].Discrepancies);
+
+        Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].Discrepancies);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons);
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Name);
+        Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail.Length);
+        Assert.Equal(
+            "The aggregate is newer (01/03/2026) then view 10101001-LV20260101-LL-10101002-10101003-C30 (01/01/2026)",
+            licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail[0]);
+        Assert.Equal(
+            "The aggregate is newer (01/03/2026) then view 10101003-LV20260201-LL-10101001-10101002-C30 (01/02/2026)",
+            licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail[1]);
+        
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
         Assert.Equal($"10101001-LV{expectedIssueDate1Str}-LL-10101002-10101003-C30", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].IsAsIssued);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
-        Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsOlderButOtherwiseIdentical,
+            licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
+        Assert.Equal(
+            "The view is older (01/01/2026) then the aggregate (01/03/2026)",
+            licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+        
         Assert.Equal(100, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].PercentageSimilarity);
         Assert.Equal($"10101003-LV{expectedIssueDate3Str}-LL-10101001-10101002-C30", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Id);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].IsAsIssued);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
-        Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsOlderButOtherwiseIdentical,
+            licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
+        Assert.Equal(
+            "The view is older (01/02/2026) then the aggregate (01/03/2026)",
+            licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+        
         Assert.Equal(100, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].PercentageSimilarity);        
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);
@@ -774,6 +820,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal($"10101003-LV{expectedIssueDate3Str}-LL-10101001-10101002-C30", licence3.AbstractionLimits.Aggregates[0].Id);
         Assert.True(licence3.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.Equal(includeLegalText, licence3.AbstractionLimits.Aggregates[0].ContainsLegalText);
+        Assert.Equal(issueDates?[2], licence3.AbstractionLimits.Aggregates[0].IssuedDate);
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence3.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -782,20 +829,32 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence3.AbstractionLimits.Aggregates[0].Limits);
         Assert.Equal("cubic meters", licence3.AbstractionLimits.Aggregates[0].Limits[0].Units);
         Assert.Equal(30, licence3.AbstractionLimits.Aggregates[0].Limits[0].Value);
-        Assert.Null(licence3.AbstractionLimits.Aggregates[0].Discrepancies);
+
+        {
+            Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].Discrepancies);
+        }
+        
         Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Equal(2, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
         Assert.Equal($"10101001-LV{expectedIssueDate1Str}-LL-10101002-10101003-C30", licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
         Assert.Null(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].IsAsIssued);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
-        Assert.Single(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsOlderButOtherwiseIdentical,
+            licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
+        Assert.Equal(
+            "The view is older (01/01/2026) then the aggregate (01/02/2026)",
+            licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
         Assert.Equal(100, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].PercentageSimilarity);
         Assert.Equal($"10101002-LV{expectedIssueDate2Str}-LL-10101001-10101003-C30", licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Id);
         Assert.Null(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].IsAsIssued);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
-        Assert.Single(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Name);
+        Assert.Equal(
+            "The view is newer (01/03/2026) then the aggregate (01/02/2026)",
+            licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
         Assert.Equal(100, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].PercentageSimilarity);
         Assert.Equal(expectedLicenceSetId, licence3.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence3.LicenceSets[0].LicenceSetType);
@@ -807,15 +866,21 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal($"10101001-LV{expectedIssueDate1Str}-LL-10101002-10101003-C30", licenceSets[0].AggregateSets![0].Id);
         Assert.Null(licenceSets[0].AggregateSets![0].LicenceSetId);
         Assert.Equal("1/01/01/001", licenceSets[0].AggregateSets![0].SourceLicenceNumber);
-        Assert.Null(licenceSets[0].AggregateSets![0].Discrepancies);
+
+        Assert.NotNull(licenceSets[0].AggregateSets![0].Discrepancies);
+        
         Assert.NotNull(licenceSets[0].AggregateSets![0].OtherLicenceViews);
         Assert.Equal(2, licenceSets[0].AggregateSets![0].OtherLicenceViews!.Length);
         Assert.Equal($"10101002-LV{expectedIssueDate2Str}-LL-10101001-10101003-C30", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Id);
         Assert.Null(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].IsAsIssued);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Name);
-        Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Name);
+        Assert.Equal(
+            "The view is newer (01/03/2026) then the aggregate (01/01/2026)",
+            licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail[0]);
+
         Assert.Equal("1/01/01/002", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].SourceLicenceNumber);
         Assert.Equal(2, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].LinkedLicences!.Length);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Limits);
@@ -823,9 +888,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal($"10101003-LV{expectedIssueDate3Str}-LL-10101001-10101002-C30", licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Id);
         Assert.Null(licenceSets[0].AggregateSets![0].OtherLicenceViews![1].IsAsIssued);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences);
-        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences[0].Name);
-        Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
+        Assert.Equal(AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+            licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences[0].Name);
+        Assert.Equal(
+            "The view is newer (01/02/2026) then the aggregate (01/01/2026)",
+            licenceSets[0].AggregateSets![0].OtherLicenceViews![1].Differences[0].Detail[0]);
+
         Assert.Equal("1/01/01/003", licenceSets[0].AggregateSets![0].OtherLicenceViews![1].SourceLicenceNumber);
         Assert.Equal(includeLegalText, licenceSets[0].AggregateSets![0].OtherLicenceViews![1].ContainsLegalText);
         Assert.Equal(2, licenceSets[0].AggregateSets![0].OtherLicenceViews![1].LinkedLicences!.Length);

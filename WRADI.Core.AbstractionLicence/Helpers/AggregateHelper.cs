@@ -1280,7 +1280,22 @@ public static class AggregateHelper
             newIndividuals.Add(individual);
         }
 
-        newAggregates.AddRange(aggregates);
+        // The same guard, applied to aggregates the converter has already made rather than only
+        // to promotion candidates. 9/40/03/0511/S arrives with 9.1 an aggregate while its limits
+        // sit in condition 6, and nothing was looking at it.
+        foreach (var aggregate in aggregates)
+        {
+            if (limitsCondition != null
+                && LimitQualifierHelper.LeadingClauseNumber(aggregate.DocumentIdentifier) is { } aggregateCondition
+                && aggregateCondition != limitsCondition)
+            {
+                newIndividuals.Add(aggregate);
+                continue;
+            }
+
+            newAggregates.Add(aggregate);
+        }
+
         return (newIndividuals.ToArray(), newAggregates.ToArray());
     }
 

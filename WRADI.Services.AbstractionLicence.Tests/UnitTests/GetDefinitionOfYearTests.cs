@@ -8,6 +8,7 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
 // The definition is found four levels down: the AbstractionLimits group, its AbstractionLimitPoint
 // results, their AbstractionLimitPointSub results, and an AYearDefinitionLine under one of those.
+// In the other sections it is inside an AYearMeansLine under one of the section's points.
 public class GetDefinitionOfYearTests
 {
     [Fact]
@@ -21,6 +22,50 @@ public class GetDefinitionOfYearTests
         Assert.Equal("1 April", period.StartDate);
         Assert.Equal("31 March", period.EndDate);
         Assert.Equal(AbstractionPeriodType.SetPeriod, period.PeriodType);
+
+        var containedIn = Assert.Single(period.ContainedIn!);
+        Assert.Equal(DocumentSectionNames.AbstractionLimits, containedIn.SectionName);
+        Assert.Equal(InformationSource.Document, containedIn.Source);
+    }
+
+    [Fact]
+    public void WhenTheDefinitionIsOnlyInAdditionalInformation_ThenItIsFoundThere()
+    {
+        var matches = OtherSection(
+            DocumentSectionNames.Additional,
+            YearMeans(Definition("1 April and ending on 31 March", "1 April", "31 March")));
+
+        var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
+
+        Assert.NotNull(period);
+        Assert.Equal("1 April", period.StartDate);
+        Assert.Equal("31 March", period.EndDate);
+        Assert.True(period.Inclusive);
+        Assert.Equal(DocumentSectionNames.Additional, Assert.Single(period.ContainedIn!).SectionName);
+    }
+
+    [Fact]
+    public void WhenBothAbstractionLimitsAndAnotherSectionDefineTheYear_ThenAbstractionLimitsWins()
+    {
+        var matches = Section(PointSub(Definition("beginning on 1 January", "1 January", "31 December")));
+        matches.AddRange(OtherSection(
+            DocumentSectionNames.Additional,
+            YearMeans(Definition("beginning on 1 April", "1 April", "31 March"))));
+
+        var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
+
+        Assert.Equal("1 January", period!.StartDate);
+        Assert.Equal(DocumentSectionNames.AbstractionLimits, period.ContainedIn![0].SectionName);
+    }
+
+    [Fact]
+    public void WhenAnotherSectionsDefinitionIsNotInAYearMeansLine_ThenItIsIgnored()
+    {
+        var matches = OtherSection(
+            DocumentSectionNames.FurtherConditions,
+            PointSub(Definition("beginning on 1 November", "1 November", "31 March")));
+
+        Assert.Null(LimitPeriodHelper.GetDefinitionOfYear(matches));
     }
 
     [Theory]
@@ -32,6 +77,17 @@ public class GetDefinitionOfYearTests
         var matches = Section(PointSub(Definition(text, "1 April", "31 March")));
 
         Assert.Equal(expected, LimitPeriodHelper.GetDefinitionOfYear(matches)!.Inclusive);
+    }
+
+    [Fact]
+    public void WhenEndingOnWrapsOntoTheNextLine_ThenItIsStillInclusive()
+    {
+        var definition = LabelGroupResultBuilder.A()
+            .Matching("AYearDefinitionLine")
+            .Saying("1 April and", "ending on 31 March")
+            .Build();
+
+        Assert.True(LimitPeriodHelper.GetDefinitionOfYear(Section(PointSub(definition)))!.Inclusive);
     }
 
     // The wording test is case sensitive, unlike the same check in GetTimePeriod.
@@ -121,6 +177,30 @@ public class GetDefinitionOfYearTests
                 ]
             }
         ];
+    }
+
+    private static List<LabelGroupResult> OtherSection(
+        string sectionName,
+        LabelGroupResult pointSubResult)
+    {
+        return
+        [
+            LabelGroupResultBuilder.A()
+                .Named(sectionName)
+                .Containing(LabelGroupResultBuilder.A()
+                    .Matching($"{sectionName}Point")
+                    .Containing(pointSubResult)
+                    .Build())
+                .Build()
+        ];
+    }
+
+    private static LabelGroupResult YearMeans(LabelGroupResult definition)
+    {
+        return LabelGroupResultBuilder.A()
+            .Matching("AYearMeansLine")
+            .Containing(definition)
+            .Build();
     }
 
     private static LabelGroupResult PointSub(params LabelGroupResult[] definitions)

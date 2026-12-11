@@ -8,7 +8,7 @@ public class BaseLicence
 {
     public string? LicenceNumber { get; init; }
     
-    public TimePeriod? DefinitionOfYear { get; init; }
+    public DefinitionOfYear? DefinitionOfYear { get; init; }
     
     public static string GetSchemaForPrompt()
     {

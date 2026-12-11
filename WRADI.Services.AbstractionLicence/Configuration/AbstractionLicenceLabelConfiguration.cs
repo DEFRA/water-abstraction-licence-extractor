@@ -909,26 +909,7 @@ public static partial class AbstractionLicenceLabelConfiguration
             {
                 Name = "Point",
                 TextStart = [
-                    new("2.1"),
-                    new("2.2"),
-                    new("2.3"),
-                    new("2.4"),
-                    new("2.5"),
-                    new("2.6"),
-                    new("2.7"),
-                    new("2.8"),
-                    new("2.9"),
-                    new("2.10"),
-                    new("2. 1"),
-                    new("2. 2"),
-                    new("2. 3"),
-                    new("2. 4"),
-                    new("2. 5"),
-                    new("2. 6"),
-                    new("2. 7"),
-                    new("2. 8"),
-                    new("2. 9"),
-                    new("2. 10"),
+                    ..GetPointNumberPossibilities(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -1194,26 +1175,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                 Name = "Point",
                 TextStart =
                 [
-                    new("2.1"),
-                    new("2.2"),
-                    new("2.3"),
-                    new("2.4"),
-                    new("2.5"),
-                    new("2.6"),
-                    new("2.7"),
-                    new("2.8"),
-                    new("2.9"),
-                    new("2.10"),
-                    new("2. 1"),
-                    new("2. 2"),
-                    new("2. 3"),
-                    new("2. 4"),
-                    new("2. 5"),
-                    new("2. 6"),
-                    new("2. 7"),
-                    new("2. 8"),
-                    new("2. 9"),
-                    new("2. 10"),
+                    ..GetPointNumberPossibilities(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -2366,6 +2328,32 @@ public static partial class AbstractionLicenceLabelConfiguration
     /// Longest first, so "6.12" is tried before "6.1" - with `LineMustStartWith`, 6.10 to 6.12
     /// all match "6.1" otherwise. Appending higher numbers to the end of a shortest-first list
     /// does nothing, so do not try it.
+    /// Points are numbered 2.1 to 2.N and, where a heading groups them, 2.N.1 to 2.N.M -
+    /// 8/37/24/*S/0043 has 2.1 to 2.4 beside 2.5.1 to 2.5.4 under "For Purpose 4.2". Longest
+    /// first, or every 2.5.x binds as 2.5 and the points above the heading are lost with them.
+    /// The spaced forms are for text layers that write "2. 2"; see the Point label above.
+    private static List<TextToMatch> GetPointNumberPossibilities()
+    {
+        var candidates = new List<string>();
+
+        for (var point = 1; point <= MaximumLimitClause; point++)
+        {
+            candidates.Add($"2.{point}");
+            candidates.Add($"2. {point}");
+
+            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
+            {
+                candidates.Add($"2.{point}.{sub}");
+            }
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c))
+            .ToList();
+    }
+
     private static List<TextToMatch> GetDocumentIdentifierPossibilities(int prefix)
     {
         var candidates = new List<string>();

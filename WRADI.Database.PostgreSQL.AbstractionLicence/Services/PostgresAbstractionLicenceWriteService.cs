@@ -341,6 +341,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
     private async Task SaveLicenceFinderResultAsync(LicenceFinderResult result, string licenceType)
     {
         await using var connection = GetPostgresConnection();
+        
+        Console.WriteLine($"Saving for fileId: {result.FileId} - licence_finder_result: {licenceType}");
 
         var licenceTypeSanitised = licenceType.ToLower() switch
         {

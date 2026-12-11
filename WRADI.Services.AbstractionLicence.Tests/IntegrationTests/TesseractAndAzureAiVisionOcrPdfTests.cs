@@ -344,11 +344,15 @@ public class TesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(b)", licence.Purposes[1].Id);
         Assert.Equal("Reservoir Storage for subsequent stream compensation", licence.Purposes[1].Description);
 
-        Assert.Null(licence.AbstractionLimits.Individual);
+        // Only the two starred per-purpose annual caps are aggregates - condition 7's footnote
+        // reads "*In aggregate from both boreholes". Each "From borehole (n)" group is its own.
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Equal(2, licence.AbstractionLimits.Individual!.Length);
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
-        Assert.Equal(4, licence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates!.Length);
 
-        var agg = licence.AbstractionLimits.Aggregates[3];
+        AbstractionLimitGroup agg = licence.AbstractionLimits.Individual
+            .Single(g => g.Limits.Any(l => l.Value == 2000));
         Assert.Equal(3, agg.Limits.Count);
         Assert.NotNull(agg.ContainedIn);
         Assert.Single(agg.ContainedIn!);
@@ -379,7 +383,7 @@ public class TesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(b)", agg.Purposes![1].Id);
         Assert.True(agg.Purposes![1].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[0];
+        agg = licence.AbstractionLimits.Individual.Single(g => g.Limits.Any(l => l.Value == 5000));
         Assert.Equal(3, agg.Limits.Count);
         Assert.NotNull(agg.ContainedIn);
         Assert.Single(agg.ContainedIn!);
@@ -409,7 +413,7 @@ public class TesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(b)", agg.Purposes![1].Id);
         Assert.True(agg.Purposes![1].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[1];
+        agg = licence.AbstractionLimits.Aggregates.Single(g => g.Limits.Any(l => l.Value == 14.52));
         Assert.Single(agg.Limits);
         Assert.NotNull(agg.ContainedIn);
         Assert.Single(agg.ContainedIn!);
@@ -429,7 +433,7 @@ public class TesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("(a)", agg.Purposes![0].Id);
         Assert.False(agg.Purposes![0].IsImplicit);
         
-        agg = licence.AbstractionLimits.Aggregates[2];
+        agg = licence.AbstractionLimits.Aggregates.Single(g => g.Limits.Any(l => l.Value == 2.2));
         Assert.Single(agg.Limits);
         Assert.NotNull(agg.ContainedIn);
         Assert.Single(agg.ContainedIn!);

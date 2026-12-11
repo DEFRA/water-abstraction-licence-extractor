@@ -230,32 +230,32 @@ public class AzureAiServicesDocumentIntelligenceOcrPdfTests(FirstNamesFixture fi
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Equal(6, agreedSchemaLicence.AbstractionLimits.Individual![0].Limits.Count);
+        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates!);
+        Assert.Equal(6, agreedSchemaLicence.AbstractionLimits.Aggregates![0].Limits.Count);
         
-        Assert.Equal("cubic metres", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[0].Units);
-        Assert.Equal(48, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[0].Value);
-        Assert.Equal(LimitPeriodType.PerHour, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[0].PeriodType);
+        Assert.Equal("cubic metres", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[0].Units);
+        Assert.Equal(48, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[0].Value);
+        Assert.Equal(LimitPeriodType.PerHour, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[0].PeriodType);
         
-        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[1].Units);
-        Assert.Equal(10600, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[1].Value);
-        Assert.Equal(LimitPeriodType.PerHour, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[1].PeriodType);
+        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[1].Units);
+        Assert.Equal(10600, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[1].Value);
+        Assert.Equal(LimitPeriodType.PerHour, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[1].PeriodType);
         
-        Assert.Equal("thousand cubic metres", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[2].Units);
-        Assert.Equal(1, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[2].Value);
-        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[2].PeriodType);
+        Assert.Equal("thousand cubic metres", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[2].Units);
+        Assert.Equal(1, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[2].Value);
+        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[2].PeriodType);
         
-        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[3].Units);
-        Assert.Equal(220000, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[3].Value);
-        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[3].PeriodType);
+        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[3].Units);
+        Assert.Equal(220000, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[3].Value);
+        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[3].PeriodType);
         
-        Assert.Equal("cubic metres", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[4].Units);
-        Assert.Equal(384, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[4].Value);
-        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[4].PeriodType);
+        Assert.Equal("cubic metres", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[4].Units);
+        Assert.Equal(384, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[4].Value);
+        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[4].PeriodType);
         
-        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[5].Units);
-        Assert.Equal(84500, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[5].Value);
-        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Individual[0].Limits[5].PeriodType);
+        Assert.Equal("gallons", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[5].Units);
+        Assert.Equal(84500, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[5].Value);
+        Assert.Equal(LimitPeriodType.PerDay, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits[5].PeriodType);
         
         Assert.Single(agreedSchemaLicence.PeriodsOfAbstraction);
         Assert.Equal("April", agreedSchemaLicence.PeriodsOfAbstraction[0].StartDate);

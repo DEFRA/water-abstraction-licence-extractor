@@ -1,0 +1,77 @@
+using WALE.ProcessFile.Core.Models;
+using WRADI.Core.AbstractionLicence.Helpers;
+
+namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
+
+public class QualifierMatchingTests
+{
+    private const string Purposes = "purposes?";
+    private const string Points = "points?";
+
+    [Theory]
+    [InlineData("6.1 For Purpose 4.1: 25 cubic metres per hour", "4.1", true)]
+    [InlineData("6.1 For Purpose 4.1: 25 cubic metres per hour", "4.2", false)]
+    [InlineData("6.2 For Purpose 4.2, 4.3 and 4.4: 20 cubic metres per day", "4.2", true)]
+    [InlineData("6.2 For Purpose 4.2, 4.3 and 4.4: 20 cubic metres per day", "4.3", true)]
+    [InlineData("6.2 For Purpose 4.2, 4.3 and 4.4: 20 cubic metres per day", "4.4", true)]
+    [InlineData("6.2 For Purpose 4.2, 4.3 and 4.4: 20 cubic metres per day", "4.1", false)]
+    public void CitedDirectly_BindsEveryIdentifierInTheList(string text, string identifier, bool expected) =>
+        Assert.Equal(expected, LimitQualifierHelper.CitedDirectly(text, Purposes, identifier));
+
+    // The run stops at the colon, so a measurement below the qualifier cannot bind a purpose.
+    [Fact]
+    public void CitedDirectly_DoesNotReachPastTheQualifierIntoTheValues() =>
+        Assert.False(LimitQualifierHelper.CitedDirectly(
+            "6.1 For Purpose 4.1: at an instantaneous rate not exceeding 4.2 litres per second",
+            Purposes,
+            "4.2"));
+
+    [Fact]
+    public void CitedDirectly_IgnoresAnIdentifierThatIsPartOfALongerNumber() =>
+        Assert.False(LimitQualifierHelper.CitedDirectly(
+            "6.1 For Purpose 4.12", Purposes, "4.1"));
+
+    [Theory]
+    [InlineData("6.1 From point of abstraction 2.1: 10 cubic metres per hour", "2.1", true)]
+    [InlineData("6.1 From point of abstraction 2.1: 10 cubic metres per hour", "2.2", false)]
+    [InlineData("6.3 From points of abstraction 2.1 and 2.2: 5 cubic metres per hour", "2.1", true)]
+    [InlineData("6.3 From points of abstraction 2.1 and 2.2: 5 cubic metres per hour", "2.2", true)]
+    [InlineData("6.1 From point of abstraction 2.10: 10 cubic metres per hour", "2.1", false)]
+    [InlineData("6.1 10 cubic metres per hour", "2.1", false)]
+    public void CitedDirectly_BindsAPointNamedWithoutTheConditionKeyword(
+        string text, string identifier, bool expected) =>
+        Assert.Equal(expected, LimitQualifierHelper.CitedDirectly(text, Points, identifier));
+
+    [Theory]
+    [InlineData("6.1 For the purpose of condition 4.1", "4.1", true)]
+    [InlineData("6.1 For the purpose of condition 4.1", "4.2", false)]
+    [InlineData("6.3 for the points specified in conditions 2.1 and 2.2 shall not exceed", "2.1", true)]
+    [InlineData("6.3 for the points specified in conditions 2.1 and 2.2 shall not exceed", "2.2", true)]
+    public void CitedByConditionNumber_BindsACrossReference(string text, string identifier, bool expected) =>
+        Assert.Equal(
+            expected,
+            LimitQualifierHelper.CitedByConditionNumber(
+                text, text.Contains("point") ? Points : Purposes, identifier));
+
+    // Without the qualifier word in front, a bare condition reference is not about points.
+    [Fact]
+    public void CitedByConditionNumber_NeedsTheQualifierWordBeforeTheCondition() =>
+        Assert.False(LimitQualifierHelper.CitedByConditionNumber(
+            "6.2 Discharge subject to condition 9.2.1", Points, "9.2.1"));
+
+    [Theory]
+    [InlineData("Abstraction Point 1 (The Ings): Between NGR SE 60663 and SE 62705", "The Ings")]
+    [InlineData("At National Grid Reference SE 61259 marked 'E' on the map", null)]
+    [InlineData("Abstraction Point 2 (ab)", null)]
+    public void PointLabelFromDescription_TakesTheParenthesisedLabel(string description, string? expected) =>
+        Assert.Equal(expected, LimitQualifierHelper.PointLabelFromDescription(description));
+
+    [Theory]
+    [InlineData("6.1", "6")]
+    [InlineData("6.1.1", "6")]
+    [InlineData("9.3", "9")]
+    [InlineData("G.rate", null)]
+    [InlineData(null, null)]
+    public void LeadingClauseNumber_ReadsTheCondition(string? identifier, string? expected) =>
+        Assert.Equal(expected, LimitQualifierHelper.LeadingClauseNumber(identifier));
+}

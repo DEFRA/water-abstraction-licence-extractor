@@ -46,6 +46,13 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
             [],
             []);
 
+        // The file-system cache throws on an impoundment lookup, taking the whole document down
+        // with it, so answer that one call from the database - local NALD holds them.
+        A.CallTo(() => AbsLicCacheService.GetNaldImpoundmentLicenceAsync(A<string>._, A<int>._))
+            .ReturnsLazily(call => DatabaseCacheService.GetNaldImpoundmentLicenceAsync(
+                (string)call.Arguments[0]!,
+                (int)call.Arguments[1]!));
+
         NaldDataLookupService = new NaldDataLookupService(
             AbsLicCacheService,
             AbsLicOutputService,
@@ -128,6 +135,10 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         public List<string>? HumanConfirmedAggregateIdentifiers { get; set; }
         public List<string>? NotAggregateIdentifiers { get; set; }
         public string? HumanVerificationSource { get; set; }
+
+        /// Set to the reason when a document cannot be scored at all - an unread scan, or a count
+        /// the OCR cannot reach. Scoring it anyway reports a pass or a miss that means nothing.
+        public string? NotScoreable { get; set; }
         public string? LabelledBy { get; set; }
         public string? AdjudicatedBy { get; set; }
 
@@ -234,10 +245,11 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
                     truth.Confidence ?? "?",
                     truth.AggregateCount,
                     extractedIds.Count,
-                    !truth.CountIsAnAssertion ? "per-clause"
+                    truth.NotScoreable != null ? "not-scoreable"
+                        : !truth.CountIsAnAssertion ? "per-clause"
                         : extractedIds.Count == truth.AggregateCount ? "match"
                         : extractedIds.Count > truth.AggregateCount ? "over" : "under",
-                    null,
+                    truth.NotScoreable,
                     matched,
                     found,
                     falsePositives.Count > 0 ? string.Join(",", falsePositives) : null,
@@ -405,6 +417,18 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
         testOutputHelper.WriteLine("");
         testOutputHelper.WriteLine(
             "--- documents whose truth states a count (hand-labelled or adjudicated) ---");
+        var notScoreable = rows.Where(r => r.Outcome == "not-scoreable").ToList();
+
+        if (notScoreable.Count > 0)
+        {
+            testOutputHelper.WriteLine($"not scoreable    : {notScoreable.Count}");
+
+            foreach (var row in notScoreable)
+            {
+                testOutputHelper.WriteLine($"  {row.LicenceNumber,-18} {row.Error}");
+            }
+        }
+
         testOutputHelper.WriteLine($"documents scored : {scored.Count}");
         testOutputHelper.WriteLine(
             $"skipped (scanned): {rows.Count(r => r.Outcome == "skipped-no-ocr")}");

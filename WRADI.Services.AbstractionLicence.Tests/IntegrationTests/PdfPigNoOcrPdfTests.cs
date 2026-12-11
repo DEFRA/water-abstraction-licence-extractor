@@ -291,7 +291,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("NE/027/0024/095/R01", licence.LicenceNumber!.Value);
 
         // 6.2.2 is Abstraction Point 3 alone, so it is that point's own limit. The other four
-        // are licence-wide or span points 1 and 2 together. Adjudicated by Shaun.
+        // are licence-wide or span points 1 and 2 together. Adjudicated by the business.
         Assert.NotNull(licence.AbstractionLimits.Individual);
         Assert.Equal(
             ["6.2.2"],
@@ -523,7 +523,7 @@ public class PdfPigNoOcrPdfTests
 
         // 6.2 and 6.3 name their purpose, 4.1 and 4.2, so each is that purpose's own limit.
         // 6.1 repeats the figures 6.4 states as the aggregate and is one as well. 9.3 sits
-        // outside condition 6 and was not part of the adjudication. Adjudicated by Shaun.
+        // outside condition 6 and was not part of the adjudication. Adjudicated by the business.
         Assert.NotNull(licence.AbstractionLimits.Individual);
         Assert.Equal(
             ["6.2", "6.3", "9.3"],

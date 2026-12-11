@@ -197,8 +197,9 @@ public class AggregatePromotionTests
         Assert.Single(aggregates);
     }
 
-    // 2/27/22/395A reads the other way - its two purpose-wide annual caps are the aggregates,
-    // marked by an asterisk footnote. Which licence states the rule is with Shaun.
+    // Known gap: the business's own label on 2/27/22/395A counts one point across two purposes
+    // as an aggregate, which is the opposite of this. Naming a purpose and covering every point
+    // does promote, so the two axes differ and only one of them matches that label.
     [Fact]
     public void WhenAGroupCoversEveryPurposeAtOneNamedPoint_AndTheLicenceHasSeveralPoints_ThenItStaysIndividual()
     {

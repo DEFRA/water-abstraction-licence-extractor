@@ -1052,8 +1052,8 @@ public static class AggregateHelper
         var mixedPurposesCounts = countsOfPurposes.Count > 1;
 
         // A licence whose only limit names neither a point nor a purpose covers every one of both,
-        // so it aggregates them. Shaun labelled 9/40/03/0511/S and 2/27/22/395A that way, each
-        // counting a purpose that exists to serve another. The comparisons below
+        // so it aggregates them. The business labelled 9/40/03/0511/S and 2/27/22/395A that way,
+        // each counting a purpose that exists to serve another. The comparisons below
         // need a narrower sibling to measure against and there is none.
         if (individuals.Length == 1
             && aggregates.Length == 0

@@ -1051,6 +1051,18 @@ public static class AggregateHelper
         var mixedPointsCounts = countsOfPoints.Count > 1;
         var mixedPurposesCounts = countsOfPurposes.Count > 1;
 
+        // A licence whose only limit names neither a point nor a purpose covers every one of both,
+        // so it aggregates them. Shaun labelled 9/40/03/0511/S and 2/27/22/395A that way, each
+        // counting a purpose that exists to serve another. The comparisons below
+        // need a narrower sibling to measure against and there is none.
+        if (individuals.Length == 1
+            && aggregates.Length == 0
+            && individuals[0].Points?.Any(x => x.IsImplicit != true) != true
+            && individuals[0].Purposes?.Any(x => x.IsImplicit != true) != true)
+        {
+            return ([], [BuildInLicenceAggregate(individuals[0], licenceNumber, licenceVersionId, naldDataLine)]);
+        }
+
         if (!mixedPointsCounts && !mixedPurposesCounts)
         {
             return (individuals, aggregates);
@@ -1266,6 +1278,26 @@ public static class AggregateHelper
 
     public static bool IsBefore(int page, int line, (int Page, int Line) limit) =>
         page < limit.Page || (page == limit.Page && line < limit.Line);
+
+    private static Aggregate BuildInLicenceAggregate(
+        AbstractionLimitGroup group,
+        string? licenceNumber,
+        string? licenceVersionId,
+        NaldAbstractionData? naldDataLine) =>
+        new()
+        {
+            Points = group.Points,
+            Purposes = group.Purposes,
+            TimePeriod = group.TimePeriod,
+            TimeCutoff = group.TimeCutoff,
+            DocumentIdentifier = group.DocumentIdentifier,
+            Limits = group.Limits,
+            SourceLicenceNumber = licenceNumber,
+            SourceLicenceVersionId = licenceVersionId,
+            PrimaryType = PrimaryType.InLicence,
+            NaldType = GetNaldType(naldDataLine),
+            ContainsLegalText = group.ContainsLegalText
+        };
 
     private static int EffectiveCount(int? explicitCount, int allCount) =>
         explicitCount is > 0 ? explicitCount.Value : allCount;

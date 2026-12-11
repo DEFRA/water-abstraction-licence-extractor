@@ -1059,7 +1059,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                             new("2.8"),
                             new("2.9"),
                             new("2.10"),
-                            // NE/027/0018/023's text layer writes the second item onward as "2. 2", so without these only the first is found and the rest are swallowed into its description.
+                            // NE/027/0018/023's text layer writes the second item onward as "2. 2".
+                            // Without these only the first point is found and the rest are swallowed
+                            // into its description.
                             new("2. 1"),
                             new("2. 2"),
                             new("2. 3"),
@@ -1333,7 +1335,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                             new("2.8"),
                             new("2.9"),
                             new("2.10"),
-                            // NE/027/0018/023's text layer writes the second item onward as "2. 2", so without these only the first is found and the rest are swallowed into its description.
+                            // NE/027/0018/023's text layer writes the second item onward as "2. 2".
+                            // Without these only the first point is found and the rest are swallowed
+                            // into its description.
                             new("2. 1"),
                             new("2. 2"),
                             new("2. 3"),

@@ -8,6 +8,7 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
 // The definition is found four levels down: the AbstractionLimits group, its AbstractionLimitPoint
 // results, their AbstractionLimitPointSub results, and an AYearDefinitionLine under one of those.
+// In the other sections it is inside an AYearMeansLine under one of the section's points.
 public class GetDefinitionOfYearTests
 {
     [Fact]
@@ -32,8 +33,7 @@ public class GetDefinitionOfYearTests
     {
         var matches = OtherSection(
             DocumentSectionNames.Additional,
-            "a day means any period of 24 consecutive hours and a year means the 12 month period",
-            Definition("beginning on 1 April and", "1 April", "31 March"));
+            YearMeans(Definition("1 April and ending on 31 March", "1 April", "31 March")));
 
         var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
 
@@ -50,8 +50,7 @@ public class GetDefinitionOfYearTests
         var matches = Section(PointSub(Definition("beginning on 1 January", "1 January", "31 December")));
         matches.AddRange(OtherSection(
             DocumentSectionNames.Additional,
-            "a year means the 12 month period",
-            Definition("beginning on 1 April", "1 April", "31 March")));
+            YearMeans(Definition("beginning on 1 April", "1 April", "31 March"))));
 
         var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
 
@@ -59,15 +58,12 @@ public class GetDefinitionOfYearTests
         Assert.Equal(DocumentSectionNames.AbstractionLimits, period.ContainedIn![0].SectionName);
     }
 
-    // Outside the limits "beginning on" can describe an abstraction period, so the surrounding
-    // text has to say what a year means.
     [Fact]
-    public void WhenAnotherSectionMatchDoesNotDefineAYear_ThenItIsIgnored()
+    public void WhenAnotherSectionsDefinitionIsNotInAYearMeansLine_ThenItIsIgnored()
     {
         var matches = OtherSection(
             DocumentSectionNames.FurtherConditions,
-            "abstraction shall only take place during the period",
-            Definition("beginning on 1 November", "1 November", "31 March"));
+            PointSub(Definition("beginning on 1 November", "1 November", "31 March")));
 
         Assert.Null(LimitPeriodHelper.GetDefinitionOfYear(matches));
     }
@@ -185,8 +181,7 @@ public class GetDefinitionOfYearTests
 
     private static List<LabelGroupResult> OtherSection(
         string sectionName,
-        string pointText,
-        LabelGroupResult definition)
+        LabelGroupResult pointSubResult)
     {
         return
         [
@@ -194,11 +189,18 @@ public class GetDefinitionOfYearTests
                 .Named(sectionName)
                 .Containing(LabelGroupResultBuilder.A()
                     .Matching($"{sectionName}Point")
-                    .Saying(pointText)
-                    .Containing(definition)
+                    .Containing(pointSubResult)
                     .Build())
                 .Build()
         ];
+    }
+
+    private static LabelGroupResult YearMeans(LabelGroupResult definition)
+    {
+        return LabelGroupResultBuilder.A()
+            .Matching("AYearMeansLine")
+            .Containing(definition)
+            .Build();
     }
 
     private static LabelGroupResult PointSub(params LabelGroupResult[] definitions)

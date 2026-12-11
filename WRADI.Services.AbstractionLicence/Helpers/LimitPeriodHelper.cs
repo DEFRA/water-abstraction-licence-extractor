@@ -327,36 +327,16 @@ public static class LimitPeriodHelper
         {
             var section = matches.FirstOrDefault(result => result.LabelGroupName == sectionName);
 
-            var definition = section == null ? null : FindYearDefinition(section);
+            var definition = section?.SubResults
+                .SelectMany(r => r.SubResults)
+                .Where(r => r.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearMeansLabelName)
+                .SelectMany(r => r.SubResults)
+                .FirstOrDefault(r =>
+                    r.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName);
 
             if (definition != null)
             {
                 return ToDefinitionOfYear(definition, sectionName);
-            }
-        }
-
-        return null;
-    }
-
-    private static LabelGroupResult? FindYearDefinition(LabelGroupResult parent)
-    {
-        foreach (var child in parent.SubResults)
-        {
-            if (child.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName)
-            {
-                if (JoinLines(parent).Contains("year means", StringComparison.OrdinalIgnoreCase))
-                {
-                    return child;
-                }
-
-                continue;
-            }
-
-            var nested = FindYearDefinition(child);
-
-            if (nested != null)
-            {
-                return nested;
             }
         }
 

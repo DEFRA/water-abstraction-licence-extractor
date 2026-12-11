@@ -4,8 +4,8 @@ using WRADI.Core.AbstractionLicence.Helpers;
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
 /// A limit group becomes an aggregate when it covers more of the licence than its siblings do.
-/// The cases below are taken from documents adjudicated by hand (analysis/17), where the rule
-/// reported roughly one individual limit as an aggregate for every genuine one.
+/// The cases below are taken from documents adjudicated by hand, where the rule reported
+/// roughly one individual limit as an aggregate for every genuine one.
 public class AggregatePromotionTests
 {
     private static Point P(string id, bool implicitly_ = false) =>

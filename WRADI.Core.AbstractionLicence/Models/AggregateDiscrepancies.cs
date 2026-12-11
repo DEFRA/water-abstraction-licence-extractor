@@ -4,5 +4,5 @@ public class AggregateDiscrepancies
 {
     public bool HasDiscrepancies { get; set; }
 
-    public AggregateDifferenceReason[] DiscrepancyReasons { get; set; } = [];
+    public AggregateDifference[] DiscrepancyReasons { get; set; } = [];
 }

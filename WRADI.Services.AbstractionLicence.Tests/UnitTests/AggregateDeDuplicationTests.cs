@@ -136,12 +136,12 @@ public class AggregateDeDuplicationTests
     {
         var deduped = AggregateViewHelper.DeDupeViews(
         [
-            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.IsSuperset),
-            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences)
+            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.IsSuperset),
+            AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.DifferentLinkedLicences)
         ]);
 
         var survivor = Assert.Single(deduped!);
-        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, survivor.DifferenceReasons[0].Name);
+        Assert.Equal(AggregateDifferenceName.IsSuperset, survivor.Differences[0].Name);
     }
 
     [Fact]
@@ -150,15 +150,15 @@ public class AggregateDeDuplicationTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences),
-                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.IsSuperset))
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.DifferentLinkedLicences),
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.IsSuperset))
             .Build();
 
         AggregateViewHelper.RemoveDuplicateViews(
             [LicenceBuilder.A().Holding(aggregate).Build()]);
 
         var survivor = Assert.Single(aggregate.OtherLicenceViews!);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentLinkedLicences, survivor.DifferenceReasons[0].Name);
+        Assert.Equal(AggregateDifferenceName.DifferentLinkedLicences, survivor.Differences[0].Name);
     }
 
     [Theory]
@@ -169,8 +169,8 @@ public class AggregateDeDuplicationTests
         var aggregate = AggregateBuilder.An()
             .For("1/2/3")
             .Varying(
-                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.NoOutgoingVersionOfAggregate),
-                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceReasonName.DifferentLinkedLicences))
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.NoOutgoingVersionOfAggregate),
+                AggregateBuilder.An().For("9/9/9").BuildView(AggregateDifferenceName.DifferentLinkedLicences))
             .Build();
 
         AggregateViewHelper.RemoveDuplicateViews(

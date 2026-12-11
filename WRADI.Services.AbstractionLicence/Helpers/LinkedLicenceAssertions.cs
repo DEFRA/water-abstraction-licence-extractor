@@ -297,7 +297,7 @@ public static class LinkedLicenceAssertions
 
                 var wasNotAllLicencesAvailableMatches = aggregate.Discrepancies.DiscrepancyReasons
                     .Where(dr =>
-                        dr.Name == AggregateDifferenceReasonName.NoIncomingVersionOfAggregateNotAllLicencesAvailable)
+                        dr.Name == AggregateDifferenceName.NoIncomingVersionOfAggregateNotAllLicencesAvailable)
                     .ToList();
 
                 var wasNotAllLicencesAvailable = wasNotAllLicencesAvailableMatches.Count >= 1;

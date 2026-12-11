@@ -201,7 +201,7 @@ public static class AggregateViewHelper
                     
                     views.Add(AggregateView.FromAggregate(
                         otherAggregate,
-                        [new AggregateDifferenceReason()],
+                        [new AggregateDifference()],
                         percentageLikeness));
 
                     views = SquashTwoLevelViews(views)
@@ -227,7 +227,7 @@ public static class AggregateViewHelper
                             out percentageLikeness,
                             out var differenceReasons);
                         
-                        view.DifferenceReasons = differenceReasons;
+                        view.Differences = differenceReasons;
                         view.PercentageSimilarity = percentageLikeness;
 
                         if (view.SourceLicenceNumber != sourceLicence.LicenceNumber?.Value)

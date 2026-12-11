@@ -82,6 +82,8 @@ public class Aggregate : AbstractionLimitGroup
     
     public string? SourceLicenceVersionId { get; set; }
     
+    public DateTime? IssuedDate { get; set; }
+    
     public bool? IsExplicitlyAggregate { get; set; }
     
     [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -123,6 +125,7 @@ public class Aggregate : AbstractionLimitGroup
         destinationAggregate.SourceLicenceNumber = sourceAggregate.SourceLicenceNumber;
         destinationAggregate.SourceLicenceVersionId = sourceAggregate.SourceLicenceVersionId;
         destinationAggregate.IsExplicitlyAggregate = sourceAggregate.IsExplicitlyAggregate;
+        destinationAggregate.IssuedDate = sourceAggregate.IssuedDate;
         destinationAggregate.PrimaryType = sourceAggregate.PrimaryType;
         destinationAggregate.SubType = sourceAggregate.SubType;
         destinationAggregate.NaldType = sourceAggregate.NaldType;

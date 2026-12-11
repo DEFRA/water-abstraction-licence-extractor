@@ -2,18 +2,18 @@ namespace WRADI.Core.AbstractionLicence.Models;
 
 public class AggregateView : Aggregate
 {
-    public AggregateDifferenceReason[] DifferenceReasons { get; set; } = [];
+    public AggregateDifference[] Differences { get; set; } = [];
 
     public int? PercentageSimilarity { get; set; }
     
     public static AggregateView FromAggregate(
         Aggregate aggregate,
-        AggregateDifferenceReason[] differenceReasons,
+        AggregateDifference[] differenceReasons,
         int? percentageSimilarity)
     {
         var returnItem = new AggregateView();
         CloneProperties(aggregate, returnItem);
-        returnItem.DifferenceReasons = differenceReasons;
+        returnItem.Differences = differenceReasons;
         returnItem.PercentageSimilarity = percentageSimilarity;
 
         // Don't set it to true if it is 100 as we don't know enough
@@ -29,7 +29,7 @@ public class AggregateView : Aggregate
     {
         var returnItem = new AggregateView();
         CloneProperties(this, returnItem);
-        returnItem.DifferenceReasons = DifferenceReasons;
+        returnItem.Differences = Differences;
         returnItem.PercentageSimilarity = PercentageSimilarity;
         
         return returnItem;

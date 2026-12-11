@@ -82,12 +82,12 @@ public class AggregateBuilder
     public Aggregate Build() => Fill(new Aggregate());
 
     public AggregateView BuildView(
-        AggregateDifferenceReasonName reasonName = AggregateDifferenceReasonName.CombinedTotalDifferent)
+        AggregateDifferenceName name = AggregateDifferenceName.CombinedTotalDifferent)
     {
         var view = Fill(new AggregateView());
-        view.DifferenceReasons = [new AggregateDifferenceReason
+        view.Differences = [new AggregateDifference
         {
-            Name = reasonName
+            Name = name
         }];
 
         return view;

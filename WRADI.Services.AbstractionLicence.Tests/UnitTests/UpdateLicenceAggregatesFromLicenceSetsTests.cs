@@ -51,9 +51,9 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
     public void WhenTheLicencesAggregateIsAViewOfTheSetsAndLinksAreMissing_ThenItIsReplaced()
     {
         var ownAggregate = AggregateBuilder.An().For("1/2/3").Build();
-        var diffReason = new AggregateDifferenceReason
+        var diffReason = new AggregateDifference
         {
-            Name = AggregateDifferenceReasonName.CombinedTotalDifferent
+            Name = AggregateDifferenceName.CombinedTotalDifferent
         };
 
         var setAggregate = AggregateBuilder.An()

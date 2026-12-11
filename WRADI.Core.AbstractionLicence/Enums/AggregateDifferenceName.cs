@@ -1,6 +1,6 @@
 namespace WRADI.Core.AbstractionLicence.Enums;
 
-public enum AggregateDifferenceReasonName
+public enum AggregateDifferenceName
 {
     Unknown = 0,
     NoOutgoingVersionOfAggregate = 1,
@@ -21,5 +21,8 @@ public enum AggregateDifferenceReasonName
     TimePeriodIsDifferent = 16,
     NoIncomingVersionOfAggregateNotAllLicencesAvailable = 17,
     NoIncomingVersionOfAggregate = 18,
-    AsIssued
+    AsIssued = 19,
+    IsNewer = 20,
+    IsOlder = 21,
+    MissingIssuedDate = 22,
 }

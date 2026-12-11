@@ -26,7 +26,7 @@ public class AddViewsToLicenceAggregatesTests
 
         var view = Assert.Single(aggregate.OtherLicenceViews!);
         Assert.Equal(mirrored.Id, view.Id);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, view.DifferenceReasons[0].Name);
+        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, view.Differences[0].Name);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class AddViewsToLicenceAggregatesTests
             .LinkedTo("4/5/6")
             .Varying(AggregateView.FromAggregate(
                 mirrored,
-                [new AggregateDifferenceReason { Name = AggregateDifferenceReasonName.CombinedTotalDifferent }],
+                [new AggregateDifference { Name = AggregateDifferenceName.CombinedTotalDifferent }],
                 null))
             .Build();
 
@@ -82,7 +82,7 @@ public class AddViewsToLicenceAggregatesTests
         ]);
 
         var view = Assert.Single(aggregate.OtherLicenceViews!);
-        Assert.Equal(AggregateDifferenceReasonName.CombinedTotalDifferent, view.DifferenceReasons[0].Name);
+        Assert.Equal(AggregateDifferenceName.CombinedTotalDifferent, view.Differences[0].Name);
     }
 
     // No status filter here, unlike the de-duplication passes.

@@ -1408,6 +1408,8 @@ public static class AbstractionLicenceSchemaConverter
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 
+
+
         AggregateVariationHelper.SquashTwoLevelVariations(allLicences);
         AggregateVariationHelper.SquashTwoLevelVariations(returnLicenceSets);
         
@@ -4200,6 +4202,10 @@ public static class AbstractionLicenceSchemaConverter
                     point.SubResults,
                     "PointPointNumber");
 
+                // Some text layers write the number as "2. 2", which the labels now match, but
+                // the id has to read the way the rest of the system writes it.
+                pointNumber = pointNumber?.Replace(". ", ".");
+
                 if (pointNumber != null && point.Confidence != null)
                 {
                     noneSchemaData.Add(
@@ -4771,7 +4777,7 @@ public static class AbstractionLicenceSchemaConverter
                     ? string.Join(' ', allTextWithoutNumber)
                     : null;
 
-                var number = purposeNumber?.Text?.FirstOrDefault()?.Text;
+                var number = purposeNumber?.Text?.FirstOrDefault()?.Text?.Replace(". ", ".");
 
                 var containedInList = new List<ContainedInInformation>
                 {

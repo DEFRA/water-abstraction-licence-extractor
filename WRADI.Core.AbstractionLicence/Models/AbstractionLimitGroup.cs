@@ -23,7 +23,7 @@ public class AbstractionLimitGroup : PeriodAndPointRestricted
         destinationGroup.DocumentIdentifier = sourceGroup.DocumentIdentifier;
         destinationGroup.TimePeriod = sourceGroup.TimePeriod;
         destinationGroup.TimeCutoff = sourceGroup.TimeCutoff;
-        destinationGroup.Limits = sourceGroup.Limits.ToList();
+        destinationGroup.Limits = sourceGroup.Limits.Select(limit => limit.Clone()).ToList();
         destinationGroup.ContainedIn = sourceGroup.ContainedIn?.ToArray();
         destinationGroup.ContainsLegalText = sourceGroup.ContainsLegalText;
         

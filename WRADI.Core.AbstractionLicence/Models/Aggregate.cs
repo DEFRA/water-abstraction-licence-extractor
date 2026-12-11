@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using WRADI.Core.AbstractionLicence.Enums;
-using WRADI.Core.AbstractionLicence.Helpers;
 
 namespace WRADI.Core.AbstractionLicence.Models;
 
@@ -83,6 +82,8 @@ public class Aggregate : AbstractionLimitGroup
     
     public string? SourceLicenceVersionId { get; set; }
     
+    public bool? IsAsIssued { get; set; }
+    
     public bool? IsExplicitlyAggregate { get; set; }
     
     [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -124,6 +125,7 @@ public class Aggregate : AbstractionLimitGroup
         destinationAggregate.LinkedLicences = sourceAggregate.LinkedLicences?.ToArray();
         destinationAggregate.Variations = sourceAggregate.Variations?.ToArray();
         destinationAggregate.Description = sourceAggregate.Description;
+        destinationAggregate.IsAsIssued = sourceAggregate.IsAsIssued;
         
         AbstractionLimitGroup.CloneProperties(
             sourceAggregate,

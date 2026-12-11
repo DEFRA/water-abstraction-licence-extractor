@@ -7,6 +7,7 @@
       "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
       "sourceLicenceNumber": "25/68/001/249",
       "sourceLicenceVersionId": "LV20190619",
+      "isAsIssued": true,
       "primaryType": "LicenceToLicence",
       "linkedLicences": [
         "25/68/001/247",
@@ -305,6 +306,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/249",
             "sourceLicenceVersionId": "LV20190619",
+            "isAsIssued": true,
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -711,6 +713,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/247",
             "sourceLicenceVersionId": "LV20190619",
+            "isAsIssued": true,
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/248",
@@ -727,14 +730,14 @@
                   }
                 ],
                 "percentageSimilarity": 100,
-                "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
+                "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
-                "sourceLicenceNumber": "25/68/001/249",
+                "sourceLicenceNumber": "25/68/001/248",
                 "sourceLicenceVersionId": "LV20190619",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
-                  "25/68/001/248"
+                  "25/68/001/249"
                 ],
                 "limits": [
                   {
@@ -784,14 +787,14 @@
                   }
                 ],
                 "percentageSimilarity": 100,
-                "id": "2568001248-LV20190619-LL-2568001247-2568001249-C173928",
+                "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
-                "sourceLicenceNumber": "25/68/001/248",
+                "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
-                  "25/68/001/249"
+                  "25/68/001/248"
                 ],
                 "limits": [
                   {
@@ -1115,6 +1118,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/248",
             "sourceLicenceVersionId": "LV20190619",
+            "isAsIssued": true,
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -1131,14 +1135,14 @@
                   }
                 ],
                 "percentageSimilarity": 100,
-                "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
+                "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
-                "sourceLicenceNumber": "25/68/001/249",
+                "sourceLicenceNumber": "25/68/001/247",
                 "sourceLicenceVersionId": "LV20190619",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
-                  "25/68/001/247",
-                  "25/68/001/248"
+                  "25/68/001/248",
+                  "25/68/001/249"
                 ],
                 "limits": [
                   {
@@ -1188,14 +1192,14 @@
                   }
                 ],
                 "percentageSimilarity": 100,
-                "id": "2568001247-LV20190619-LL-2568001248-2568001249-C173928",
+                "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
-                "sourceLicenceNumber": "25/68/001/247",
+                "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
-                  "25/68/001/248",
-                  "25/68/001/249"
+                  "25/68/001/247",
+                  "25/68/001/248"
                 ],
                 "limits": [
                   {

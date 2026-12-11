@@ -1871,9 +1871,16 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
         AssertNe0260034052Limits(agreedSchemaLicence);
         
-        Assert.Equal(120, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[0].Value);
-        Assert.Equal(2_600, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[1].Value);
-        Assert.Equal(60_000, agreedSchemaLicence.AbstractionLimits.Aggregates![1].Limits[2].Value);    
+        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
+
+        // Selected by its values: the aggregates are ordered alphabetically now, so an index here
+        // moves whenever a clause identifier changes.
+        var hourlyDailyYearly = agreedSchemaLicence.AbstractionLimits.Aggregates!
+            .Single(a => a.Limits.Any(l => l.Value == 60_000));
+
+        Assert.Equal(120, hourlyDailyYearly.Limits[0].Value);
+        Assert.Equal(2_600, hourlyDailyYearly.Limits[1].Value);
+        Assert.Equal(60_000, hourlyDailyYearly.Limits[2].Value);
     }
     
     [Fact]

@@ -66,7 +66,7 @@ public class LicenceSet
         return outputSb.ToString();
     }
 
-    private static string GetShortLetterType(LicenceSetType licenceSetType)
+    public static string GetShortLetterType(LicenceSetType licenceSetType)
     {
         return licenceSetType switch
         {

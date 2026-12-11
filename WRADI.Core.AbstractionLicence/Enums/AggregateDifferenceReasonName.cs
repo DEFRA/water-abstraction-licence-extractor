@@ -20,5 +20,6 @@ public enum AggregateDifferenceReasonName
     TimeCutoffIsDifferent = 15,
     TimePeriodIsDifferent = 16,
     NoIncomingVersionOfAggregateNotAllLicencesAvailable = 17,
-    NoIncomingVersionOfAggregate = 18
+    NoIncomingVersionOfAggregate = 18,
+    AsIssued
 }

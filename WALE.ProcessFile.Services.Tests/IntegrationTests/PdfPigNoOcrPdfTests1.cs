@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Meziantou.Xunit;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Enums;
@@ -2697,7 +2698,18 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         agreedSchemaLicenceGroup.Licences[2].LinkedLicences[0].LicenceVersion.DmsFileIdStatusDateUtc = new DateTime(2001, 2, 3);
         agreedSchemaLicenceGroup.Licences[2].LinkedLicences[1].LicenceVersion.DmsFileIdStatusDateUtc = new DateTime(2001, 2, 3);
 
-        var actualJson = JsonSerializer.Serialize(agreedSchemaLicenceGroup, JsonHelper.GetSerializerOptions());
+        var jsonOptions = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters =
+            {
+                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
+            }
+        };
+        
+        var actualJson = JsonSerializer.Serialize(agreedSchemaLicenceGroup, jsonOptions);
         var expectedJson =
             await File.ReadAllTextAsync("Data/2568001247-LV20190619-2568001248-LV20190619-2568001249-LV20190619.json");
 

@@ -15,6 +15,12 @@ public class AggregateVariation : Aggregate
         CloneProperties(aggregate, returnItem);
         returnItem.VariationReasons = differenceReasons;
         returnItem.PercentageSimilarity = percentageSimilarity;
+
+        // Don't set it to true if it is 100 as we don't know enough
+        if (percentageSimilarity != 100)
+        {
+            returnItem.IsAsIssued = false;
+        }
         
         return returnItem;
     }

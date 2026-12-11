@@ -207,10 +207,14 @@ public class LicenceFileFinder : ILicenceFileFinder
                 $"Completed Process each NALD record and find matches using rules.");
             
             Console.WriteLine(
-                $"Start Save to DB.");
+                $"Start ClearLicenceFinderResultsAsync to DB.");
             // Save to DB
-            await generalApiClient.ClearLicenceFinderResultsAsync();
+            await generalApiClient.ClearLicenceFinderResultsAsync("Abstraction");
+            Console.WriteLine(
+                $"Completed ClearLicenceFinderResultsAsync to DB.");
             
+            Console.WriteLine(
+                $"Start Save to DB.");
             const int chunkSize = 1_000;
 
             var chunks = licenceMatchResults.Chunk(chunkSize);

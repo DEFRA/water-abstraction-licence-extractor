@@ -4702,7 +4702,15 @@ public static class AbstractionLicenceSchemaConverter
             }
         }
 
-        return returnList.ToArray();
+        // A document that writes the point's name as a heading above its numbered line yields the
+        // point twice, the copies differing only by that heading in the description. The name has
+        // to be set for this: points read from a table share one condition id and carry no name,
+        // and six real points would collapse into one.
+        var namedPoints = new HashSet<string>();
+
+        return returnList
+            .Where(x => string.IsNullOrEmpty(x.Name) || namedPoints.Add(x.Id + "\u0001" + x.Name))
+            .ToArray();
     }
 
     private static string? GetKnownAs(string? description)

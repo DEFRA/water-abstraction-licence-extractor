@@ -37,6 +37,17 @@ public class DefinitionOfYearLabelTests
     }
 
     [Fact]
+    public async Task WhenEndingOnIsSplitAcrossLines_ThenTheEndDateIsJustTheDate()
+    {
+        var definition = await GetDefinitionOfYearAsync(
+            "An hour means any period of 60 consecutive minutes, a day means any period of 24",
+            "consecutive hours and a year means the 12 month period beginning on 1 April and ending",
+            "on 31 March.");
+
+        AssertIsAprilToMarch(definition);
+    }
+
+    [Fact]
     public async Task WhenBeginningOnDescribesAnAbstractionPeriod_ThenThereIsNoDefinition()
     {
         Assert.Null(await GetDefinitionOfYearAsync(

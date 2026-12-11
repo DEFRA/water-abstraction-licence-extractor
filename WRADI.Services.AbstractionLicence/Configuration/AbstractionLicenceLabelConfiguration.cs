@@ -3329,7 +3329,11 @@ public static partial class AbstractionLicenceLabelConfiguration
                     Name = "AYearDates",
                     Position = LabelPosition.SplitAtLabel,
                     Text = [new("and")],
-                    Remove = [new("ending on")],
+                    Remove =
+                    [
+                        new("ending on"),
+                        new("on") { ColumnMustStartWith = true } // When the line wraps between "ending" and "on"
+                    ],
                     Format = "DateOrPurpose",
                     MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues
                 }

@@ -519,8 +519,18 @@ public static class AggregateHelper
                 AggregateDifferenceName.DifferentOrderOnly
                     or AggregateDifferenceName.IsNewer
                     or AggregateDifferenceName.IsOlder
-                    or AggregateDifferenceName.MissingIssuedDate=> 0,
+                    or AggregateDifferenceName.MissingIssuedDate => 0,
                 _ => throw new Exception($"Unknown aggregate type: {reason}")
+            };
+        }
+
+        if (percentageLikeness == 100 && uniqueReasons.Length == 1)
+        {
+            uniqueReasons[0].Name = uniqueReasons[0].Name switch
+            {
+                AggregateDifferenceName.IsOlder => AggregateDifferenceName.IsOlderButOtherwiseIdentical,
+                AggregateDifferenceName.IsNewer => AggregateDifferenceName.IsNewerButOtherwiseIdentical,
+                _ => uniqueReasons[0].Name
             };
         }
         
@@ -542,7 +552,7 @@ public static class AggregateHelper
             returnDiscrepancy = new AggregateDiscrepancies
             {
                 HasDiscrepancies = true,
-                DiscrepancyReasons = [new AggregateDifference
+                Reasons = [new AggregateDifference
                 {
                     Name = AggregateDifferenceName.NoOutgoingVersionOfAggregate,
                     Detail = [$"This aggregate is incoming only. Licence {licence.LicenceNumber?.Value} does not make mention of it"]
@@ -588,7 +598,7 @@ public static class AggregateHelper
             return new AggregateDiscrepancies
             {
                 HasDiscrepancies = true,
-                DiscrepancyReasons = [new AggregateDifference
+                Reasons = [new AggregateDifference
                 {
                     Name =  name,
                     Detail = [detail]
@@ -627,7 +637,7 @@ public static class AggregateHelper
             };
             
             var newReasons = new List<AggregateDifference>();
-            newReasons.AddRange(returnDiscrepancy.DiscrepancyReasons);
+            newReasons.AddRange(returnDiscrepancy.Reasons);
             newReasons.AddRange(discrepancyReasons);
 
             var groupedNewReasons = newReasons
@@ -662,7 +672,7 @@ public static class AggregateHelper
                     .ToArray();
             }
             
-            returnDiscrepancy.DiscrepancyReasons = groupedNewReasons.ToArray();
+            returnDiscrepancy.Reasons = groupedNewReasons.ToArray();
         }
 
         return returnDiscrepancy;

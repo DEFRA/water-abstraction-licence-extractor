@@ -23,6 +23,8 @@ public enum AggregateDifferenceName
     NoIncomingVersionOfAggregate = 18,
     AsIssued = 19,
     IsNewer = 20,
-    IsOlder = 21,
-    MissingIssuedDate = 22,
+    IsNewerButOtherwiseIdentical = 21,
+    IsOlder = 22,
+    IsOlderButOtherwiseIdentical = 23,
+    MissingIssuedDate = 24,
 }

@@ -590,7 +590,7 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
        
-        Assert.Equal("1/34/30/021/G061", agreedSchemaLicence.LicenceNumber?.Value);
+        Assert.Equal("13/43/021/G/061", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
 
@@ -923,7 +923,7 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
-        Assert.Equal("1/34/30/021/G018", agreedSchemaLicence.LicenceNumber?.Value);
+        Assert.Equal("13/43/021/G/018", agreedSchemaLicence.LicenceNumber?.Value);
         
         Assert.Single(agreedSchemaLicenceGroup.Single().Licences);
 

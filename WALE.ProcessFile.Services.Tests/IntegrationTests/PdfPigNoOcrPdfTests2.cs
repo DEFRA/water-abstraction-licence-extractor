@@ -906,7 +906,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Single(agreedSchemaLicence.LinkedLicences);
 
-        Assert.Equal("8/37/54/0061/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
+        Assert.Equal("08/37/54/0061/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal(2, agreedSchemaLicence.LinkedLicences[0].ContainedIn!.Length);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].LinkReason);

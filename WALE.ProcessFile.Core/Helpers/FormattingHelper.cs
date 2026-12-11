@@ -947,6 +947,9 @@ public static class FormattingHelper
         
         var part1 = parts[0];
 
+        // Only an input with no separators gets re-segmented. Re-cutting one that has them
+        // assumes a single-digit region, which turns 15/47/008/G/042 into 1/54/70/08G/042 -
+        // a licence that does not exist.
         if (parts.Length < 2)
         {
             return startsWithDigit && usesSlashes
@@ -963,9 +966,7 @@ public static class FormattingHelper
         
         if (parts.Length < 3)
         {
-            return startsWithDigit && usesSlashes
-                ? NoneSeperatedToNaldLicenceNumber($"{part1}/{part2}".Replace("/", string.Empty), regionCode)
-                : $"{part1}/{part2}";
+            return $"{part1}/{part2}";
         }
         
         var part3 = parts[2];
@@ -977,9 +978,7 @@ public static class FormattingHelper
 
         if (parts.Length < 4)
         {
-            return startsWithDigit && usesSlashes
-                ? NoneSeperatedToNaldLicenceNumber($"{part1}/{part2}/{part3}".Replace("/", string.Empty), regionCode)
-                : $"{part1}/{part2}/{part3}";
+            return $"{part1}/{part2}/{part3}";
         }
         
         var part4 = parts[3];
@@ -994,16 +993,18 @@ public static class FormattingHelper
         
         if (parts.Length < 5)
         {
-            return startsWithDigit && usesSlashes
-                ? NoneSeperatedToNaldLicenceNumber($"{part1}/{part2}/{part3}/{part4}".Replace("/", string.Empty), regionCode)
-                : $"{part1}/{part2}/{part3}/{part4}";
+            return $"{part1}/{part2}/{part3}/{part4}";
         }
 
         var part5 = parts[4];
-        
-        return startsWithDigit && usesSlashes
-            ? NoneSeperatedToNaldLicenceNumber($"{part1}/{part2}/{part3}/{part4}/{part5}".Replace("/", string.Empty), regionCode)
-            : $"{part1}/{part2}/{part3}/{part4}/{part5}";
+
+        // Six-segment numbers exist - 18/54/22/0179/1/R01 - and the revision suffix is part of
+        // the licence's identity, so anything past the fifth segment is carried through.
+        var remainingParts = parts.Length > 5
+            ? "/" + string.Join("/", parts[5..])
+            : string.Empty;
+
+        return $"{part1}/{part2}/{part3}/{part4}/{part5}{remainingParts}";
     }
     
     public static List<DocumentLine> RemoveMultipleBlankLines(IEnumerable<DocumentLine> sourceList)

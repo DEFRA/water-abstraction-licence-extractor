@@ -144,9 +144,12 @@ public static class LimitQualifierHelper
 
         var runs = Regex.Matches(text, $@"\b{qualifierPattern}\b([^:;]{{0,40}})", RegexOptions.IgnoreCase);
 
+        // "for all purposes shall not exceed 4.2 litres per second" puts a flow rate within reach
+        // of the keyword, and 4.2 is also a purpose number: a figure carrying a unit is a quantity.
         return runs.Any(run => Regex.IsMatch(
             run.Groups[1].Value,
-            $@"(?<![\w.]){Regex.Escape(identifier)}(?![\d])"));
+            $@"(?<![\w.]){Regex.Escape(identifier)}(?![\d])(?!\s*(?:litres?|cubic|metres?|meters?|gallons?|million|thousand|m\u00b3|l/s)\b)",
+            RegexOptions.IgnoreCase));
     }
 
     public static string? LeadingClauseNumber(string? documentIdentifier)

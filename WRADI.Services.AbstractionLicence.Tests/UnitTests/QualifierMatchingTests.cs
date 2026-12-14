@@ -74,4 +74,18 @@ public class QualifierMatchingTests
     [InlineData(null, null)]
     public void LeadingClauseNumber_ReadsTheCondition(string? identifier, string? expected) =>
         Assert.Equal(expected, LimitQualifierHelper.LeadingClauseNumber(identifier));
+
+    [Fact]
+    public void CitedDirectly_ReadsAFigureCarryingAUnitAsAQuantityNotAPurpose() =>
+        Assert.False(LimitQualifierHelper.CitedDirectly(
+            "6.3 The quantity for all purposes shall not exceed 4.2 litres per second",
+            Purposes,
+            "4.2"));
+
+    [Fact]
+    public void CitedDirectly_StillBindsAnIdentifierThatIsNotFollowedByAUnit() =>
+        Assert.True(LimitQualifierHelper.CitedDirectly(
+            "6.3 The quantity for purposes 4.2 and 4.3 shall not exceed 10 cubic metres per hour",
+            Purposes,
+            "4.2"));
 }

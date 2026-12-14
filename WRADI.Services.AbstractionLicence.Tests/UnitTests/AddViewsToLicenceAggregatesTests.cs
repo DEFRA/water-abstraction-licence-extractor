@@ -18,7 +18,7 @@ public class AddViewsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var mirrored = AggregateBuilder.An().For("4/5/6").LinkedTo("1/2/3").Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().Holding(aggregate).Build(),
             LicenceBuilder.A().Holding(mirrored).Build()
@@ -35,7 +35,7 @@ public class AddViewsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var unrelated = AggregateBuilder.An().For("7/8/9").LinkedTo("0/0/0").Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().Holding(aggregate).Build(),
             LicenceBuilder.A().Holding(unrelated).Build()
@@ -52,7 +52,7 @@ public class AddViewsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var identical = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().Holding(aggregate).Build(),
             LicenceBuilder.A().Holding(identical).Build()
@@ -75,7 +75,7 @@ public class AddViewsToLicenceAggregatesTests
                 null))
             .Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().Holding(aggregate).Build(),
             LicenceBuilder.A().Holding(mirrored).Build()
@@ -94,7 +94,7 @@ public class AddViewsToLicenceAggregatesTests
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var mirrored = AggregateBuilder.An().For("4/5/6").LinkedTo("1/2/3").Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().ThatDidNotExtractCleanly(status).Holding(aggregate).Build(),
             LicenceBuilder.A().ThatDidNotExtractCleanly(status).Holding(mirrored).Build()
@@ -108,7 +108,7 @@ public class AddViewsToLicenceAggregatesTests
     {
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
 
-        AggregateViewHelper.AddViewsToLicenceAggregates(
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(
         [
             LicenceBuilder.A().Holding(aggregate).Build(),
             LicenceBuilder.A().Build()

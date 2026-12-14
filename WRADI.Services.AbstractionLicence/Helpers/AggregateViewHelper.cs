@@ -189,8 +189,62 @@ public static class AggregateViewHelper
             ? AggregateHelper.IssuedViewKey
             : AggregateHelper.OtherViewKey;
     }
+
+    public static Aggregate MergeIntoNewAggregate(
+        Aggregate oldAggregate,
+        Aggregate newAggregate,
+        Licence licence,
+        LicenceSet matchingLicenceSet,
+        List<(AggregateView? View, string? Key)> allViews,
+        List<Licence> allLicences)
+    {
+        newAggregate = newAggregate.Clone();
+        newAggregate.IsAsIssued = false;
+
+        AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+            oldAggregate,
+            newAggregate,
+            ReasonPerspective.Aggregate,
+            out var percentageLikeness,
+            out var differenceReasons);
+
+        var view = AggregateView.FromAggregate(
+            oldAggregate,
+            differenceReasons,
+            percentageLikeness);
+
+        var viewKey = GetViewKey(oldAggregate, null);
+        allViews.Add((view, viewKey));
+                            
+        // Update licence aggregate set
+        var newAggregateSet = matchingLicenceSet.AggregateSets!.ToList();
+        newAggregateSet.Remove(oldAggregate);
+        newAggregateSet.Add(newAggregate);
+                                
+        matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
+                            
+        // Update licence aggregates
+        var newLicenceAggregates = licence.AbstractionLimits.Aggregates!.ToList();
+        newLicenceAggregates.Remove(oldAggregate);
+
+        licence.AbstractionLimits.Aggregates = newLicenceAggregates.ToArray();
+
+        var viewsOnly = allViews
+            .Select(t => t.View)
+            .Where(t => t != null)
+            .Select(v => v!)
+            .ToList();
+        
+        SwapOutInstancesOfAggregates(
+            allLicences,
+            oldAggregate,
+            newAggregate,
+            viewsOnly);
+
+        return newAggregate;
+    }
     
-    public static void AddViewsToLicenceAggregates(List<Licence> allLicences)
+    public static void UpdateLicenceAggregatesToBestAndAddViews(List<Licence> allLicences)
     {
         foreach (var sourceLicence in allLicences)
         {
@@ -252,7 +306,7 @@ public static class AggregateViewHelper
                     if (aggregateNeedsUpdating)
                     {
                         var aggregateToUse = otherAggregate.Clone();
-                        // TODO copy stuff from the other one here
+                        // TODO copy stuff from the other one here !!!
                         
                         replacementAggregates.Add((matchingSourceAggregate, aggregateToUse));
                         continue;

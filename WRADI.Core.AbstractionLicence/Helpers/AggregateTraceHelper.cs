@@ -6,7 +6,8 @@ namespace WRADI.Core.AbstractionLicence.Helpers;
 /// Prints one licence's vocabulary, per-clause binding and promotion inputs in a single run, so
 /// the stage a wrong answer started at does not have to be guessed one at a time.
 ///
-/// Set WRADI_TRACE_LICENCE to a licence number, with or without separators:
+/// Set WRADI_TRACE_LICENCE to a licence number, with or without separators, or to "*" for
+/// every licence, which answers a question about the corpus rather than one document:
 ///     WRADI_TRACE_LICENCE=2/27/18/055 dotnet test ...
 public static class AggregateTraceHelper
 {
@@ -15,8 +16,10 @@ public static class AggregateTraceHelper
     private static readonly string? Wanted =
         Strip(Environment.GetEnvironmentVariable(Variable));
 
+    private static readonly bool All = Environment.GetEnvironmentVariable(Variable) == "*";
+
     public static bool IsEnabledFor(string? licenceNumber) =>
-        Wanted is { Length: > 0 } && Strip(licenceNumber) == Wanted;
+        All || (Wanted is { Length: > 0 } && Strip(licenceNumber) == Wanted);
 
     public static void Vocabulary(
         string? licenceNumber,
@@ -87,8 +90,8 @@ public static class AggregateTraceHelper
         }
     }
 
-    /// What limitPurposes already holds before the matchers run. Several paths seed it, so a
-    /// purpose the matchers never bound can still be on the clause.
+    /// Several paths seed limitPurposes, so a purpose the matchers never bound can still be on
+    /// the clause.
     public static void PurposeSeed(string? licenceNumber, string stage, IEnumerable<string?> purposeIds)
     {
         if (!IsEnabledFor(licenceNumber))
@@ -99,8 +102,8 @@ public static class AggregateTraceHelper
         Write(licenceNumber, $"seed    {stage} [{string.Join(",", purposeIds)}]");
     }
 
-    /// Which of the purpose matchers bound a purpose. Several can fire for one purpose and the
-    /// binding is their union, so a wrong binding cannot be attributed without naming them.
+    /// Several matchers can fire for one purpose and the binding is their union, so a wrong
+    /// binding cannot be attributed without naming them.
     public static void PurposeMatch(
         string? licenceNumber,
         string? purposeId,

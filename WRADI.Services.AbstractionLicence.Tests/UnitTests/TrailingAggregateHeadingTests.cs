@@ -64,8 +64,7 @@ public class TrailingAggregateHeadingTests
 
     private const string PurposeHeading = "For the purpose of spray irrigation from 1 April 2027:";
 
-    // 2/27/18/055 typesets each purpose heading above the clause number it belongs to, so every
-    // heading arrives at the end of the clause before it and each clause reads as the wrong purpose.
+    // 2/27/18/055: every purpose heading is typeset above the clause number it belongs to.
     [Fact]
     public void APurposeHeadingAfterTheClausesOwnValuesMovesToTheClauseBelow()
     {
@@ -85,8 +84,6 @@ public class TrailingAggregateHeadingTests
             TextOf(below));
     }
 
-    // A heading ends in a colon. Without that, "for the purpose of" also reads as a trailing
-    // qualifier of the clause's own values, and moving one takes the values with it.
     [Fact]
     public void ATrailingPurposeQualifierWithNoColonStays()
     {

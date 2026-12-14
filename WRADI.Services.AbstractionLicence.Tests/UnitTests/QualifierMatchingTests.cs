@@ -140,8 +140,7 @@ public class QualifierMatchingTests
     }
 
 
-    // AN/032/0011/063's purpose description absorbed the page footer, and every clause carries
-    // that footer, so the tail bound a purpose to text that names no purpose at all.
+    // AN/032/0011/063: the description absorbed the page footer.
     [Fact]
     public void UniquelyNamedByTrailingPhrase_BindsNothingOnAFigureTheDescriptionAbsorbed()
     {

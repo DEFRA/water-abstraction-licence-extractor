@@ -21,8 +21,6 @@ public static class LimitQualifierHelper
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    // A clause introduces its limits with "The aggregate quantity ... shall not exceed" and never
-    // ends with it, so that sentence trailing a clause's own values heads the clause below.
     public static readonly string[] LimitUnits = ["cubic metres", "litres", "gallons"];
 
     public static void MoveTrailingAggregateHeadingToNextClause(List<LabelGroupResult> clauses)
@@ -55,6 +53,8 @@ public static class LimitQualifierHelper
                 continue;
             }
 
+            // A heading introduces limits, so a clause that has already given its own values
+            // cannot own one: that heading belongs to the clause below.
             var clauseAlreadyGaveItsValues = lines
                 .Take(headingStart)
                 .Any(line => LimitUnits.Any(unit =>
@@ -272,9 +272,8 @@ public static class LimitQualifierHelper
             {
                 var tail = string.Join(' ', words[^take..]);
 
-                // Same rule as the head: a purpose is named in words. A description that absorbed
-                // the page footer ends with the licence serial, which every clause carries, so the
-                // tail matched text that names no purpose at all.
+                // A description that absorbed the page footer ends with the licence serial, and
+                // every clause carries that footer, so the tail bound text naming no purpose.
                 if (tail.Any(char.IsDigit)
                     || !Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
                         RegexOptions.IgnoreCase))

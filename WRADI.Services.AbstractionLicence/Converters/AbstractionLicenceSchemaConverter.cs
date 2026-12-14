@@ -3183,10 +3183,9 @@ public static class AbstractionLicenceSchemaConverter
             .Select(l => (l.PageNumber, l.LineNumber))
             .ToHashSet();
 
-        // A purpose condition belongs to the clause whose lines hold it. Bounding by the next
-        // clause's start is not enough: a heading typeset above the number it belongs to sits
-        // inside the previous clause's span, and moving the line on its own leaves the condition
-        // behind, so the clause still reads as covering two purposes.
+        // Bounding by the next clause's start instead is not enough: a heading typeset above the
+        // number it belongs to sits inside the previous clause's span. Both arms fail open, since
+        // a condition with no position would otherwise be dropped from every clause.
         var purposeConditionSub = purposeConditions
             .SelectMany(pc => pc.SubResults)
             .Where(x => x.MatchedLabelName is "PurposeConditionSub" or "PurposeConditionSingleLineSub")

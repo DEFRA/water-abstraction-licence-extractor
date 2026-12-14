@@ -3179,9 +3179,19 @@ public static class AbstractionLicenceSchemaConverter
             .Where(x => x.MatchedLabelName is "PurposeCondition" or "PurposeConditionSingleLine")
             .ToList();
 
+        var clauseLines = (abstractionLimitPointSub.Text ?? [])
+            .Select(l => (l.PageNumber, l.LineNumber))
+            .ToHashSet();
+
+        // Bounding by the next clause's start instead is not enough: a heading typeset above the
+        // number it belongs to sits inside the previous clause's span. Both arms fail open, since
+        // a condition with no position would otherwise be dropped from every clause.
         var purposeConditionSub = purposeConditions
             .SelectMany(pc => pc.SubResults)
             .Where(x => x.MatchedLabelName is "PurposeConditionSub" or "PurposeConditionSingleLineSub")
+            .Where(x => clauseLines.Count == 0
+                        || x.Text?.FirstOrDefault() is not { } line
+                        || clauseLines.Contains((line.PageNumber, line.LineNumber)))
             .ToList();
 
         var abstractionLimitPointSubText = string.Join(" ", (abstractionLimitPointSub.Text ?? [])
@@ -3227,10 +3237,19 @@ public static class AbstractionLicenceSchemaConverter
                 .ToList()
             : null;
 
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "purposeConditionSub", (limitPurposes ?? []).Select(x => x.Id));
+
         limitPurposes = CheckForGenericTransferPurpose(limitPurposes, abstractionLimitPointSubText);
+
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "afterTransferCheck", (limitPurposes ?? []).Select(x => x.Id));
 
         var namedByTrailingPhrase =
             LimitQualifierHelper.UniquelyNamedByTrailingPhrase(allPurposes, qualifierSearchText);
+
+        var namedByLeadingPhrase =
+            LimitQualifierHelper.UniquelyNamedByLeadingPhrase(allPurposes, qualifierSearchText);
 
         foreach (var documentPurpose in allPurposes)
         {
@@ -3278,10 +3297,22 @@ public static class AbstractionLicenceSchemaConverter
 
             var textContains = textContainsPurposeName1
                                || ReferenceEquals(documentPurpose, namedByTrailingPhrase)
+                               || ReferenceEquals(documentPurpose, namedByLeadingPhrase)
                                || textContainsPurposeName2
                                || textContainsPurposeId1
                                || textContainsPurposeId2
                                || textContainsPurposeId3;
+
+            AggregateTraceHelper.PurposeMatch(
+                licenceNumber,
+                documentPurpose.Id,
+                ("name1", textContainsPurposeName1),
+                ("trailingPhrase", ReferenceEquals(documentPurpose, namedByTrailingPhrase)),
+                ("leadingPhrase", ReferenceEquals(documentPurpose, namedByLeadingPhrase)),
+                ("name2", textContainsPurposeName2),
+                ("id1", textContainsPurposeId1),
+                ("id2", textContainsPurposeId2),
+                ("id3", textContainsPurposeId3));
 
             var matchedDocumentPurpose = limitPurposes?
                 .FirstOrDefault(lp => lp.Id?.Equals(documentPurpose.Id, StringComparison.OrdinalIgnoreCase) == true
@@ -3642,6 +3673,21 @@ public static class AbstractionLicenceSchemaConverter
         
         var hasLinkedLicenceNumber = abstractionLinkedLicences.Count > 0;
         var isAggregate = hasLinkedLicenceNumber || meetsAggregateConditions;
+
+        AggregateTraceHelper.Vocabulary(
+            licenceNumber,
+            allPoints.Select(x => (x.Id, x.Name)),
+            allPurposes.Select(x => (x.Id, x.Description)));
+
+        AggregateTraceHelper.Clause(
+            licenceNumber,
+            string.Join(" | ", (abstractionLimitPointSub.Text ?? []).Select(t => t.Text)),
+            (limitPoints ?? []).Select(x => x.Id),
+            (limitPurposes ?? []).Select(x => x.Id),
+            allPoints.Length,
+            allPurposes.Length,
+            textSuggestsIsAggregate,
+            isAggregate);
 
         if (isAggregate)
         {
@@ -5058,7 +5104,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldLevel1Description = naldPurposeData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldPurposeData.FirstOrDefault()?.SecondaryCategoryDescription,
                                 NaldLevel3Description = naldPurposeData.FirstOrDefault()?.UseDescription,
@@ -5102,7 +5148,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5146,7 +5192,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5190,7 +5236,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5234,7 +5280,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5272,7 +5318,7 @@ public static class AbstractionLicenceSchemaConverter
                 returnList.Add(new PurposeOfAbstraction
                 {
                     Id = number,
-                    Description = description,
+                    Description = PurposeDescriptionHelper.WithoutForeignText(description),
                     NaldIds = naldData1.Select(nd => nd.Id!).ToArray(),
                     NaldLevel1Description = naldData1.FirstOrDefault()?.PrimaryCategoryDescription,
                     NaldLevel2Description = naldData1.FirstOrDefault()?.SecondaryCategoryDescription,

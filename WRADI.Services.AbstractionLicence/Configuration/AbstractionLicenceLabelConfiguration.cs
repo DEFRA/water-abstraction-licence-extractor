@@ -1640,14 +1640,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                             {
                                 Name = "Purposes",
                                 TextStart = [
-                                    new("4.1"),
-                                    new("4.2"),
-                                    new("4.3"),
-                                    new("4.4"),
-                                    new("4. 1"),
-                                    new("4. 2"),
-                                    new("4. 3"),
-                                    new("4. 4"),
+                                    ..GetPurposeNumberPossibilities(from: 1),
                                     new("(a)"),
                                     new("(b)"),
                                     new("(c)"),
@@ -1662,9 +1655,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     new("[START_OF_BLOCK]")
                                 ],
                                 TextEnd = [
-                                    new("4.2"),
-                                    new("4.3"),
-                                    new("4.4"),
+                                    ..GetPurposeNumberPossibilities(from: 2),
                                     new("(b)"),
                                     new("(c)"),
                                     new("(d)"),                                    
@@ -1688,12 +1679,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     {
                                         Name = "PurposeNumber",
                                         Possibilities = [
-                                            new("4.1"),
-                                            new("4.2"),
-                                            new("4.3"),
-                                            new("4. 1"),
-                                            new("4. 2"),
-                                            new("4. 3"),
+                                            ..GetPurposeNumberPossibilities(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -1726,10 +1712,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                             new("From Point 2.8"),
                                             new("From Point 2.9"),
                                             new("From Point 2.10"),
-                                            new("4.1"),
-                                            new("4.2"),
-                                            new("4.3"),
-                                            new("4.4"),
+                                            ..GetPurposeNumberPossibilities(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -2338,6 +2321,26 @@ public static partial class AbstractionLicenceLabelConfiguration
     /// 8/37/24/*S/0043 has 2.1 to 2.4 beside 2.5.1 to 2.5.4 under "For Purpose 4.2". Longest
     /// first, or every 2.5.x binds as 2.5 and the points above the heading are lost with them.
     /// The spaced forms are for text layers that write "2. 2"; see the Point label above.
+    /// A purpose past the end of this list has no end marker, so its group runs on and swallows
+    /// the next. Longest first, or 4.10 is taken for 4.1; the spaced forms are for text layers
+    /// that write "4. 2".
+    private static List<TextToMatch> GetPurposeNumberPossibilities(int from)
+    {
+        var candidates = new List<string>();
+
+        for (var purpose = from; purpose <= MaximumLimitClause; purpose++)
+        {
+            candidates.Add($"4.{purpose}");
+            candidates.Add($"4. {purpose}");
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c))
+            .ToList();
+    }
+
     private static List<TextToMatch> GetPointNumberPossibilities()
     {
         var candidates = new List<string>();

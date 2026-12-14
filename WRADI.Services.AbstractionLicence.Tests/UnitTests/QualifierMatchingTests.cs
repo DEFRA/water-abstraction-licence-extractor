@@ -1,4 +1,5 @@
 using WALE.ProcessFile.Core.Models;
+using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
@@ -74,4 +75,83 @@ public class QualifierMatchingTests
     [InlineData(null, null)]
     public void LeadingClauseNumber_ReadsTheCondition(string? identifier, string? expected) =>
         Assert.Equal(expected, LimitQualifierHelper.LeadingClauseNumber(identifier));
+
+
+    [Fact]
+    public void CitedDirectly_ReadsAFigureCarryingAUnitAsAQuantityNotAPurpose() =>
+        Assert.False(LimitQualifierHelper.CitedDirectly(
+            "6.3 The quantity for all purposes shall not exceed 4.2 litres per second",
+            Purposes,
+            "4.2"));
+
+    [Fact]
+    public void CitedDirectly_StillBindsAnIdentifierThatIsNotFollowedByAUnit() =>
+        Assert.True(LimitQualifierHelper.CitedDirectly(
+            "6.3 The quantity for purposes 4.2 and 4.3 shall not exceed 10 cubic metres per hour",
+            Purposes,
+            "4.2"));
+
+    private static PurposeOfAbstraction Purpose(string id, string description) =>
+        new() { Id = id, Description = description };
+
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsAPurposeNamedByItsOpeningWords()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Power production: hydro-electric power generation"),
+            Purpose("4.2", "Fish farming")
+        ];
+
+        var found = LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.1 For the purpose of power production up to and including 31 March 2027:");
+
+        Assert.Equal("4.1", found?.Id);
+    }
+
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsNothingWhenTheHeadStartsTwoPurposes()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Spray irrigation of grassland"),
+            Purpose("4.2", "Spray irrigation of arable crops")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.1 For the purpose of spray irrigation:"));
+    }
+
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsNothingOnADate()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Spray irrigation"),
+            Purpose("4.2", "From 01 April 2027: Filling a reservoir for subsequent spray irrigation")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.3 From 01 April 2027:"));
+    }
+
+
+    // AN/032/0011/063: the description absorbed the page footer.
+    [Fact]
+    public void UniquelyNamedByTrailingPhrase_BindsNothingOnAFigureTheDescriptionAbsorbed()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.2", "Spray irrigation Licence Serial No: AN/032/0011/063"),
+            Purpose("4.4", "Spray irrigation")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByTrailingPhrase(
+            purposes,
+            "For the purpose specified in condition 4.4: 50 cubic metres per hour "
+            + "Licence Serial No: AN/032/0011/063"));
+    }
 }

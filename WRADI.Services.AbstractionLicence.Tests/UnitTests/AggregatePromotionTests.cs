@@ -270,4 +270,52 @@ public class AggregatePromotionTests
 
         Assert.Equal(["7.1"], aggregates.Select(a => a.DocumentIdentifier).ToArray());
     }
+
+
+    private static AbstractionLimitGroup GroupWithoutLimits(string? documentIdentifier) =>
+        new() { DocumentIdentifier = documentIdentifier, Limits = [] };
+
+    private static readonly PurposeOfAbstraction[] TwoPurposes =
+        [new() { Id = "4.1" }, new() { Id = "4.2" }];
+
+    [Fact]
+    public void TheLimitsConditionIsDecidedByGroupsThatStateAQuantity()
+    {
+        AbstractionLimitGroup[] individuals =
+        [
+            Group("6.1", purposes: [U("4.1")]),
+            Group("6.2", purposes: []),
+            GroupWithoutLimits("9.5"),
+            GroupWithoutLimits("9.6"),
+            GroupWithoutLimits("9.7"),
+            GroupWithoutLimits("9.8")
+        ];
+
+        var (_, aggregates) = Promote(individuals, OnePoint, TwoPurposes);
+
+        Assert.Equal(["6.2"], aggregates.Select(a => a.DocumentIdentifier));
+    }
+
+    [Fact]
+    public void AnAggregateWithNoClauseNumberIsNotALimitOfANumberedDocument()
+    {
+        AbstractionLimitGroup[] individuals =
+            [Group("6.1", purposes: [U("4.1")]), Group("6.2", purposes: [])];
+        Aggregate[] existing = [new() { DocumentIdentifier = null }];
+
+        var (_, aggregates) = Promote(individuals, OnePoint, TwoPurposes, existing);
+
+        Assert.Equal(["6.2"], aggregates.Select(a => a.DocumentIdentifier));
+    }
+
+    [Fact]
+    public void AnUnnumberedPromotionCandidateIsStillConsidered()
+    {
+        AbstractionLimitGroup[] individuals =
+            [Group("6.1", purposes: [U("4.1")]), Group(null!, purposes: [])];
+
+        var (_, aggregates) = Promote(individuals, OnePoint, TwoPurposes);
+
+        Assert.Null(Assert.Single(aggregates).DocumentIdentifier);
+    }
 }

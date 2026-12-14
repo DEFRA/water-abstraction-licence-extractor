@@ -60,4 +60,53 @@ public class TrailingAggregateHeadingTests
 
         Assert.Equal(3, TextOf(last).Length);
     }
+
+
+    private const string PurposeHeading = "For the purpose of spray irrigation from 1 April 2027:";
+
+    // 2/27/18/055: every purpose heading is typeset above the clause number it belongs to.
+    [Fact]
+    public void APurposeHeadingAfterTheClausesOwnValuesMovesToTheClauseBelow()
+    {
+        var withValues = Clause(
+            "6.1 For the purpose of spray irrigation until 31 March 2027:",
+            "128 cubic metres per hour",
+            PurposeHeading);
+        var below = Clause("6.2 68 cubic metres per hour", "1,630 cubic metres per day");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([withValues, below]);
+
+        Assert.Equal(
+            ["6.1 For the purpose of spray irrigation until 31 March 2027:", "128 cubic metres per hour"],
+            TextOf(withValues));
+        Assert.Equal(
+            [PurposeHeading, "6.2 68 cubic metres per hour", "1,630 cubic metres per day"],
+            TextOf(below));
+    }
+
+    [Fact]
+    public void ATrailingPurposeQualifierWithNoColonStays()
+    {
+        var qualified = Clause(
+            "6.1 25 cubic metres per hour",
+            "For the purpose of spray irrigation only");
+        var below = Clause("6.2 something else");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([qualified, below]);
+
+        Assert.Equal(2, TextOf(qualified).Length);
+        Assert.Equal(["6.2 something else"], TextOf(below));
+    }
+
+    [Fact]
+    public void APurposeHeadingBeforeAnyValuesIntroducesThisClause()
+    {
+        var introduced = Clause("6.1 " + PurposeHeading, "128 cubic metres per hour");
+        var below = Clause("6.2 something else");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([introduced, below]);
+
+        Assert.Equal(2, TextOf(introduced).Length);
+        Assert.Equal(["6.2 something else"], TextOf(below));
+    }
 }

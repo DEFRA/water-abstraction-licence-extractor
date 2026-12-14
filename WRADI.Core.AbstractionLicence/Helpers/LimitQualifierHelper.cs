@@ -21,8 +21,6 @@ public static class LimitQualifierHelper
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    // A clause introduces its limits with "The aggregate quantity ... shall not exceed" and never
-    // ends with it, so that sentence trailing a clause's own values heads the clause below.
     public static readonly string[] LimitUnits = ["cubic metres", "litres", "gallons"];
 
     public static void MoveTrailingAggregateHeadingToNextClause(List<LabelGroupResult> clauses)
@@ -41,8 +39,7 @@ public static class LimitQualifierHelper
             // From 1: the first line carries the clause number and DocumentIdentifier comes from it.
             for (var line = 1; line < lines.Count; line++)
             {
-                if (!lines[line].Text.TrimStart()
-                        .StartsWith("The aggregate quantity", StringComparison.OrdinalIgnoreCase))
+                if (!IsTrailingHeading(lines[line].Text))
                 {
                     continue;
                 }
@@ -56,6 +53,8 @@ public static class LimitQualifierHelper
                 continue;
             }
 
+            // A heading introduces limits, so a clause that has already given its own values
+            // cannot own one: that heading belongs to the clause below.
             var clauseAlreadyGaveItsValues = lines
                 .Take(headingStart)
                 .Any(line => LimitUnits.Any(unit =>
@@ -71,6 +70,18 @@ public static class LimitQualifierHelper
                 .Concat(clauses[i + 1].Text ?? [])
                 .ToList();
         }
+    }
+
+    /// A clause number sits in its own column, so a heading can be typeset above the number it
+    /// belongs to and arrive inside the clause before it. A purpose heading must end in a colon:
+    /// "for the purpose of" also trails a clause's own values, and moving one takes them with it.
+    private static bool IsTrailingHeading(string text)
+    {
+        text = text.Trim();
+
+        return text.StartsWith("The aggregate quantity", StringComparison.OrdinalIgnoreCase)
+            || (text.EndsWith(':')
+                && text.StartsWith("For the purpose", StringComparison.OrdinalIgnoreCase));
     }
 
     // A limit can qualify itself by pointing at another condition - "For the purpose of condition
@@ -144,9 +155,12 @@ public static class LimitQualifierHelper
 
         var runs = Regex.Matches(text, $@"\b{qualifierPattern}\b([^:;]{{0,40}})", RegexOptions.IgnoreCase);
 
+        // "for all purposes shall not exceed 4.2 litres per second" puts a flow rate within reach
+        // of the keyword, and 4.2 is also a purpose number: a figure carrying a unit is a quantity.
         return runs.Any(run => Regex.IsMatch(
             run.Groups[1].Value,
-            $@"(?<![\w.]){Regex.Escape(identifier)}(?![\d])"));
+            $@"(?<![\w.]){Regex.Escape(identifier)}(?![\d])(?!\s*(?:litres?|cubic|metres?|meters?|gallons?|million|thousand|m\u00b3|l/s)\b)",
+            RegexOptions.IgnoreCase));
     }
 
     public static string? LeadingClauseNumber(string? documentIdentifier)
@@ -194,6 +208,50 @@ public static class LimitQualifierHelper
                 .ToList();
 
 
+    /// And by its head - "For the purpose of power production" against the licence's "Power
+    /// production: hydro-electric power generation".
+    public static PurposeOfAbstraction? UniquelyNamedByLeadingPhrase(
+        IReadOnlyList<PurposeOfAbstraction> purposes,
+        string clauseText)
+    {
+        PurposeOfAbstraction? found = null;
+
+        foreach (var purpose in purposes)
+        {
+            var words = (purpose.Description ?? string.Empty)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            for (var take = words.Length - 1; take >= 2; take--)
+            {
+                var head = string.Join(' ', words[..take]).TrimEnd(':', ',', ';', '-');
+
+                // A purpose is named in words, so a head carrying a figure is a date or a
+                // quantity rather than a name.
+                if (head.Length == 0
+                    || head.Any(char.IsDigit)
+                    || !Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(head)}(?![\w-])",
+                        RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
+                var alsoStartsOthers = purposes.Any(other =>
+                    !ReferenceEquals(other, purpose)
+                    && (other.Description ?? string.Empty).StartsWith(head, StringComparison.OrdinalIgnoreCase));
+
+                if (alsoStartsOthers || found != null)
+                {
+                    return null;
+                }
+
+                found = purpose;
+                break;
+            }
+        }
+
+        return found;
+    }
+
     /// A clause names a purpose by its tail - "For the purpose of wheel washing" against the
     /// licence's "Industrial wheel washing". Only an unambiguous tail binds: "irrigation" ends
     /// both "Spray irrigation" and "Trickle irrigation", so it names neither.
@@ -213,7 +271,10 @@ public static class LimitQualifierHelper
             {
                 var tail = string.Join(' ', words[^take..]);
 
-                if (!Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
+                // A description that absorbed the page footer ends with the licence serial, and
+                // every clause carries that footer, so the tail bound text naming no purpose.
+                if (tail.Any(char.IsDigit)
+                    || !Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
                         RegexOptions.IgnoreCase))
                 {
                     continue;

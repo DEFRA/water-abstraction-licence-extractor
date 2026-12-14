@@ -35,18 +35,14 @@ public class GetSupersetsTests
         Assert.Empty(AggregateHelper.GetSupersets(aggregate, [candidate]));
     }
 
-    // The candidate's licence list is built from every candidate's source licence number, not
-    // just its own, so a sibling in the same call supplies the licence it is missing.
     [Fact]
-    public void WhenASiblingCandidateSuppliesTheMissingLicence_ThenTheCandidateCountsAsASuperset()
+    public void WhenASiblingSuppliesTheMissingLicence_ThenTheCandidateIsStillNotASuperset()
     {
         var aggregate = AggregateBuilder.An().For("1/2/3").LinkedTo("4/5/6").Build();
         var candidate = AggregateBuilder.An().For("7/8/9").LinkedTo("4/5/6").Build();
         var sibling = AggregateBuilder.An().For("1/2/3").Limited(0).Build();
 
-        var supersets = AggregateHelper.GetSupersets(aggregate, [candidate, sibling]);
-
-        Assert.Same(candidate, Assert.Single(supersets));
+        Assert.Empty(AggregateHelper.GetSupersets(aggregate, [candidate, sibling]));
     }
 
     // The limit comparison sums every candidate rather than reading the one being judged, so a

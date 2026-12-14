@@ -122,7 +122,11 @@ public static class AggregateTraceHelper
         }
     }
 
-    public static void Result(string? licenceNumber, IEnumerable<(string? Id, string? Kind)> aggregates)
+    /// With the values, because a wrong aggregate is not always a wrong count: a limit belonging to
+    /// an individual condition can end up inside the aggregate's own figures.
+    public static void Result(
+        string? licenceNumber,
+        IEnumerable<(string? Id, string? Kind, IEnumerable<string> Limits)> aggregates)
     {
         if (!IsEnabledFor(licenceNumber))
         {
@@ -131,7 +135,10 @@ public static class AggregateTraceHelper
 
         foreach (var aggregate in aggregates)
         {
-            Write(licenceNumber, $"result  {aggregate.Id ?? "-"} {aggregate.Kind}");
+            Write(
+                licenceNumber,
+                $"result  {aggregate.Id ?? "-"} {aggregate.Kind} "
+                + $"[{string.Join(", ", aggregate.Limits)}]");
         }
     }
 

@@ -5104,7 +5104,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldLevel1Description = naldPurposeData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldPurposeData.FirstOrDefault()?.SecondaryCategoryDescription,
                                 NaldLevel3Description = naldPurposeData.FirstOrDefault()?.UseDescription,
@@ -5148,7 +5148,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5192,7 +5192,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5236,7 +5236,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5280,7 +5280,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5318,7 +5318,7 @@ public static class AbstractionLicenceSchemaConverter
                 returnList.Add(new PurposeOfAbstraction
                 {
                     Id = number,
-                    Description = description,
+                    Description = PurposeDescriptionHelper.WithoutForeignText(description),
                     NaldIds = naldData1.Select(nd => nd.Id!).ToArray(),
                     NaldLevel1Description = naldData1.FirstOrDefault()?.PrimaryCategoryDescription,
                     NaldLevel2Description = naldData1.FirstOrDefault()?.SecondaryCategoryDescription,

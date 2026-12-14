@@ -60,4 +60,56 @@ public class TrailingAggregateHeadingTests
 
         Assert.Equal(3, TextOf(last).Length);
     }
+
+
+    private const string PurposeHeading = "For the purpose of spray irrigation from 1 April 2027:";
+
+    // 2/27/18/055 typesets each purpose heading above the clause number it belongs to, so every
+    // heading arrives at the end of the clause before it and each clause reads as the wrong purpose.
+    [Fact]
+    public void APurposeHeadingAfterTheClausesOwnValuesMovesToTheClauseBelow()
+    {
+        var withValues = Clause(
+            "6.1 For the purpose of spray irrigation until 31 March 2027:",
+            "128 cubic metres per hour",
+            PurposeHeading);
+        var below = Clause("6.2 68 cubic metres per hour", "1,630 cubic metres per day");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([withValues, below]);
+
+        Assert.Equal(
+            ["6.1 For the purpose of spray irrigation until 31 March 2027:", "128 cubic metres per hour"],
+            TextOf(withValues));
+        Assert.Equal(
+            [PurposeHeading, "6.2 68 cubic metres per hour", "1,630 cubic metres per day"],
+            TextOf(below));
+    }
+
+    // A heading ends in a colon. Without that, "for the purpose of" also reads as a trailing
+    // qualifier of the clause's own values, and moving one takes the values with it.
+    [Fact]
+    public void ATrailingPurposeQualifierWithNoColonStays()
+    {
+        var qualified = Clause(
+            "6.1 25 cubic metres per hour",
+            "For the purpose of spray irrigation only");
+        var below = Clause("6.2 something else");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([qualified, below]);
+
+        Assert.Equal(2, TextOf(qualified).Length);
+        Assert.Equal(["6.2 something else"], TextOf(below));
+    }
+
+    [Fact]
+    public void APurposeHeadingBeforeAnyValuesIntroducesThisClause()
+    {
+        var introduced = Clause("6.1 " + PurposeHeading, "128 cubic metres per hour");
+        var below = Clause("6.2 something else");
+
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause([introduced, below]);
+
+        Assert.Equal(2, TextOf(introduced).Length);
+        Assert.Equal(["6.2 something else"], TextOf(below));
+    }
 }

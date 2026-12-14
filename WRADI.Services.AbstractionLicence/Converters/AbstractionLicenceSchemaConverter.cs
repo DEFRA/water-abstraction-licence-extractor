@@ -3179,9 +3179,20 @@ public static class AbstractionLicenceSchemaConverter
             .Where(x => x.MatchedLabelName is "PurposeCondition" or "PurposeConditionSingleLine")
             .ToList();
 
+        var clauseLines = (abstractionLimitPointSub.Text ?? [])
+            .Select(l => (l.PageNumber, l.LineNumber))
+            .ToHashSet();
+
+        // A purpose condition belongs to the clause whose lines hold it. Bounding by the next
+        // clause's start is not enough: a heading typeset above the number it belongs to sits
+        // inside the previous clause's span, and moving the line on its own leaves the condition
+        // behind, so the clause still reads as covering two purposes.
         var purposeConditionSub = purposeConditions
             .SelectMany(pc => pc.SubResults)
             .Where(x => x.MatchedLabelName is "PurposeConditionSub" or "PurposeConditionSingleLineSub")
+            .Where(x => clauseLines.Count == 0
+                        || x.Text?.FirstOrDefault() is not { } line
+                        || clauseLines.Contains((line.PageNumber, line.LineNumber)))
             .ToList();
 
         var abstractionLimitPointSubText = string.Join(" ", (abstractionLimitPointSub.Text ?? [])
@@ -3227,7 +3238,13 @@ public static class AbstractionLicenceSchemaConverter
                 .ToList()
             : null;
 
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "purposeConditionSub", (limitPurposes ?? []).Select(x => x.Id));
+
         limitPurposes = CheckForGenericTransferPurpose(limitPurposes, abstractionLimitPointSubText);
+
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "afterTransferCheck", (limitPurposes ?? []).Select(x => x.Id));
 
         var namedByTrailingPhrase =
             LimitQualifierHelper.UniquelyNamedByTrailingPhrase(allPurposes, qualifierSearchText);
@@ -3286,6 +3303,17 @@ public static class AbstractionLicenceSchemaConverter
                                || textContainsPurposeId1
                                || textContainsPurposeId2
                                || textContainsPurposeId3;
+
+            AggregateTraceHelper.PurposeMatch(
+                licenceNumber,
+                documentPurpose.Id,
+                ("name1", textContainsPurposeName1),
+                ("trailingPhrase", ReferenceEquals(documentPurpose, namedByTrailingPhrase)),
+                ("leadingPhrase", ReferenceEquals(documentPurpose, namedByLeadingPhrase)),
+                ("name2", textContainsPurposeName2),
+                ("id1", textContainsPurposeId1),
+                ("id2", textContainsPurposeId2),
+                ("id3", textContainsPurposeId3));
 
             var matchedDocumentPurpose = limitPurposes?
                 .FirstOrDefault(lp => lp.Id?.Equals(documentPurpose.Id, StringComparison.OrdinalIgnoreCase) == true
@@ -3654,7 +3682,7 @@ public static class AbstractionLicenceSchemaConverter
 
         AggregateTraceHelper.Clause(
             licenceNumber,
-            abstractionLimitPointSub.Text?.FirstOrDefault()?.Text,
+            string.Join(" | ", (abstractionLimitPointSub.Text ?? []).Select(t => t.Text)),
             (limitPoints ?? []).Select(x => x.Id),
             (limitPurposes ?? []).Select(x => x.Id),
             allPoints.Length,

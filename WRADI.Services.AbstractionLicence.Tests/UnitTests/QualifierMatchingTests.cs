@@ -138,4 +138,22 @@ public class QualifierMatchingTests
             purposes,
             "6.3 From 01 April 2027:"));
     }
+
+
+    // AN/032/0011/063's purpose description absorbed the page footer, and every clause carries
+    // that footer, so the tail bound a purpose to text that names no purpose at all.
+    [Fact]
+    public void UniquelyNamedByTrailingPhrase_BindsNothingOnAFigureTheDescriptionAbsorbed()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.2", "Spray irrigation Licence Serial No: AN/032/0011/063"),
+            Purpose("4.4", "Spray irrigation")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByTrailingPhrase(
+            purposes,
+            "For the purpose specified in condition 4.4: 50 cubic metres per hour "
+            + "Licence Serial No: AN/032/0011/063"));
+    }
 }

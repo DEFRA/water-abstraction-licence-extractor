@@ -35,7 +35,7 @@ public static class AggregateTraceHelper
     /// As the converter sees it, before promotion can change the answer.
     public static void Clause(
         string? licenceNumber,
-        string? firstLine,
+        string? lines,
         IEnumerable<string?> boundPoints,
         IEnumerable<string?> boundPurposes,
         int allPoints,
@@ -49,7 +49,7 @@ public static class AggregateTraceHelper
         }
 
         var line = new StringBuilder()
-            .Append("clause  [").Append(Trim(firstLine, 64)).Append(']')
+            .Append("clause  [").Append(Trim(lines, 200)).Append(']')
             .Append(" pts=[").Append(string.Join(",", boundPoints)).Append(']')
             .Append(" purp=[").Append(string.Join(",", boundPurposes)).Append(']')
             .Append(" of ").Append(allPoints).Append('/').Append(allPurposes)
@@ -84,6 +84,38 @@ public static class AggregateTraceHelper
                 licenceNumber,
                 $"promote   {candidate.Id ?? "-"} named {candidate.NamedPoints} point(s) "
                 + $"{candidate.NamedPurposes} purpose(s) -> promoted={candidate.Promoted}");
+        }
+    }
+
+    /// What limitPurposes already holds before the matchers run. Several paths seed it, so a
+    /// purpose the matchers never bound can still be on the clause.
+    public static void PurposeSeed(string? licenceNumber, string stage, IEnumerable<string?> purposeIds)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        Write(licenceNumber, $"seed    {stage} [{string.Join(",", purposeIds)}]");
+    }
+
+    /// Which of the purpose matchers bound a purpose. Several can fire for one purpose and the
+    /// binding is their union, so a wrong binding cannot be attributed without naming them.
+    public static void PurposeMatch(
+        string? licenceNumber,
+        string? purposeId,
+        params (string Route, bool Hit)[] routes)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        var hits = routes.Where(route => route.Hit).Select(route => route.Route).ToList();
+
+        if (hits.Count > 0)
+        {
+            Write(licenceNumber, $"match   {purposeId ?? "-"} via {string.Join(" + ", hits)}");
         }
     }
 

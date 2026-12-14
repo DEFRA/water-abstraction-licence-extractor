@@ -41,8 +41,7 @@ public static class LimitQualifierHelper
             // From 1: the first line carries the clause number and DocumentIdentifier comes from it.
             for (var line = 1; line < lines.Count; line++)
             {
-                if (!lines[line].Text.TrimStart()
-                        .StartsWith("The aggregate quantity", StringComparison.OrdinalIgnoreCase))
+                if (!IsTrailingHeading(lines[line].Text))
                 {
                     continue;
                 }
@@ -71,6 +70,19 @@ public static class LimitQualifierHelper
                 .Concat(clauses[i + 1].Text ?? [])
                 .ToList();
         }
+    }
+
+    /// A clause number sits in its own column, so a heading can be typeset above the number it
+    /// belongs to and arrive inside the clause before it. A purpose heading has to end in a colon:
+    /// "for the purpose of" also reads as a trailing qualifier of the clause's own values, and
+    /// moving one of those takes the values with it.
+    private static bool IsTrailingHeading(string text)
+    {
+        text = text.Trim();
+
+        return text.StartsWith("The aggregate quantity", StringComparison.OrdinalIgnoreCase)
+            || (text.EndsWith(':')
+                && text.StartsWith("For the purpose", StringComparison.OrdinalIgnoreCase));
     }
 
     // A limit can qualify itself by pointing at another condition - "For the purpose of condition
@@ -260,7 +272,11 @@ public static class LimitQualifierHelper
             {
                 var tail = string.Join(' ', words[^take..]);
 
-                if (!Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
+                // Same rule as the head: a purpose is named in words. A description that absorbed
+                // the page footer ends with the licence serial, which every clause carries, so the
+                // tail matched text that names no purpose at all.
+                if (tail.Any(char.IsDigit)
+                    || !Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(tail)}(?![\w-])",
                         RegexOptions.IgnoreCase))
                 {
                     continue;

@@ -163,7 +163,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WRADI.LicenceFinder.LocalQu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WALE.Tools.Database.PostgreSQL.Cloner", "Tools\WALE.Tools.Database.PostgreSQL.Cloner\WALE.Tools.Database.PostgreSQL.Cloner.csproj", "{33BED556-2501-4F90-897D-C5ED97FF9F44}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WALE.ProcessFile.Tests.Fixtures", "WALE.ProcessFile.Tests.Fixtures\WALE.ProcessFile.Tests.Fixtures.csproj", "{83007B75-A2B3-4693-B44D-6BDCC2758185}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WALE.ProcessFile.Tests.Shared", "WALE.ProcessFile.Tests.Shared\WALE.ProcessFile.Tests.Shared.csproj", "{83007B75-A2B3-4693-B44D-6BDCC2758185}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

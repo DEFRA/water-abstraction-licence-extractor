@@ -1,7 +1,7 @@
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Services.AwsS3;
 
-namespace WALE.ProcessFile.Tests.Fixtures;
+namespace WALE.ProcessFile.Tests.Shared;
 
 /// The fixture PDFs are not in the repository, so a checkout alone cannot run the integration
 /// tests. This serves whatever is in the local folder and fetches the rest from the store, which

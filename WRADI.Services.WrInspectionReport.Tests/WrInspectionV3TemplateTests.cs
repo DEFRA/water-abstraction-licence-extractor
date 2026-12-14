@@ -16,8 +16,8 @@ using WRADI.DocumentType.WrInspectionReport.Converters;
 using WRADI.DocumentType.WrInspectionReport.Enums;
 using WRADI.DocumentType.WrInspectionReport.Models.Csv;
 using WRADI.DocumentType.WrInspectionReport.Services;
-using WRADI.Services.WrInspectionReport.Tests.Helper;
 using Xunit.Abstractions;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.WrInspectionReport.Tests;
 

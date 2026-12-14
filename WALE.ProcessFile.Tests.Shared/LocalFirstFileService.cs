@@ -3,7 +3,7 @@ using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Services.Services;
 
-namespace WALE.ProcessFile.Tests.Fixtures;
+namespace WALE.ProcessFile.Tests.Shared;
 
 /// Serves a file from a local folder, fetching it from <paramref name="remote"/> and keeping it
 /// when the folder does not hold it yet. Listings are the union of both sides, or a folder scan

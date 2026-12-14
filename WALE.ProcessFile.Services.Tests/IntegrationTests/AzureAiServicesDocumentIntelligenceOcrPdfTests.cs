@@ -24,6 +24,7 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using WALE.ProcessFile.Tests.Fixtures;
+using WALE.ProcessFile.Tests.Shared;
 using WRADI.Services.AbstractionLicence.Tests.Config;
 using Xunit;
 using Xunit.Abstractions;

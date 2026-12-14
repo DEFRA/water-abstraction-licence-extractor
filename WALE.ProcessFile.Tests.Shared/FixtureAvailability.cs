@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Enums;
 
-namespace WALE.ProcessFile.Tests.Fixtures;
+namespace WALE.ProcessFile.Tests.Shared;
 
 /// Forgetting to upload a new fixture is invisible to whoever did it: their own run finds the
 /// file on disk and stays green while everyone else's fails, so this asks the store instead.

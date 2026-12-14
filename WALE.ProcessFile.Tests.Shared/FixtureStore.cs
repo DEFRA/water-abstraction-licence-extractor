@@ -1,4 +1,4 @@
-namespace WALE.ProcessFile.Tests.Fixtures;
+namespace WALE.ProcessFile.Tests.Shared;
 
 /// Where a test project's fixtures live in object storage. Each project supplies its own, because
 /// user secrets resolve against the calling assembly and cannot be read from here.

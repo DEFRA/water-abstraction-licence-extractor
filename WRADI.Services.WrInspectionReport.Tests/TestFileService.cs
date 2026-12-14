@@ -1,5 +1,5 @@
 using WALE.ProcessFile.Core.Interfaces;
-using WALE.ProcessFile.Tests.Fixtures;
+using WALE.ProcessFile.Tests.Shared;
 using WRADI.Services.WrInspectionReport.Tests.Config;
 
 namespace WRADI.Services.WrInspectionReport.Tests;

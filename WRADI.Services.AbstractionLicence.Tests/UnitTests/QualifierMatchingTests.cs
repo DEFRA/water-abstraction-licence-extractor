@@ -1,4 +1,5 @@
 using WALE.ProcessFile.Core.Models;
+using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
@@ -75,6 +76,7 @@ public class QualifierMatchingTests
     public void LeadingClauseNumber_ReadsTheCondition(string? identifier, string? expected) =>
         Assert.Equal(expected, LimitQualifierHelper.LeadingClauseNumber(identifier));
 
+
     [Fact]
     public void CitedDirectly_ReadsAFigureCarryingAUnitAsAQuantityNotAPurpose() =>
         Assert.False(LimitQualifierHelper.CitedDirectly(
@@ -88,4 +90,52 @@ public class QualifierMatchingTests
             "6.3 The quantity for purposes 4.2 and 4.3 shall not exceed 10 cubic metres per hour",
             Purposes,
             "4.2"));
+
+    private static PurposeOfAbstraction Purpose(string id, string description) =>
+        new() { Id = id, Description = description };
+
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsAPurposeNamedByItsOpeningWords()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Power production: hydro-electric power generation"),
+            Purpose("4.2", "Fish farming")
+        ];
+
+        var found = LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.1 For the purpose of power production up to and including 31 March 2027:");
+
+        Assert.Equal("4.1", found?.Id);
+    }
+
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsNothingWhenTheHeadStartsTwoPurposes()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Spray irrigation of grassland"),
+            Purpose("4.2", "Spray irrigation of arable crops")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.1 For the purpose of spray irrigation:"));
+    }
+
+    // A purpose description can absorb the date heading above it, which then heads a clause too.
+    [Fact]
+    public void UniquelyNamedByLeadingPhrase_BindsNothingOnADate()
+    {
+        PurposeOfAbstraction[] purposes =
+        [
+            Purpose("4.1", "Spray irrigation"),
+            Purpose("4.2", "From 01 April 2027: Filling a reservoir for subsequent spray irrigation")
+        ];
+
+        Assert.Null(LimitQualifierHelper.UniquelyNamedByLeadingPhrase(
+            purposes,
+            "6.3 From 01 April 2027:"));
+    }
 }

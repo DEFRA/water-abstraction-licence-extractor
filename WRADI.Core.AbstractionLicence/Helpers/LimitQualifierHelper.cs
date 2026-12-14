@@ -197,6 +197,50 @@ public static class LimitQualifierHelper
                 .ToList();
 
 
+    /// And by its head - "For the purpose of power production" against the licence's "Power
+    /// production: hydro-electric power generation".
+    public static PurposeOfAbstraction? UniquelyNamedByLeadingPhrase(
+        IReadOnlyList<PurposeOfAbstraction> purposes,
+        string clauseText)
+    {
+        PurposeOfAbstraction? found = null;
+
+        foreach (var purpose in purposes)
+        {
+            var words = (purpose.Description ?? string.Empty)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            for (var take = words.Length - 1; take >= 2; take--)
+            {
+                var head = string.Join(' ', words[..take]).TrimEnd(':', ',', ';', '-');
+
+                // A purpose is named in words, so a head carrying a figure is a date or a
+                // quantity rather than a name.
+                if (head.Length == 0
+                    || head.Any(char.IsDigit)
+                    || !Regex.IsMatch(clauseText, $@"(?<![\w-]){Regex.Escape(head)}(?![\w-])",
+                        RegexOptions.IgnoreCase))
+                {
+                    continue;
+                }
+
+                var alsoStartsOthers = purposes.Any(other =>
+                    !ReferenceEquals(other, purpose)
+                    && (other.Description ?? string.Empty).StartsWith(head, StringComparison.OrdinalIgnoreCase));
+
+                if (alsoStartsOthers || found != null)
+                {
+                    return null;
+                }
+
+                found = purpose;
+                break;
+            }
+        }
+
+        return found;
+    }
+
     /// A clause names a purpose by its tail - "For the purpose of wheel washing" against the
     /// licence's "Industrial wheel washing". Only an unambiguous tail binds: "irrigation" ends
     /// both "Spray irrigation" and "Trickle irrigation", so it names neither.

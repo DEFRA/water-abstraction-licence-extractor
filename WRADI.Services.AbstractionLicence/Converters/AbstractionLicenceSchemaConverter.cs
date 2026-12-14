@@ -3232,6 +3232,9 @@ public static class AbstractionLicenceSchemaConverter
         var namedByTrailingPhrase =
             LimitQualifierHelper.UniquelyNamedByTrailingPhrase(allPurposes, qualifierSearchText);
 
+        var namedByLeadingPhrase =
+            LimitQualifierHelper.UniquelyNamedByLeadingPhrase(allPurposes, qualifierSearchText);
+
         foreach (var documentPurpose in allPurposes)
         {
             var documentPurposeNameSet = !string.IsNullOrEmpty(documentPurpose.Description);
@@ -3278,6 +3281,7 @@ public static class AbstractionLicenceSchemaConverter
 
             var textContains = textContainsPurposeName1
                                || ReferenceEquals(documentPurpose, namedByTrailingPhrase)
+                               || ReferenceEquals(documentPurpose, namedByLeadingPhrase)
                                || textContainsPurposeName2
                                || textContainsPurposeId1
                                || textContainsPurposeId2

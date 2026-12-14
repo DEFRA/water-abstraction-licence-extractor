@@ -1159,6 +1159,21 @@ public static class AggregateHelper
             .Select(group => group.Key)
             .FirstOrDefault();
 
+        AggregateTraceHelper.Promotion(
+            licenceNumber,
+            lowestPoints,
+            lowestPurposes,
+            limitsCondition,
+            individuals
+                .Select(g => (g.DocumentIdentifier,
+                    g.Points?.Count(x => x.IsImplicit != true) ?? 0,
+                    g.Purposes?.Count(x => x.IsImplicit != true) ?? 0,
+                    false))
+                .Concat(aggregates.Select(g => (g.DocumentIdentifier,
+                    g.Points?.Count(x => x.IsImplicit != true) ?? 0,
+                    g.Purposes?.Count(x => x.IsImplicit != true) ?? 0,
+                    true))));
+
         foreach (var individual in individuals)
         {
             if (limitsCondition != null
@@ -1295,6 +1310,10 @@ public static class AggregateHelper
 
             newAggregates.Add(aggregate);
         }
+
+        AggregateTraceHelper.Result(
+            licenceNumber,
+            newAggregates.Select(a => (a.DocumentIdentifier, a.PrimaryType.ToString())));
 
         return (newIndividuals.ToArray(), newAggregates.ToArray());
     }

@@ -3643,6 +3643,21 @@ public static class AbstractionLicenceSchemaConverter
         var hasLinkedLicenceNumber = abstractionLinkedLicences.Count > 0;
         var isAggregate = hasLinkedLicenceNumber || meetsAggregateConditions;
 
+        AggregateTraceHelper.Vocabulary(
+            licenceNumber,
+            allPoints.Select(x => (x.Id, x.Name)),
+            allPurposes.Select(x => (x.Id, x.Description)));
+
+        AggregateTraceHelper.Clause(
+            licenceNumber,
+            abstractionLimitPointSub.Text?.FirstOrDefault()?.Text,
+            (limitPoints ?? []).Select(x => x.Id),
+            (limitPurposes ?? []).Select(x => x.Id),
+            allPoints.Length,
+            allPurposes.Length,
+            textSuggestsIsAggregate,
+            isAggregate);
+
         if (isAggregate)
         {
             foreach (var linkedLicenceNumber in linkedLicenceNumbers)

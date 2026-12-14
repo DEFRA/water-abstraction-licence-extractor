@@ -1,0 +1,121 @@
+using System.Text;
+using WALE.ProcessFile.Core.Helpers;
+
+namespace WRADI.Core.AbstractionLicence.Helpers;
+
+/// Prints one licence's vocabulary, per-clause binding and promotion inputs in a single run, so
+/// the stage a wrong answer started at does not have to be guessed one at a time.
+///
+/// Set WRADI_TRACE_LICENCE to a licence number, with or without separators:
+///     WRADI_TRACE_LICENCE=2/27/18/055 dotnet test ...
+public static class AggregateTraceHelper
+{
+    private const string Variable = "WRADI_TRACE_LICENCE";
+
+    private static readonly string? Wanted =
+        Strip(Environment.GetEnvironmentVariable(Variable));
+
+    public static bool IsEnabledFor(string? licenceNumber) =>
+        Wanted is { Length: > 0 } && Strip(licenceNumber) == Wanted;
+
+    public static void Vocabulary(
+        string? licenceNumber,
+        IEnumerable<(string? Id, string? Name)> points,
+        IEnumerable<(string? Id, string? Description)> purposes)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        Write(licenceNumber, "points  ", points.Select(p => $"{p.Id ?? "-"}~{p.Name ?? "-"}"));
+        Write(licenceNumber, "purposes", purposes.Select(p => $"{p.Id ?? "-"}~{p.Description ?? "-"}"));
+    }
+
+    /// As the converter sees it, before promotion can change the answer.
+    public static void Clause(
+        string? licenceNumber,
+        string? firstLine,
+        IEnumerable<string?> boundPoints,
+        IEnumerable<string?> boundPurposes,
+        int allPoints,
+        int allPurposes,
+        bool textSuggestsAggregate,
+        bool isAggregate)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        var line = new StringBuilder()
+            .Append("clause  [").Append(Trim(firstLine, 64)).Append(']')
+            .Append(" pts=[").Append(string.Join(",", boundPoints)).Append(']')
+            .Append(" purp=[").Append(string.Join(",", boundPurposes)).Append(']')
+            .Append(" of ").Append(allPoints).Append('/').Append(allPurposes)
+            .Append(" saysAggregate=").Append(textSuggestsAggregate)
+            .Append(" aggregate=").Append(isAggregate);
+
+        Write(licenceNumber, line.ToString());
+    }
+
+    /// A clause naming nothing counts as covering everything, so the lowest named count is the
+    /// threshold - one clause binding a point it should not moves the answer for every other.
+    public static void Promotion(
+        string? licenceNumber,
+        int lowestPoints,
+        int lowestPurposes,
+        string? limitsCondition,
+        IEnumerable<(string? Id, int NamedPoints, int NamedPurposes, bool Promoted)> candidates)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        Write(
+            licenceNumber,
+            $"promote lowestPoints={lowestPoints} lowestPurposes={lowestPurposes} "
+            + $"limitsCondition={limitsCondition ?? "(none - guard inactive)"}");
+
+        foreach (var candidate in candidates)
+        {
+            Write(
+                licenceNumber,
+                $"promote   {candidate.Id ?? "-"} named {candidate.NamedPoints} point(s) "
+                + $"{candidate.NamedPurposes} purpose(s) -> promoted={candidate.Promoted}");
+        }
+    }
+
+    /// The aggregates a licence ends with, after promotion and any write-back.
+    public static void Result(string? licenceNumber, IEnumerable<(string? Id, string? Kind)> aggregates)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        foreach (var aggregate in aggregates)
+        {
+            Write(licenceNumber, $"result  {aggregate.Id ?? "-"} {aggregate.Kind}");
+        }
+    }
+
+    private static void Write(string? licenceNumber, string label, IEnumerable<string> values) =>
+        Write(licenceNumber, $"{label} {string.Join(" | ", values)}");
+
+    private static void Write(string? licenceNumber, string message) =>
+        ConsoleHelper.WriteLine($"TRACE {licenceNumber} {message}");
+
+    private static string Trim(string? value, int length)
+    {
+        value = (value ?? "?").Replace('\n', ' ').Replace('\r', ' ');
+
+        return value.Length <= length ? value : value[..length];
+    }
+
+    private static string? Strip(string? licenceNumber) =>
+        licenceNumber is null
+            ? null
+            : new string(licenceNumber.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+}

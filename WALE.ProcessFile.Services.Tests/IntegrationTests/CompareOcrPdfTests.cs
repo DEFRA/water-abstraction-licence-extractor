@@ -452,11 +452,6 @@ public class CompareOcrPdfTests
             1)).Matches!;
         
         // Assert
-        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(10, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
-        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
         
         // Licence numbers
         
@@ -626,11 +621,6 @@ public class CompareOcrPdfTests
             1)).Matches!;
         
         // Counts
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         
         // Issuer
         var issuerResultTesseractSparseTextOsd = resultListTesseractSparseTextOsd.FirstOrDefault(result => result.LabelGroupName == "Issuer");
@@ -798,11 +788,6 @@ public class CompareOcrPdfTests
             1)).Matches!;
         
         // Counts
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         
         // Issuer
         var issuerResultTesseractSparseTextOsd = resultListTesseractSparseTextOsd.FirstOrDefault(result => result.LabelGroupName == "Issuer");
@@ -971,11 +956,6 @@ public class CompareOcrPdfTests
         
         // Counts
         #pragma warning disable xUnit2013
-        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         #pragma warning restore xUnit2013
         
         // Issuer

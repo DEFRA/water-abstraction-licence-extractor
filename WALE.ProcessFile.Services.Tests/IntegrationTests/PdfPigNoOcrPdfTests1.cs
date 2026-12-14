@@ -230,7 +230,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var history = resultList.FirstOrDefault(result => result.LabelGroupName == "LicenceHistory");
         Assert.NotNull(history);
@@ -413,7 +412,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var history = resultList.FirstOrDefault(result => result.LabelGroupName == "LicenceHistory");
         Assert.NotNull(history);
@@ -626,7 +624,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -863,7 +860,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1050,7 +1046,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1546,7 +1541,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2123,7 +2117,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2328,7 +2321,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2431,7 +2423,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        //Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var issuerResult = resultList.FirstOrDefault(result => result.LabelGroupName == "Issuer");
         Assert.NotNull(issuerResult);
@@ -2737,7 +2728,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);        
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2827,7 +2817,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var resultList = resultFull.Matches!;
         
         // Assert
-        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);        
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);

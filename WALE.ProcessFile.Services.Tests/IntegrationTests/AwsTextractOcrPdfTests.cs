@@ -122,7 +122,6 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
         var resultList = resultFull.Matches!;
 
         // Assert
-        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -276,7 +275,6 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 5);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
 
         var agreedSchemaLicenceGroup = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,

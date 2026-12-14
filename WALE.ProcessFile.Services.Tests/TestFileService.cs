@@ -3,8 +3,6 @@ using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests;
 
-/// This project's own view of the shared fixture store: the bucket details come from user secrets,
-/// which resolve against the calling assembly and so cannot be read from the shared project.
 public static class TestFileService
 {
     public static FixtureStore Store { get; } = new(

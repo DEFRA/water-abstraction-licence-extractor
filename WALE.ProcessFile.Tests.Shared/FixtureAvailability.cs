@@ -70,7 +70,6 @@ public static class FixtureAvailability
 
         foreach (var file in Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories))
         {
-            // bin and obj hold generated copies.
             if (file.Contains($"{separator}bin{separator}") || file.Contains($"{separator}obj{separator}"))
             {
                 continue;

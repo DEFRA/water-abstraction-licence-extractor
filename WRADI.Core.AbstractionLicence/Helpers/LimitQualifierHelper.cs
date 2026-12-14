@@ -73,9 +73,8 @@ public static class LimitQualifierHelper
     }
 
     /// A clause number sits in its own column, so a heading can be typeset above the number it
-    /// belongs to and arrive inside the clause before it. A purpose heading has to end in a colon:
-    /// "for the purpose of" also reads as a trailing qualifier of the clause's own values, and
-    /// moving one of those takes the values with it.
+    /// belongs to and arrive inside the clause before it. A purpose heading must end in a colon:
+    /// "for the purpose of" also trails a clause's own values, and moving one takes them with it.
     private static bool IsTrailingHeading(string text)
     {
         text = text.Trim();

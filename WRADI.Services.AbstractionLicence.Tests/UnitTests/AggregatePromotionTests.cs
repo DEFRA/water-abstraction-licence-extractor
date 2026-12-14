@@ -278,8 +278,6 @@ public class AggregatePromotionTests
     private static readonly PurposeOfAbstraction[] TwoPurposes =
         [new() { Id = "4.1" }, new() { Id = "4.2" }];
 
-    // The limits section can run past its end into later conditions, and those clauses can
-    // outnumber the real limits.
     [Fact]
     public void TheLimitsConditionIsDecidedByGroupsThatStateAQuantity()
     {
@@ -310,8 +308,6 @@ public class AggregatePromotionTests
         Assert.Equal(["6.2"], aggregates.Select(a => a.DocumentIdentifier));
     }
 
-    // The opposite rule to the aggregate side above, and deliberately so: applying that one to
-    // promotion candidates suppresses a real unnumbered aggregate for every spurious one it drops.
     [Fact]
     public void AnUnnumberedPromotionCandidateIsStillConsidered()
     {

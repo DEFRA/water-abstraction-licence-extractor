@@ -122,7 +122,6 @@ public static class AggregateTraceHelper
         }
     }
 
-    /// The aggregates a licence ends with, after promotion and any write-back.
     public static void Result(string? licenceNumber, IEnumerable<(string? Id, string? Kind)> aggregates)
     {
         if (!IsEnabledFor(licenceNumber))

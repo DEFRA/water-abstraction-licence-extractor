@@ -124,7 +124,6 @@ public class QualifierMatchingTests
             "6.1 For the purpose of spray irrigation:"));
     }
 
-    // A purpose description can absorb the date heading above it, which then heads a clause too.
     [Fact]
     public void UniquelyNamedByLeadingPhrase_BindsNothingOnADate()
     {

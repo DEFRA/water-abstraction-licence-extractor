@@ -5,7 +5,6 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 public class PurposeDescriptionTests
 {
     [Theory]
-    // The page footer, which every clause on the licence also carries.
     [InlineData("Spray irrigation Licence Serial No: AN/032/0011/063", "Spray irrigation")]
     [InlineData("Spray irrigation Page 2 of 5", "Spray irrigation")]
     [InlineData("Agriculteral (other than spray irrigation) E. PERIOD(S) DURING WHICH WATER IS AUTHORISED",

@@ -421,11 +421,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                     @SeenInDmsExtract,
                                     @WeHaveDownloaded,
                                     @LiveLicenceFound,
-                                    {licenceTypeSanitised};";
+                                    '{licenceTypeSanitised}');";
         
-        Console.WriteLine($"Sql for execution : {sql}");
-
- 
         await ExecuteAsync(
             connection,
             sql,

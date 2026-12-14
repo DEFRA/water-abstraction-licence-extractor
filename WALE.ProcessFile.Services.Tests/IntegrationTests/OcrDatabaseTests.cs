@@ -169,6 +169,7 @@ public class OcrDatabaseTests
         var resultList = resultFull.Matches!;
         
         // Assert
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         // Tesseract struggles to read licence number in header and abstraction limits
         // in this document. Azure AI does read them
 

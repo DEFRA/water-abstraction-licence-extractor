@@ -453,6 +453,11 @@ public class CompareOcrPdfTests
             1)).Matches!;
         
         // Assert
+        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
+        Assert.Equal(10, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
+        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
+        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
         
         // Licence numbers
         
@@ -577,12 +582,6 @@ public class CompareOcrPdfTests
         var linkedLicenceNumberCountDocumentIntelligence = resultListDocumentIntelligence.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(7, linkedLicenceNumberCountDocumentIntelligence);
         
-        // Assert
-        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(10, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
-        Assert.Equal(9, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
         var linkedLicenceNumberCountAiVision = resultListAiVision.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(7, linkedLicenceNumberCountAiVision);
     }
@@ -626,6 +625,13 @@ public class CompareOcrPdfTests
             filename,
             1,
             1)).Matches!;
+        
+        // Counts
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         
         // Issuer
         var issuerResultTesseractSparseTextOsd = resultListTesseractSparseTextOsd.FirstOrDefault(result => result.LabelGroupName == "Issuer");
@@ -748,12 +754,6 @@ public class CompareOcrPdfTests
         var linkedLicenceNumberCountDocumentIntelligence = resultListDocumentIntelligence.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountDocumentIntelligence);
         
-        // Counts
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         var linkedLicenceNumberCountAiVision = resultListAiVision.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountAiVision);
     }
@@ -797,6 +797,13 @@ public class CompareOcrPdfTests
             filename,
             1,
             1)).Matches!;
+        
+        // Counts
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         
         // Issuer
         var issuerResultTesseractSparseTextOsd = resultListTesseractSparseTextOsd.FirstOrDefault(result => result.LabelGroupName == "Issuer");
@@ -919,12 +926,6 @@ public class CompareOcrPdfTests
         var linkedLicenceNumberCountDocumentIntelligence = resultListDocumentIntelligence.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountDocumentIntelligence);
         
-        // Counts
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
         var linkedLicenceNumberCountAiVision = resultListAiVision.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountAiVision);
     }
@@ -968,6 +969,15 @@ public class CompareOcrPdfTests
             filename,
             1,
             1)).Matches!;
+        
+        // Counts
+        #pragma warning disable xUnit2013
+        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
+        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
+        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
+        #pragma warning restore xUnit2013
         
         // Issuer
         var issuerResultTesseractSparseTextOsd = resultListTesseractSparseTextOsd.FirstOrDefault(result => result.LabelGroupName == "Issuer");
@@ -1077,14 +1087,6 @@ public class CompareOcrPdfTests
         var linkedLicenceNumberCountDocumentIntelligence = resultListDocumentIntelligence.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountDocumentIntelligence);
         
-        // Counts
-        #pragma warning disable xUnit2013
-        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractSparseTextOsd).Count);
-        Assert.Equal(1, GeneralTestsHelper.ExcludeSomeMatches(resultListTesseractAutoOsd).Count);
-        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultListAwsTextract).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListDocumentIntelligence).Count);
-        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultListAiVision).Count);
-        #pragma warning restore xUnit2013
         var linkedLicenceNumberCountAiVision = resultListAiVision.Count(result => result.LabelGroupName == "LinkedLicenceNumber");
         Assert.Equal(0, linkedLicenceNumberCountAiVision);
     }

@@ -14,10 +14,9 @@ var config = new ConfigurationBuilder()
 
 var source = ReadSettings(config, "SOURCE");
 var target = ReadSettings(config, "TARGET");
-var includeNald = ReadIncludeNald(config);
+var configIncludeNald = ReadBool(config, "INCLUDE_NALD", defaultValue: true);
 var parallelJobs = ReadParallelJobs(config);
 var runsPerDocumentType = ReadRunsPerDocumentType(config);
-string[] excludedSchemas = includeNald ? [] : [NaldSchema];
 
 if (string.Equals(source.Host, target.Host, StringComparison.OrdinalIgnoreCase)
     && source.Port == target.Port
@@ -26,7 +25,14 @@ if (string.Equals(source.Host, target.Host, StringComparison.OrdinalIgnoreCase)
     return Fail("Source and target point at the same database.");
 }
 
-if (await RunProcessAsync("docker", ["version", "--format", "{{.Server.Version}}"], quiet: true) != 0)
+var mode = PromptDataOnly();
+if (mode == null) return Fail("Aborted. Nothing was changed.");
+var dataOnly = mode.Value;
+// Data-only mode never touches nald, whatever INCLUDE_NALD says.
+var includeNald = !dataOnly && configIncludeNald;
+string[] excludedSchemas = includeNald ? [] : [NaldSchema];
+
+if (!dataOnly && await RunProcessAsync("docker", ["version", "--format", "{{.Server.Version}}"], quiet: true) != 0)
 {
     return Fail("Docker is not available. Start Docker (e.g. Rancher Desktop) and try again.");
 }
@@ -43,9 +49,21 @@ try
         Console.WriteLine($"  {await versionCommand.ExecuteScalarAsync()}");
     }
 
-    if (runsPerDocumentType > 0)
+    var runs = await ProcessRunSelection.LoadAsync(sourceConnection);
+    var defaults = runsPerDocumentType > 0 ? ProcessRunSelection.DefaultSelection(runs, runsPerDocumentType) : null;
+    var selectedRunIds = ProcessRunSelection.Prompt(runs, defaults, allowAll: !dataOnly, out var cancelled);
+    if (cancelled) return Fail("Aborted. Nothing was changed.");
+
+    if (selectedRunIds != null)
     {
-        subsetPlan = await SubsetPlan.BuildAsync(sourceConnection, runsPerDocumentType, excludedSchemas);
+        Console.WriteLine("Working out how each table will be handled...");
+        subsetPlan = await SubsetPlan.BuildAsync(sourceConnection, selectedRunIds, excludedSchemas);
+    }
+
+    if (dataOnly)
+    {
+        Console.WriteLine($"Checking the schema of target {target}...");
+        await subsetPlan!.CheckTargetAsync(target, excludedSchemas);
     }
 }
 catch (Exception ex)
@@ -53,13 +71,27 @@ catch (Exception ex)
     return Fail(ex.Message);
 }
 
-if (!Confirm(source, target, includeNald, subsetPlan, runsPerDocumentType))
+if (!Confirm(source, target, includeNald, dataOnly, subsetPlan))
 {
     return Fail("Aborted. Nothing was changed.");
 }
 
 try
 {
+    if (dataOnly)
+    {
+        var dataOnlyStopwatch = Stopwatch.StartNew();
+        await subsetPlan!.ReplaceRunsAsync(source, target);
+
+        Console.WriteLine();
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine($"Replaced runs {string.Join(", ", subsetPlan.RunIds)} in {target} from {source} in {dataOnlyStopwatch.Elapsed:hh\\:mm\\:ss}.");
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        Console.WriteLine("Note: the licence list read model (licence_list_item*) rows for those runs were deleted, not copied. Regenerate it locally.");
+        Console.ResetColor();
+        return 0;
+    }
+
     await EnsureImageAsync();
 
     var stopwatch = Stopwatch.StartNew();
@@ -121,12 +153,12 @@ static DbSettings ReadSettings(IConfiguration config, string prefix)
     return new DbSettings(Get("HOST"), port, Get("DBNAME"), Get("USERNAME"), Get("PASSWORD"));
 }
 
-static bool ReadIncludeNald(IConfiguration config)
+static bool ReadBool(IConfiguration config, string key, bool defaultValue)
 {
-    var value = config.GetValue<string>("INCLUDE_NALD");
-    if (string.IsNullOrWhiteSpace(value)) return true;
-    if (!bool.TryParse(value, out var includeNald)) throw new InvalidOperationException("INCLUDE_NALD must be true or false");
-    return includeNald;
+    var value = config.GetValue<string>(key);
+    if (string.IsNullOrWhiteSpace(value)) return defaultValue;
+    if (!bool.TryParse(value, out var result)) throw new InvalidOperationException($"{key} must be true or false");
+    return result;
 }
 
 static int ReadParallelJobs(IConfiguration config)
@@ -141,31 +173,65 @@ static int ReadRunsPerDocumentType(IConfiguration config)
 {
     var value = config.GetValue<string>("RUNS_PER_DOCUMENT_TYPE");
     if (string.IsNullOrWhiteSpace(value)) return 3;
-    if (!int.TryParse(value, out var runs) || runs < 0) throw new InvalidOperationException("RUNS_PER_DOCUMENT_TYPE must be 0 (all runs) or a positive integer");
+    if (!int.TryParse(value, out var runs) || runs < 0) throw new InvalidOperationException("RUNS_PER_DOCUMENT_TYPE (the default run selection) must be 0 (all runs) or a positive integer");
     return runs;
 }
 
-static bool Confirm(DbSettings source, DbSettings target, bool includeNald, SubsetPlan? subsetPlan, int runsPerDocumentType)
+// Null when there's no interactive input.
+static bool? PromptDataOnly()
+{
+    Console.WriteLine();
+    Console.WriteLine("Clone mode:");
+    Console.WriteLine("  1  Full: drop and recreate the target's schema, then copy schema and data (default)");
+    Console.WriteLine("  2  Data only: keep the target's schema; replace or append the selected process runs");
+
+    if (Console.IsInputRedirected)
+    {
+        Console.WriteLine("Input is redirected; refusing to run without interactive mode selection.");
+        return null;
+    }
+
+    while (true)
+    {
+        Console.Write("Mode [Enter = 1 | 1 | 2]: ");
+        var input = Console.ReadLine();
+        if (input == null) return null;
+        switch (input.Trim().ToLowerInvariant())
+        {
+            case "" or "1" or "full":
+                return false;
+            case "2" or "data" or "data only" or "data-only":
+                return true;
+        }
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine("  Enter 1 or 2.");
+        Console.ResetColor();
+    }
+}
+
+static bool Confirm(DbSettings source, DbSettings target, bool includeNald, bool dataOnly, SubsetPlan? subsetPlan)
 {
     var isRemoteTarget = !target.IsLocal;
 
     Console.WriteLine();
     Console.WriteLine($"  SOURCE: {source} (user: {source.Username})");
     Console.WriteLine($"  TARGET: {target} (user: {target.Username})");
-    Console.WriteLine($"  INCLUDE_NALD: {includeNald}");
+    Console.WriteLine(dataOnly ? "  Mode: data only (schema kept; INCLUDE_NALD ignored)" : $"  INCLUDE_NALD: {includeNald}");
     if (subsetPlan == null)
     {
         Console.WriteLine("  Process runs: all (full clone)");
     }
     else
     {
-        subsetPlan.Print(runsPerDocumentType);
+        subsetPlan.Print(dataOnly);
     }
     Console.WriteLine();
     Console.ForegroundColor = ConsoleColor.Red;
-    Console.WriteLine(includeNald
-        ? $"WARNING: target database '{target.DbName}' will be DROPPED and recreated. ALL of its existing data will be lost."
-        : $"WARNING: all schemas except '{NaldSchema}' in target database '{target.DbName}' will be DROPPED and replaced. '{NaldSchema}' is left untouched.");
+    Console.WriteLine(dataOnly
+        ? $"WARNING: rows for runs {string.Join(", ", subsetPlan!.RunIds)} in target database '{target.DbName}' will be DELETED and replaced from the source."
+        : includeNald
+            ? $"WARNING: target database '{target.DbName}' will be DROPPED and recreated. ALL of its existing data will be lost."
+            : $"WARNING: all schemas except '{NaldSchema}' in target database '{target.DbName}' will be DROPPED and replaced. '{NaldSchema}' is left untouched.");
     if (isRemoteTarget)
     {
         Console.WriteLine();
@@ -337,7 +403,7 @@ static async Task CloneAsync(DbSettings source, DbSettings target, string[] excl
         // Data for cut-down and schema-only tables is left out of the dump; cut-down tables are streamed separately.
         string[] dumpArgs =
         [
-            "--format=directory", $"--jobs={parallelJobs}", "--compress=lz4", "--no-sync",
+            "--format=directory", $"--jobs={parallelJobs}", "--compress=lz4", "--no-sync", "--verbose",
             "--no-owner", "--no-privileges", $"--file={dumpPath}",
             .. excludedSchemas.Select(s => $"--exclude-schema={TableRef.Quote(s)}"),
             .. (subsetPlan?.TablesWithoutDumpedData ?? []).Select(t => $"--exclude-table-data={t.DumpPattern}")

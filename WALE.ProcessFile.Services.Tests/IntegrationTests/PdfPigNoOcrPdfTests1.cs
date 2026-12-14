@@ -358,9 +358,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Equal(filename, agreedSchemaLicence.Filename);
         Assert.Equal("1/25/04/059", agreedSchemaLicence.LicenceNumber?.Value);
         
-        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Individual![0].Limits.Count);
+        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Aggregates![0].Limits.Count);
 
-        var limitG = agreedSchemaLicence.AbstractionLimits.Individual[0];
+        var limitG = agreedSchemaLicence.AbstractionLimits.Aggregates[0];
         var limit = limitG.Limits[0];
         
         Assert.Equal(LimitPeriodType.PerDay, limit.PeriodType);
@@ -395,8 +395,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.NotNull(agreedSchemaLicenceGroup.Last().Licences);
         Assert.Single(agreedSchemaLicenceGroup.Last().Licences);
 
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
-        Assert.Null(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
+        Assert.NotNull(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Single(agreedSchemaLicenceGroup.Last().AggregateSets!);
         
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
@@ -1382,7 +1383,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Single(abstractionLimitsSection9.SubResults);
 
         var section9Sub1 = abstractionLimitsSection9.SubResults[0];
-        Assert.Equal(9, section9Sub1.SubResults.Count);
+        // The tenth is the clause identifier 6.9, which a possibility list ending at 6.8 could
+        // not match. The two duplicated PerYear matches are a separate defect and are on main.
+        Assert.Equal(10, section9Sub1.SubResults.Count);
         
         perHour = section9Sub1.SubResults
             .FirstOrDefault(subResult =>

@@ -321,9 +321,9 @@ public class NoOcrDatabaseTests
         Assert.Equal(filename, agreedSchemaLicence.Filename);
         Assert.Equal("1/25/04/059", agreedSchemaLicence.LicenceNumber?.Value);
 
-        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Individual![0].Limits.Count);
+        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Aggregates![0].Limits.Count);
 
-        var limitG = agreedSchemaLicence.AbstractionLimits.Individual[0];
+        var limitG = agreedSchemaLicence.AbstractionLimits.Aggregates[0];
         var limit = limitG.Limits[0];
 
         Assert.Equal(LimitPeriodType.PerDay, limit.PeriodType);
@@ -356,7 +356,8 @@ public class NoOcrDatabaseTests
         Assert.NotNull(agreedSchemaLicenceGroup.Last().Licences);
         Assert.Single(agreedSchemaLicenceGroup.Last().Licences);
 
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
-        Assert.Null(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
+        Assert.NotNull(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Single(agreedSchemaLicenceGroup.Last().AggregateSets!);
     }
 }

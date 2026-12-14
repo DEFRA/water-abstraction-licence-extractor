@@ -384,10 +384,12 @@ public partial class AbstractionLicenceNumber(
         string sourceLinkedLicenceNumber,
         string naldLinkedLicenceNumber,
         out int? sourceLength,
-        out int? naldLength)
+        out int? naldLength,
+        out bool separatorDropped)
     {
         sourceLength = null;
         naldLength = null;
+        separatorDropped = false;
         
         var sourceSeperator = sourceLinkedLicenceNumber.Contains('/') ? '/' : '.';
         
@@ -419,10 +421,50 @@ public partial class AbstractionLicenceNumber(
 
         if (!countsMatch)
         {
-            return false;
+            separatorDropped = IsSameNumberWithASeparatorDropped(sourceParts, naldParts);
+            return separatorDropped;
         }
 
         return true;
+    }
+
+    /// 2/27/22/265 condition 6.2 names its co-licence "NE/0270022/043", a slash short of
+    /// NE/027/0022/043, and lost the clause over it. Kept this tight on purpose: these guards
+    /// are what stop a near-miss binding to the wrong NALD licence.
+    private static bool IsSameNumberWithASeparatorDropped(string[] sourceParts, string[] naldParts)
+    {
+        var source = sourceParts.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        var nald = naldParts.Where(p => !string.IsNullOrEmpty(p)).ToList();
+
+        if (source.Count >= nald.Count)
+        {
+            return false;
+        }
+
+        if (!string.Concat(source).Equals(string.Concat(nald), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var naldIndex = 0;
+
+        foreach (var sourceSection in source)
+        {
+            var joined = string.Empty;
+
+            while (naldIndex < nald.Count && joined.Length < sourceSection.Length)
+            {
+                joined += nald[naldIndex];
+                naldIndex++;
+            }
+
+            if (!joined.Equals(sourceSection, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return naldIndex == nald.Count;
     }
 
     private static bool AllChecksMatch(List<string> candidateSegments, string candidateText, LicenceIndexEntry entry)
@@ -436,12 +478,16 @@ public partial class AbstractionLicenceNumber(
             candidateText,
             entry.NaldLicence.LicenceNumber,
             out var sourceLength,
-            out var naldLength))
+            out var naldLength,
+            out var separatorDropped))
         {
             return false;
         }
 
-        if (AnySourceNumberSectionHasMoreZeroes(candidateText, entry.NaldLicence.LicenceNumber))
+        // A merged section holds both sections' zeroes, which this misreads as extra ones - and
+        // it has nothing left to catch, the digits having been proved identical in order.
+        if (!separatorDropped
+            && AnySourceNumberSectionHasMoreZeroes(candidateText, entry.NaldLicence.LicenceNumber))
         {
             return false;
         }

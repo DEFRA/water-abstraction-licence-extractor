@@ -34,6 +34,21 @@ public static class TestFileService
         return File.Exists(path);
     }
 
+    /// The store on its own, with no local folder in front of it. A check that an upload has
+    /// happened has to ask the store directly: through the local-first service it would find the
+    /// file on the machine that forgot to upload it and report everything as fine.
+    public static IFileService Store()
+    {
+        return new AwsS3FileService(
+            TestConfig.FixtureBucketRegion,
+            TestConfig.FixtureBucket,
+            TestConfig.FixtureBucket,
+            TestConfig.FixtureBucket,
+            TestConfig.FixtureS3AccessKey,
+            TestConfig.FixtureS3SecretKey,
+            TestConfig.FixtureS3SessionToken);
+    }
+
     public static IFileService For(string pdfFolder)
     {
         return new LocalFirstFileService(

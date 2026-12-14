@@ -2459,7 +2459,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("1/21/00/073/R01", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear); // TODO - why?
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
 
         Assert.Equal("1/21/00/074/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2625,7 +2628,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("1/23/04/073", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear);
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
     }
     
@@ -2691,7 +2697,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("1/25/04/008", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear);
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Equal(10, agreedSchemaLicence.LinkedLicences.Length);
         
         Assert.Equal("1/25/04/009", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -3362,7 +3371,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("NE/027/0007/008", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear);
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("01 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
     

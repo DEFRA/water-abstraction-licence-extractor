@@ -200,6 +200,7 @@ public static class AggregateViewHelper
                 continue;
             }
 
+            var replacementAggregates = new List<(Aggregate Previous, Aggregate New)>();
             var otherLicences = allLicences.Except([sourceLicence]).ToList();
 
             foreach (var otherLicence in otherLicences)
@@ -213,6 +214,7 @@ public static class AggregateViewHelper
                 foreach (var otherAggregate in otherAggregates)
                 {
                     int? percentageLikeness = null;
+                    AggregateDifference[] differenceReasons = [];
                     
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
@@ -220,7 +222,7 @@ public static class AggregateViewHelper
                             otherAggregate,
                             ReasonPerspective.Aggregate,
                             out percentageLikeness,
-                            out _));
+                            out differenceReasons));
 
                     if (matchingSourceAggregate == null)
                     {
@@ -232,7 +234,30 @@ public static class AggregateViewHelper
                     {
                         continue;
                     }
+                    
+                    var aggregateNeedsUpdating = false;
+                    var isIdentical = percentageLikeness == 100;
+                        
+                    if (!isIdentical)
+                    {
+                        var otherIsNewer = differenceReasons
+                            .Any(r => r.Name == AggregateDifferenceName.IsOlder);
 
+                        var otherHasAdditionalLinkedLicences = differenceReasons
+                            .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
+
+                        aggregateNeedsUpdating = otherIsNewer || otherHasAdditionalLinkedLicences;
+                    }
+
+                    if (aggregateNeedsUpdating)
+                    {
+                        var aggregateToUse = otherAggregate.Clone();
+                        // TODO copy stuff from the other one here
+                        
+                        replacementAggregates.Add((matchingSourceAggregate, aggregateToUse));
+                        continue;
+                    }
+                    
                     var alreadyLinked =
                         matchingSourceAggregate.OtherLicenceViews?.Any(v => v.Id == otherAggregate.Id) == true
                         || matchingSourceAggregate.HistoricalViews?.Any(v => v.Id == otherAggregate.Id) == true
@@ -245,7 +270,6 @@ public static class AggregateViewHelper
 
                     var otherLicenceViews = new List<AggregateView>();
 
-                    // TODO other collections here
                     if (matchingSourceAggregate.OtherLicenceViews != null)
                     {
                         otherLicenceViews.AddRange(matchingSourceAggregate.OtherLicenceViews);
@@ -278,7 +302,7 @@ public static class AggregateViewHelper
                             view,
                             ReasonPerspective.View,
                             out percentageLikeness,
-                            out var differenceReasons);
+                            out differenceReasons);
                         
                         view.Differences = differenceReasons;
                         view.PercentageSimilarity = percentageLikeness;
@@ -290,6 +314,14 @@ public static class AggregateViewHelper
                     }
                 }
             }
+
+            var newAggregates = sourceLicence.AbstractionLimits.Aggregates?
+                .Where(agg => replacementAggregates.All(rep => rep.Previous != agg))
+                .ToList();
+            
+            newAggregates?.AddRange(replacementAggregates.Select(rep => rep.New));
+            
+            sourceLicence.AbstractionLimits.Aggregates = newAggregates?.ToArray();
         }
     }
 }

@@ -83,18 +83,17 @@ public static class TestConfig
         }
     }
 
-    // Left unset locally, where the default credential chain picks up an `aws login` SSO session.
-    // Set them where that chain has nothing to find and the caller must pass keys itself.
-    // "Cache/" is the extraction cache the integration tests read and write. Point this at an
-    // empty folder for a cold run - the populated one is hundreds of megabytes and expensive to
-    // rebuild, since filling it again means paying for OCR a second time.
-    // The environment variable comes first so one run can go cold without touching secrets.
+    // Point this at an empty folder for a cold run. The populated cache is hundreds of megabytes
+    // and refilling it means paying for OCR a second time, so it is not one to discard. The
+    // environment variable comes first so one run can go cold without touching secrets.
     public static string CacheFolder =>
         Environment.GetEnvironmentVariable("CacheFolder") ?? Config["CacheFolder"] ?? "Cache/";
 
     // Fixtures sit under their own prefix in a bucket that also holds the real ingress files.
     public static string FixtureS3Prefix => Config["FixtureS3Prefix"] ?? "TestLicences/";
 
+    // Left unset locally, where the default credential chain picks up an `aws login` SSO session.
+    // Set them where that chain has nothing to find and the caller must pass keys itself.
     public static string? FixtureS3AccessKey => Config["FixtureS3AccessKey"];
 
     public static string? FixtureS3SecretKey => Config["FixtureS3SecretKey"];

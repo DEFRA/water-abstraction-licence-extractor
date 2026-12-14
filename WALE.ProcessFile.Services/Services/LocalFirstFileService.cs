@@ -5,11 +5,9 @@ using WALE.ProcessFile.Core.Models;
 namespace WALE.ProcessFile.Services.Services;
 
 /// Serves a file from a local folder, fetching it from <paramref name="remote"/> and keeping it
-/// when the folder does not hold it yet. Listings are the union of both sides, so a caller that
-/// enumerates and then reads sees everything available rather than only what it has already
-/// fetched - a folder scan on a machine that has never run before would otherwise find nothing.
-/// <paramref name="remotePrefix"/> is applied to the remote key only - the local folder keeps its
-/// own flat layout - so a store shared with other things can keep these under one prefix.
+/// when the folder does not hold it yet. Listings are the union of both sides, or a folder scan
+/// on a machine that has never run would find nothing. <paramref name="remotePrefix"/> applies to
+/// the remote key only, so a store shared with other things can keep these under one prefix.
 public class LocalFirstFileService(string folderPath, IFileService remote, string remotePrefix = "")
     : IFileService
 {

@@ -10,9 +10,8 @@ namespace WRADI.Services.WrInspectionReport.Tests;
 /// bucket once, which needs AWS credentials only until the folder has caught up.
 public static class TestFileService
 {
-    /// A test that reads the fixture's path directly needs it on disk, which a fetch is what
-    /// puts it there. Returns false when it is in neither place, so the caller can keep its own
-    /// message rather than failing on an open.
+    /// A test that reads the fixture's path directly needs it on disk, and fetching is what puts
+    /// it there. False when it is in neither place, so the caller keeps its own message.
     public static async Task<bool> TryEnsureLocalAsync(string pdfFolder, string fileName)
     {
         var path = Path.Combine(pdfFolder, fileName);
@@ -34,9 +33,8 @@ public static class TestFileService
         return File.Exists(path);
     }
 
-    /// The store on its own, with no local folder in front of it. A check that an upload has
-    /// happened has to ask the store directly: through the local-first service it would find the
-    /// file on the machine that forgot to upload it and report everything as fine.
+    /// The store alone, no local folder in front. A check that an upload happened has to ask the
+    /// store: through the local-first service it would find the file on the machine that forgot.
     public static IFileService Store()
     {
         return new AwsS3FileService(
@@ -58,9 +56,6 @@ public static class TestFileService
                 TestConfig.FixtureBucket,
                 TestConfig.FixtureBucket,
                 TestConfig.FixtureBucket,
-                // Null unless configured, and AwsS3FileService then builds its client on the
-                // default credential chain - an `aws login` SSO session locally, or whatever a
-                // runner's own AWS setup has put in the environment.
                 TestConfig.FixtureS3AccessKey,
                 TestConfig.FixtureS3SecretKey,
                 TestConfig.FixtureS3SessionToken),

@@ -221,15 +221,10 @@ public class WrInspectionReportPdfPigNoOcrPdfTests(ITestOutputHelper testOutputH
 
         var pdfFolder = TestConfig.PdfFolder;
 
-        // Through the file service rather than the folder: the listing is the union of what is
-        // local and what is in the store, so a machine that has never fetched these still finds
-        // them, and reading one below pulls it down.
         var files = (await TestFileService.For(pdfFolder)
                 .GetFileNamesWithPrefixAsync("wr51", StorageFolder.Ingress))
             .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
                 && !f.Contains("dummy", StringComparison.OrdinalIgnoreCase)
-                // Top level only. The listing walks subdirectories, and wr51-t3 holds the V3
-                // template fixtures, whose names carry no file id and belong to another test.
                 && !f.Contains('/') && !f.Contains('\\'))
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();

@@ -7,13 +7,9 @@ using Xunit.Abstractions;
 
 namespace WRADI.Services.AbstractionLicence.Tests;
 
-/// Adding a test with a new fixture means uploading the PDF to the store as well as dropping it
-/// in the local folder, and forgetting is invisible to the person who did it: their own run finds
-/// the file on disk and stays green while everyone else's fails. This asks the store instead.
-///
-/// It reads the filenames out of this project's source, so it sees what a test names and not what
-/// one derives at run time - a licence-set test that opens a related document by lookup is past
-/// it. Necessary, not sufficient.
+/// Forgetting to upload a new fixture is invisible to whoever did it: their own run finds the
+/// file on disk and stays green while everyone else's fails, so this asks the store instead.
+/// Reads names from source, so one a test derives at run time is past it.
 public class FixtureAvailabilityTests(ITestOutputHelper testOutputHelper)
 {
     private static readonly Regex PdfLiteral = new(
@@ -54,10 +50,9 @@ public class FixtureAvailabilityTests(ITestOutputHelper testOutputHelper)
 
         var present = new HashSet<string>(inStore, StringComparer.OrdinalIgnoreCase);
 
-        // Only what is in the fixture folder itself. A name that is on this machine is one
-        // somebody added deliberately, so an absence from the store is a forgotten upload; a name
-        // in neither place is a synthetic string in a unit test, and a name found only in a
-        // subfolder belongs to a set the store does not mirror.
+        // Only what is in the fixture folder. A name on this machine was put there deliberately,
+        // so its absence from the store is a forgotten upload; a name in neither place is a
+        // synthetic string, and one only in a subfolder belongs to a set the store does not mirror.
         var local = names
             .Where(name => File.Exists(Path.Combine(TestConfig.PdfFolder, name)))
             .ToList();
@@ -86,7 +81,7 @@ public class FixtureAvailabilityTests(ITestOutputHelper testOutputHelper)
 
         foreach (var file in Directory.EnumerateFiles(ProjectDirectory(), "*.cs", SearchOption.AllDirectories))
         {
-            // bin and obj hold generated copies, and this file's own example strings are not fixtures.
+            // bin and obj hold generated copies; this file's own example strings are not fixtures.
             if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 || Path.GetFileName(file) == $"{nameof(FixtureAvailabilityTests)}.cs")
@@ -98,8 +93,7 @@ public class FixtureAvailabilityTests(ITestOutputHelper testOutputHelper)
             {
                 var name = match.Groups[1].Value;
 
-                // A path belongs to a subfolder the store does not mirror; a wildcard is a search
-                // pattern and a brace is an interpolation hole, so neither names a file.
+                // A path is a subfolder the store does not mirror; a wildcard or a brace is not a name.
                 if (!name.Contains('/') && !name.Contains('\\')
                     && !name.Contains('*') && !name.Contains('{'))
                 {

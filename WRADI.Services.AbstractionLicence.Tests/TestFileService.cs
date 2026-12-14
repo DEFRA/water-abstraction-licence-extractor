@@ -10,9 +10,8 @@ namespace WRADI.Services.AbstractionLicence.Tests;
 /// bucket once, which needs AWS credentials only until the folder has caught up.
 public static class TestFileService
 {
-    /// The store on its own, with no local folder in front of it. A check that an upload has
-    /// happened has to ask the store directly: through the local-first service it would find the
-    /// file on the machine that forgot to upload it and report everything as fine.
+    /// The store alone, no local folder in front. A check that an upload happened has to ask the
+    /// store: through the local-first service it would find the file on the machine that forgot.
     public static IFileService Store()
     {
         return new AwsS3FileService(
@@ -34,9 +33,6 @@ public static class TestFileService
                 TestConfig.FixtureBucket,
                 TestConfig.FixtureBucket,
                 TestConfig.FixtureBucket,
-                // Null unless configured, and AwsS3FileService then builds its client on the
-                // default credential chain - an `aws login` SSO session locally, or whatever a
-                // runner's own AWS setup has put in the environment.
                 TestConfig.FixtureS3AccessKey,
                 TestConfig.FixtureS3SecretKey,
                 TestConfig.FixtureS3SessionToken),

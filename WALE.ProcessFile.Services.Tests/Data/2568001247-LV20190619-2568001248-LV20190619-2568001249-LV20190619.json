@@ -7,6 +7,7 @@
       "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
       "sourceLicenceNumber": "25/68/001/249",
       "sourceLicenceVersionId": "LV20190619",
+      "issuedDate": "2019-06-19T00:00:00",
       "primaryType": "LicenceToLicence",
       "linkedLicences": [
         "25/68/001/247",
@@ -15,7 +16,7 @@
       "isAsIssued": true,
       "otherLicenceViews": [
         {
-          "differenceReasons": [
+          "differences": [
             {
               "name": "DifferentOrderOnly",
               "detail": [
@@ -28,11 +29,13 @@
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/247",
           "sourceLicenceVersionId": "LV20190619",
+          "issuedDate": "2019-06-19T00:00:00",
           "primaryType": "LicenceToLicence",
           "linkedLicences": [
             "25/68/001/248",
             "25/68/001/249"
           ],
+          "historicalViews": [],
           "limits": [
             {
               "periodType": "PerDay",
@@ -72,7 +75,7 @@
           ]
         },
         {
-          "differenceReasons": [
+          "differences": [
             {
               "name": "DifferentOrderOnly",
               "detail": [
@@ -85,11 +88,13 @@
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/248",
           "sourceLicenceVersionId": "LV20190619",
+          "issuedDate": "2019-06-19T00:00:00",
           "primaryType": "LicenceToLicence",
           "linkedLicences": [
             "25/68/001/247",
             "25/68/001/249"
           ],
+          "historicalViews": [],
           "limits": [
             {
               "periodType": "PerDay",
@@ -306,6 +311,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/249",
             "sourceLicenceVersionId": "LV20190619",
+            "issuedDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -314,7 +320,7 @@
             "isAsIssued": true,
             "otherLicenceViews": [
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -327,11 +333,13 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/248",
                   "25/68/001/249"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -371,7 +379,7 @@
                 ]
               },
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -384,11 +392,13 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
                   "25/68/001/249"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -713,6 +723,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/247",
             "sourceLicenceVersionId": "LV20190619",
+            "issuedDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/248",
@@ -721,7 +732,7 @@
             "isAsIssued": true,
             "otherLicenceViews": [
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -734,11 +745,13 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
                   "25/68/001/249"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -778,7 +791,7 @@
                 ]
               },
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -791,6 +804,7 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
@@ -835,6 +849,7 @@
                 ]
               }
             ],
+            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",
@@ -1118,6 +1133,7 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/248",
             "sourceLicenceVersionId": "LV20190619",
+            "issuedDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -1126,7 +1142,7 @@
             "isAsIssued": true,
             "otherLicenceViews": [
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -1139,11 +1155,13 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/248",
                   "25/68/001/249"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -1183,7 +1201,7 @@
                 ]
               },
               {
-                "differenceReasons": [
+                "differences": [
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
@@ -1196,6 +1214,7 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
+                "issuedDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
@@ -1240,6 +1259,7 @@
                 ]
               }
             ],
+            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",

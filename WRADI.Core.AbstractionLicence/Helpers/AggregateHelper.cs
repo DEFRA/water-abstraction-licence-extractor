@@ -536,6 +536,29 @@ public static class AggregateHelper
         
         return (percentageLikeness, uniqueReasons);
     }
+    
+    public const string OtherViewKey = "Other";
+    public const string IssuedViewKey = "Issued";
+    public const string HistoricalViewKey = "Historical";
+
+    public static List<(AggregateView?, string?)> ExtractExistingViews(Aggregate aggregate)
+    {
+        var allViews = new List<(AggregateView?, string?)>();
+
+        if (aggregate.IssuedDocumentView != null)
+        {
+            allViews.AddRange((aggregate.IssuedDocumentView, IssuedViewKey));
+        }
+
+        allViews.AddRange(aggregate.OtherLicenceViews?
+            .Select(v => ((AggregateView?)v, (string?)OtherViewKey))
+            .ToArray() ?? []);
+        allViews.AddRange(aggregate.HistoricalViews?
+            .Select(v => ((AggregateView?)v, (string?)HistoricalViewKey))
+            .ToArray() ?? []);
+
+        return allViews;
+    }
 
     private static AggregateDiscrepancies? GetDiscrepanciesBetweenAggregateAndViews(
         Aggregate aggregate,
@@ -562,7 +585,9 @@ public static class AggregateHelper
             return returnDiscrepancy;
         }
 
-        if (aggregate.OtherLicenceViews == null || aggregate.OtherLicenceViews.Length == 0)
+        var allViews = ExtractExistingViews(aggregate);
+        
+        if (allViews.Count == 0)
         {
             var aggregateIsOutgoing = aggregate.SourceLicenceNumber == licence.LicenceNumber?.Value;
 
@@ -615,7 +640,7 @@ public static class AggregateHelper
             return returnDiscrepancy;
         }
         
-        foreach (var view in aggregate.OtherLicenceViews)
+        foreach (var view in allViews.Where(t => t.Item1 != null).Select(t => t.Item1!))
         {
             var (_, discrepancyReasons) = CalculateAggregatesSimilarity(
                 aggregate,
@@ -1117,7 +1142,7 @@ public static class AggregateHelper
         return returnList;
     }
 
-    public static void MakeAggregatesAlphabetical(List<LicenceSet> licenceSets, IReadOnlyList<Licence> allLicences)
+    public static void SortAggregatesAlphabetically(List<LicenceSet> licenceSets, IReadOnlyList<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)
         {
@@ -1126,14 +1151,14 @@ public static class AggregateHelper
                 continue;
             }
 
-            licenceSet.AggregateSets = MakeAggregatesAlphabetical(licenceSet.AggregateSets);
+            licenceSet.AggregateSets = SortAggregatesAlphabetically(licenceSet.AggregateSets);
         }
 
-        MakeAggregatesAlphabetical(allLicences);
-        MakeViewsAlphabetical(licenceSets, allLicences);
+        SortAggregatesAlphabetically(allLicences);
+        SortViewsAlphabetically(licenceSets, allLicences);
     }
     
-    private static void MakeViewsAlphabetical(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
+    private static void SortViewsAlphabetically(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)
         {
@@ -1144,14 +1169,14 @@ public static class AggregateHelper
             
             foreach (var aggregateSet in licenceSet.AggregateSets)
             {
-                MakeViewsAlphabetical(aggregateSet);
+                SortViewsAlphabetically(aggregateSet);
             }
         }
 
-        MakeViewsAlphabetical(allLicences);
+        SortViewsAlphabetically(allLicences);
     }
     
-    private static void MakeViewsAlphabetical(IEnumerable<Licence> licences)
+    private static void SortViewsAlphabetically(IEnumerable<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -1162,12 +1187,12 @@ public static class AggregateHelper
             
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                MakeViewsAlphabetical(aggregate);
+                SortViewsAlphabetically(aggregate);
             }
         }
     }
     
-    private static void MakeAggregatesAlphabetical(IEnumerable<Licence> licences)
+    private static void SortAggregatesAlphabetically(IEnumerable<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -1176,25 +1201,38 @@ public static class AggregateHelper
                 continue;
             }
 
-            licence.AbstractionLimits.Aggregates = MakeAggregatesAlphabetical(licence.AbstractionLimits.Aggregates);
+            licence.AbstractionLimits.Aggregates = SortAggregatesAlphabetically(licence.AbstractionLimits.Aggregates);
         }
     }
     
-    private static Aggregate[] MakeAggregatesAlphabetical(IEnumerable<Aggregate> aggregates)
+    private static Aggregate[] SortAggregatesAlphabetically(IReadOnlyList<Aggregate> aggregates)
     {
+        foreach (var aggregate in aggregates)
+        {
+            if (aggregate.Discrepancies == null)
+            {
+                continue;
+            }
+
+            foreach (var reason in aggregate.Discrepancies.Reasons)
+            {
+                reason.Detail = reason.Detail.OrderBy(d => d).ToArray();
+            }
+        }
+        
         return aggregates
             .OrderBy(a => a.DocumentIdentifier)
             .ThenBy(a => a.Id)
             .ToArray();
     }
 
-    private static void MakeViewsAlphabetical(Aggregate aggregate)
+    private static void SortViewsAlphabetically(Aggregate aggregate)
     {
         if (aggregate.OtherLicenceViews == null)
         {
             return;
         }
-                
+        
         aggregate.OtherLicenceViews = aggregate.OtherLicenceViews
             .OrderBy(v => v.Id)
             .ToArray();

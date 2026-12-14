@@ -1349,9 +1349,9 @@ public static class AbstractionLicenceSchemaConverter
                     continue;
                 }
 
-                var views = new List<AggregateView>();
-                views.AddRange(aggregate.OtherLicenceViews ?? []);
-                views.AddRange(issuedAggregatesWithLinkedLicences
+                var allViews = AggregateHelper.ExtractExistingViews(aggregate);
+                
+                allViews.AddRange(issuedAggregatesWithLinkedLicences
                     .Select(agg =>
                     {
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
@@ -1361,14 +1361,14 @@ public static class AbstractionLicenceSchemaConverter
                             out var likeness,
                             out var reasons))
                         {
-                            return null;
+                            return (null, null);
                         }
 
                         // They are identical, so set the parent to have the IsAsIssued property set
                         if (likeness == 100 && reasons.Length == 0)
                         {
                             aggregate.IsAsIssued = true;
-                            return null;
+                            return (null, null);
                         }
                         
                         aggregate.IsAsIssued = false;
@@ -1390,17 +1390,16 @@ public static class AbstractionLicenceSchemaConverter
                         };
                         reasonsExpanded.AddRange(reasons);
 
-                        return AggregateView.FromAggregate(
+                        var view = AggregateView.FromAggregate(
                             agg,
                             reasonsExpanded.ToArray(),
                             likeness);
+                        
+                        return (view, AggregateViewHelper.GetViewKey(agg, licence));
                     })
-                    .Where(agg => agg != null)!);
+                    .Where(agg => agg.view != null));
                 
-                if (views.Count >= 1)
-                {
-                    aggregate.OtherLicenceViews = views.ToArray();
-                }
+                AggregateViewHelper.SetViewProperties(aggregate, allViews);
                 
                 var returnLimitsLicenceSets = returnLicenceSets
                     .Where(ls => ls.LicenceSetType == LicenceSetType.LicencesGroupedByAbstractionLimits)
@@ -1460,8 +1459,7 @@ public static class AbstractionLicenceSchemaConverter
                             aggregateNeedsUpdating = sourceIsNewer || hasAdditionalLinkedLicences;
                         }
                         
-                        views = [];
-                        views.AddRange(primary.OtherLicenceViews ?? []);
+                        allViews = AggregateHelper.ExtractExistingViews(primary);
                         
                         if (aggregateNeedsUpdating)
                         {
@@ -1476,11 +1474,13 @@ public static class AbstractionLicenceSchemaConverter
                                 ReasonPerspective.Aggregate,
                                 out percentageLikeness,
                                 out differenceReasons);
-                            
-                            views.Add(AggregateView.FromAggregate(
+
+                            var view = AggregateView.FromAggregate(
                                 previouslyMatched,
                                 differenceReasons,
-                                percentageLikeness));
+                                percentageLikeness);
+                            
+                            allViews.Add((view, AggregateViewHelper.GetViewKey(previouslyMatched, null)));
                             
                             // Update licence aggregate set
                             var newAggregateSet = matchingLicenceSet.AggregateSets.ToList();
@@ -1498,7 +1498,8 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateViewHelper.SwapOutInstancesOfAggregates(
                                 allLicences,
                                 previouslyMatched,
-                                primary);
+                                primary,
+                                allViews.Select(t => t.Item1).Where(t => t != null).Select(v => v!).ToList());
                         }
                         else
                         {
@@ -1509,13 +1510,11 @@ public static class AbstractionLicenceSchemaConverter
                                 previouslyMatched,
                                 differenceReasons,
                                 percentageLikeness);
-                            
-                            views.Add(view);
+
+                            allViews.Add((view, AggregateViewHelper.GetViewKey(previouslyMatched, licence)));
                         }
 
-                        // TODO check if need to update this or the original issued dependancy on how flag was set originally
-                        
-                        primary.OtherLicenceViews = views.ToArray();
+                        AggregateViewHelper.SetViewProperties(primary, allViews);
                         continue;
                     }
 
@@ -1753,11 +1752,11 @@ public static class AbstractionLicenceSchemaConverter
             primaryLicence.LicenceNumber?.Value);
 
         AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
-        AggregateHelper.MakeAggregatesAlphabetical(returnLicenceSets, allLicences);
+        AggregateHelper.SortAggregatesAlphabetically(returnLicenceSets, allLicences);
         
         return returnLicenceSets;
     }
-
+    
     private static LicenceSet? CreateLicenceSet(
         Aggregate[] aggregates,
         Licence licence,
@@ -5517,7 +5516,7 @@ public static class AbstractionLicenceSchemaConverter
             LicenceSetType.LicencesGroupedByLineage);
         
         LogStep($"prefer larger sets, {distinctLicenceSets.Count} sets out");
-        AggregateHelper.MakeAggregatesAlphabetical(distinctLicenceSets, allLicencesIncludingDuplicates);
+        AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
 
         return distinctLicenceSets;
     }

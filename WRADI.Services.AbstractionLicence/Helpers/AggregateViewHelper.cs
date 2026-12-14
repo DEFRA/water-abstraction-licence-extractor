@@ -45,6 +45,28 @@ public static class AggregateViewHelper
             }
         }
     }
+    
+    public static void SetViewProperties(Aggregate aggregate, List<(AggregateView? View, string? Type)> allViews)
+    {
+        if (allViews.Count == 0)
+        {
+            return;
+        }
+        
+        var issuedDocumentView = allViews
+            .FirstOrDefault(t => t.Type == AggregateHelper.IssuedViewKey)
+            .View;
+                    
+        aggregate.IssuedDocumentView = issuedDocumentView;
+        aggregate.OtherLicenceViews = allViews
+            .Where(t => t.Type == AggregateHelper.OtherViewKey)
+            .Select(t => t.View!)
+            .ToArray();
+        aggregate.HistoricalViews = allViews
+            .Where(t => t.Type == AggregateHelper.HistoricalViewKey)
+            .Select(t => t.View!)
+            .ToArray();
+    }
 
     public static void SquashTwoLevelViews(List<LicenceSet> licenceSets)
     {
@@ -122,7 +144,8 @@ public static class AggregateViewHelper
     public static void SwapOutInstancesOfAggregates(
         List<Licence> allLicences,
         Aggregate fromAggregate,
-        Aggregate toAggregate)
+        Aggregate toAggregate,
+        List<AggregateView> views)
     {
         foreach (var licence in allLicences)
         {
@@ -141,14 +164,32 @@ public static class AggregateViewHelper
                     newAggregates.Add(aggregate);
                     continue;
                 }
-                
-                newAggregates.Add(toAggregate);
-            }
 
+                var allViews = new List<(AggregateView? View, string? Type)>();
+                
+                foreach (var view in views)
+                {
+                    var viewKey = GetViewKey(view, licence);
+                    allViews.Add((view, viewKey));
+                }
+
+                var clonedAggregate = toAggregate.Clone();
+                SetViewProperties(clonedAggregate, allViews);
+                
+                newAggregates.Add(clonedAggregate);
+            }
+            
             licence.AbstractionLimits.Aggregates = newAggregates.ToArray();
         }
     }
 
+    public static string GetViewKey(Aggregate aggregate, Licence? licence)
+    {
+        return aggregate.SourceLicenceNumber == licence?.LicenceNumber?.Value
+            ? AggregateHelper.IssuedViewKey
+            : AggregateHelper.OtherViewKey;
+    }
+    
     public static void AddViewsToLicenceAggregates(List<Licence> allLicences)
     {
         foreach (var sourceLicence in allLicences)
@@ -185,31 +226,43 @@ public static class AggregateViewHelper
                     {
                         continue;
                     }
-                    
-                    if (matchingSourceAggregate.OtherLicenceViews?.Any(
-                        v => v.Id == otherAggregate.Id) == true)
+
+                    // It's exactly the same
+                    if (percentageLikeness == 100 && matchingSourceAggregate.Id == otherAggregate.Id)
                     {
                         continue;
                     }
 
-                    var views = new List<AggregateView>();
+                    var alreadyLinked =
+                        matchingSourceAggregate.OtherLicenceViews?.Any(v => v.Id == otherAggregate.Id) == true
+                        || matchingSourceAggregate.HistoricalViews?.Any(v => v.Id == otherAggregate.Id) == true
+                        || matchingSourceAggregate.IssuedDocumentView?.Id == otherAggregate.Id;
+                    
+                    if (alreadyLinked)
+                    {
+                        continue;
+                    }
 
+                    var otherLicenceViews = new List<AggregateView>();
+
+                    // TODO other collections here
                     if (matchingSourceAggregate.OtherLicenceViews != null)
                     {
-                        views.AddRange(matchingSourceAggregate.OtherLicenceViews);
+                        otherLicenceViews.AddRange(matchingSourceAggregate.OtherLicenceViews);
                     }
                     
-                    views.Add(AggregateView.FromAggregate(
+                    otherLicenceViews.Add(AggregateView.FromAggregate(
                         otherAggregate,
                         [new AggregateDifference()],
                         percentageLikeness));
 
-                    views = SquashTwoLevelViews(views)
+                    otherLicenceViews = SquashTwoLevelViews(otherLicenceViews)
                         .Where(v => v.Id != matchingSourceAggregate.Id)
+                        .Where(v => v.Id != matchingSourceAggregate.IssuedDocumentView?.Id)
                         .ToList();
                     
                     // Decouple instances of the views
-                    matchingSourceAggregate.OtherLicenceViews = views.Count >= 1 ? views
+                    matchingSourceAggregate.OtherLicenceViews = otherLicenceViews.Count >= 1 ? otherLicenceViews
                         .Select(v => v.Clone())
                         .ToArray() : null;
 

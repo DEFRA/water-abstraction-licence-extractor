@@ -237,6 +237,7 @@ public class PdfPigNoOcrPdfTests3(StandaloneFixture3 fixture)
         var issuerResult = resultFull.Matches!.FirstOrDefault(result => result.LabelGroupName == "Issuer");
         Assert.NotNull(issuerResult);
         Assert.Equal("Environment Agency", issuerResult.Text?.FirstOrDefault()?.Text);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
 
         var records = resultList.FirstOrDefault(result => result.LabelGroupName == "Records");

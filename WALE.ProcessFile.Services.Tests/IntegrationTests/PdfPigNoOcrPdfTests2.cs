@@ -292,6 +292,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.False(licenceNumberResult.IsOcr);
         Assert.Equal("NE/021/0000/036", licenceNumberResult.Text!.FirstOrDefault()?.Text);
         
+        // Assert
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         var agreedSchemaLicenceGroup = (await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractor,
@@ -379,6 +381,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.False(licenceNumberResult.IsOcr);
         Assert.Equal("4/29/04/*S/0098/R01", licenceNumberResult.Text!.FirstOrDefault()?.Text);
         
+        // Assert
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);        
         var agreedSchemaLicenceGroup = (await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractor,
@@ -476,6 +480,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("4.2", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Purposes![1].Id);
         Assert.False(agreedSchemaLicence.AbstractionLimits.Aggregates[0].Purposes![0].IsImplicit);        
         
+        // Assert
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);        
         Assert.Equal("6.4", agreedSchemaLicence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
         Assert.Equal("2.1", agreedSchemaLicence.AbstractionLimits.Aggregates[1].Points![0].Id);
         Assert.True(agreedSchemaLicence.AbstractionLimits.Aggregates[1].Points![0].IsImplicit);
@@ -600,6 +606,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("Additional", agreedSchemaLicence.LinkedLicences[1].ContainedIn![0].SectionName);
         Assert.Equal("LapsedLicence", agreedSchemaLicence.LinkedLicences[1].ContainedIn![0].LinkReason);
         
+        // Assert
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);        
         Assert.Equal("SO/042/0036/024", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
         Assert.Single(agreedSchemaLicence.LinkedLicences[2].ContainedIn!);
         Assert.Equal("Additional", agreedSchemaLicence.LinkedLicences[2].ContainedIn![0].SectionName);
@@ -684,6 +692,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.False(licenceNumberResult.IsOcr);
         Assert.Equal("SO/040/0009/016", licenceNumberResult.Text!.FirstOrDefault()?.Text);
         
+        // Assert
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         var agreedSchemaLicenceGroup = (await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractor,
@@ -770,6 +780,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.False(licenceNumberResult.IsOcr);
         Assert.Equal("9/40/01/0500/G", licenceNumberResult.Text!.FirstOrDefault()?.Text);
         
+        // Assert
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         var agreedSchemaLicenceGroup = (await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractor,
@@ -906,6 +918,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("AggregateCondition", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
         Assert.Equal("LicenceHistory", agreedSchemaLicence.LinkedLicences[0].ContainedIn![1].SectionName);
         Assert.Equal("AggregateCondition", agreedSchemaLicence.LinkedLicences[0].ContainedIn![1].LinkReason);        
+        // Assert
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
     }    
     
     [Fact]
@@ -985,6 +999,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         var firstPurposePointGroup = purposeResult.SubResults.First();
         Assert.Equal("4.1 Transfer for the purpose of dewatering.", firstPurposePointGroup.Text!.First().Text);
         
+        // Assert
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         var agreedSchemaLicenceGroup = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractor,
@@ -1622,6 +1638,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 1);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceNumber = resultFull.Matches!.FirstOrDefault(result => result.LabelGroupName == "LicenceNumber");
         Assert.NotNull(licenceNumber);
@@ -1667,6 +1684,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 1, 2);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1708,6 +1726,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1744,6 +1763,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 4, 2);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1780,6 +1800,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -1880,6 +1901,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2075,6 +2097,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var records = resultFull.Matches?.FirstOrDefault(result => result.LabelGroupName == "Records");
         Assert.NotNull(records);
@@ -2149,6 +2172,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2277,6 +2301,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2318,6 +2343,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 2);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
 
         Assert.NotNull(resultFull.Matches?.FirstOrDefault(m => m.LabelGroupName == "Purposes"));
         Assert.NotNull(resultFull.Matches?.FirstOrDefault(m => m.LabelGroupName == "Additional"));
@@ -2377,6 +2403,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 1, 3, 3);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2421,6 +2448,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2460,6 +2488,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2552,6 +2581,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2584,6 +2614,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2616,6 +2647,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2648,6 +2680,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2730,6 +2763,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2853,6 +2887,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 5);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2891,6 +2926,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2925,6 +2961,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2960,6 +2997,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -2997,6 +3035,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3033,6 +3072,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3067,6 +3107,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3099,6 +3140,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
 
         var linkedLicences = resultFull.Matches!
             .Where(x => x.LabelGroupName == "LinkedLicenceNumber")
@@ -3143,6 +3185,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3175,6 +3218,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3207,6 +3251,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(16, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3240,6 +3285,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(11, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3272,6 +3318,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3304,6 +3351,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3336,6 +3384,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
@@ -3383,6 +3432,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 5);
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
         
         var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,

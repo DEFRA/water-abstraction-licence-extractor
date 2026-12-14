@@ -392,6 +392,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
         
+        // Assert
+        Assert.Equal(7, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Single(licenceSets);
         Assert.Equal(13, licenceSets.First().Licences.Length);
 
@@ -722,6 +724,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
         Assert.Single(agreedSchemaLicence.LinkedLicences);
         
+        // Assert
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Equal("25/68/002/177", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Single(agreedSchemaLicence.LinkedLicences[0].ContainedIn!);
         Assert.Equal("FurtherConditions", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
@@ -1021,6 +1025,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
         
+        // Assert
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Single(agreedSchemaLicenceGroup);
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
@@ -1112,6 +1118,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
         Assert.Equal(2, agreedSchemaLicence.LinkedLicences.Length);
         
+        // Assert
+        Assert.Equal(3, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Single(agreedSchemaLicence.LinkedLicences[0].ContainedIn!);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
@@ -1170,6 +1178,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
         
+        // Assert
+        Assert.Equal(11, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Single(agreedSchemaLicenceGroup);
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
@@ -1264,6 +1274,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         var abstractionLimitsResult = resultList.FirstOrDefault(result => result.LabelGroupName == "AbstractionLimits");
         Assert.NotNull(abstractionLimitsResult);
         
+        // Assert
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         var agreedSchemaLicenceGroup = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
             resultFull,
             _pdfDataExtractorCombined1,
@@ -1423,6 +1435,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
         Assert.Equal(2, agreedSchemaLicence.LinkedLicences.Length);
         
+        // Assert
+        Assert.Equal(3, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Single(agreedSchemaLicence.LinkedLicences[0].ContainedIn!);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
@@ -1759,6 +1773,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
         Assert.Single(agreedSchemaLicence.LinkedLicences);
         
+        // Assert
+        Assert.Equal(12, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Equal("8/36/19/*S/0101", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Single(agreedSchemaLicence.LinkedLicences[0].ContainedIn!);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
@@ -1800,6 +1816,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
             AbsLicCacheService,
             NaldDataLookupService);
         
+        // Assert
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Single(agreedSchemaLicenceGroup);
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
@@ -1817,6 +1835,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         // Act
         var resultFull = await GetMatchesAsync(filename, 1);
         var resultList = resultFull.Matches!;
+        // Assert
+        Assert.Equal(6, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
 
         // Assert
 
@@ -1903,6 +1923,8 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         Assert.Equal("SNG12203045", agreedSchemaLicenceGroup[0].LicenceSetId);
         Assert.Equal("SNG045", agreedSchemaLicenceGroup[0].ShortLicenceSetId);
         
+        // Assert
+        Assert.Equal(5, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();

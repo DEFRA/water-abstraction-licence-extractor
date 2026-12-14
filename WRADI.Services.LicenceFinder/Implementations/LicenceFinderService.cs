@@ -19,13 +19,12 @@ public sealed class LicenceFinderService(
     IConfiguration configuration)
     : ILicenceFinderService
 {
-    private readonly IConfiguration _configuration = configuration;
-
-    public async Task<string> ExecuteAsync(LicenceFinderMessageRequest messageRequest,
+    public async Task<string> ExecuteAsync(
+        LicenceFinderMessageRequest messageRequest,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var apiBaseUrl = _configuration["ApiBaseUrl"]
+        var apiBaseUrl = configuration["ApiBaseUrl"]
             ?? throw new InvalidOperationException("ApiBaseUrl is required.");
       
         // API - DMS data file export ~240k records (originally from Consolidate file)

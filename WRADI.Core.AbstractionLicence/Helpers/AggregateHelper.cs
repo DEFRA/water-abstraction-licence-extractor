@@ -1150,9 +1150,14 @@ public static class AggregateHelper
 
         // An aggregate sits in the condition that holds the limits, 6 or 7 depending on the
         // template. A limit from another condition restricts something else, not the licence.
+        // The section can run past its end into later conditions, which can outnumber the real
+        // limits, so only groups stating a quantity get a vote.
         var limitsCondition = individuals
+            .Where(group => group.Limits.Count > 0)
             .Select(group => LimitQualifierHelper.LeadingClauseNumber(group.DocumentIdentifier))
-            .Concat(aggregates.Select(group => LimitQualifierHelper.LeadingClauseNumber(group.DocumentIdentifier)))
+            .Concat(aggregates
+                .Where(group => group.Limits?.Count > 0)
+                .Select(group => LimitQualifierHelper.LeadingClauseNumber(group.DocumentIdentifier)))
             .Where(condition => condition != null)
             .GroupBy(condition => condition)
             .OrderByDescending(group => group.Count())
@@ -1300,9 +1305,14 @@ public static class AggregateHelper
         // sit in condition 6, and nothing was looking at it.
         foreach (var aggregate in aggregates)
         {
-            if (limitsCondition != null
-                && LimitQualifierHelper.LeadingClauseNumber(aggregate.DocumentIdentifier) is { } aggregateCondition
-                && aggregateCondition != limitsCondition)
+            var aggregateCondition =
+                LimitQualifierHelper.LeadingClauseNumber(aggregate.DocumentIdentifier);
+
+            // No clause number at all, while the rest of the document is numbered, is a schedule
+            // heading the section ran into - which is why null must fail this comparison too. The
+            // promotion candidates above deliberately keep the opposite rule: applying this one
+            // there suppresses a real unnumbered aggregate for every spurious one it removes.
+            if (limitsCondition != null && aggregateCondition != limitsCondition)
             {
                 newIndividuals.Add(aggregate);
                 continue;

@@ -38,7 +38,7 @@ public class AzureOpenAiOcrPdfTests(ITestOutputHelper testOutputHelper)
     {
         var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
         var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,

@@ -43,7 +43,7 @@ public class PdfPigNoOcrPdfTests3(StandaloneFixture3 fixture)
     {
         RealCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
         RealAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
-        RealAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        RealAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             RealCacheService,

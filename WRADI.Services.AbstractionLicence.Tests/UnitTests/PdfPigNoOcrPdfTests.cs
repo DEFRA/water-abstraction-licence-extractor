@@ -906,28 +906,32 @@ public class PdfPigNoOcrPdfTests
     }
     
     [Fact]
-    public async Task When3LicencesEachLinkingToEachOther_SameLicences_1ValueDoesNotMatch_ThenSingleLicenceSetWithSingleAggregateSetAnd2ViewsMade_HasDiscrepancyPropertySet()
+    public async Task When3LicencesEachLinkingToEachOther_SameLicences_1ValueDoesNotMatchWhichIsAlsoNewest_ThenSingleLicenceSetWithSingleAggregateSetAnd2ViewsMade_HasDiscrepancyPropertySet()
     {
         var licence1MatchesResult = GetLicenceMatchesResult(
             "1/01/01/001",
             "30 cubic meters per day in aggregate with 1/01/01/002 and 1/01/01/003",
             "30",
             "cubic meters",
-            ["1/01/01/002", "1/01/01/003"]);
+            ["1/01/01/002", "1/01/01/003"],
+            issueDate: new DateTime(2026, 2, 1));
         
         var licence2MatchesResult = GetLicenceMatchesResult(
             "1/01/01/002",
             "30 cubic meters per day in aggregate with 1/01/01/001 and 1/01/01/003",
             "30",
             "cubic meters",
-            ["1/01/01/001", "1/01/01/003"]);
+            ["1/01/01/001", "1/01/01/003"]
+            ,
+            issueDate: new DateTime(2026, 1, 1));
         
         var licence3MatchesResult = GetLicenceMatchesResult(
             "1/01/01/003",
             "60 cubic meters per day in aggregate with 1/01/01/001 and 1/01/01/002",
             "60",
             "cubic meters",
-            ["1/01/01/001", "1/01/01/002"]);
+            ["1/01/01/001", "1/01/01/002"],
+            issueDate: new DateTime(2026, 3, 1));
 
         var data = new Dictionary<string, MatchesResult>
         {
@@ -982,7 +986,7 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence1.AbstractionLimits.Aggregates);
         Assert.Single(licence1.AbstractionLimits.Aggregates);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0]);
-        Assert.Equal("10101001-LVUNKNOWN-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal("10101003-LVUNKNOWN-LL-10101001-10101002-C30", licence1.AbstractionLimits.Aggregates[0].Id);
         Assert.True(licence1.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Discrepancies);
         Assert.True(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.HasDiscrepancies);

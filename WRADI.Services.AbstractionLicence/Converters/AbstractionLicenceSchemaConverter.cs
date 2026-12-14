@@ -1446,15 +1446,24 @@ public static class AbstractionLicenceSchemaConverter
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
 
-                        // TODO here it should be comparing dates in the above
+                        var aggregateNeedsUpdating = false;
+                        var isIdentical = percentageLikeness == 100;
                         
-                        existingIsSubSet = differenceReasons
-                            .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+                        if (!isIdentical)
+                        {
+                            var sourceIsNewer = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.IsNewer);
 
+                            var hasAdditionalLinkedLicences = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+
+                            aggregateNeedsUpdating = sourceIsNewer || hasAdditionalLinkedLicences;
+                        }
+                        
                         views = [];
                         views.AddRange(primary.OtherLicenceViews ?? []);
                         
-                        if (existingIsSubSet)
+                        if (aggregateNeedsUpdating)
                         {
                             // Use new set as it's a superset
                             var previouslyMatched = primary;
@@ -1504,6 +1513,8 @@ public static class AbstractionLicenceSchemaConverter
                             views.Add(view);
                         }
 
+                        // TODO check if need to update this or the original issued dependancy on how flag was set originally
+                        
                         primary.OtherLicenceViews = views.ToArray();
                         continue;
                     }

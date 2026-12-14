@@ -26,6 +26,7 @@ using WRADI.Services.AbstractionLicence.Tests.Config;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests;
 
@@ -33,9 +34,9 @@ public class TesseractAndAzureAiVisionOcrPdfTests
 {
     static TesseractAndAzureAiVisionOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         var naldData = new Dictionary<string, List<NaldAbstractionData>>
         {
@@ -148,7 +149,7 @@ public class TesseractAndAzureAiVisionOcrPdfTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

@@ -22,6 +22,7 @@ using WRADI.Services.AbstractionLicence.Tests.Config;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests.RealNaldData;
 
@@ -29,7 +30,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
 {
     static RealNaldDataPdfPigNoOcrPdfTests1()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
         var realAbsLicCacheService = new DatabaseAbstractionLicenceCacheService(ReadService, null!);
         var realAbsLicOutputService = new DatabaseAbstractionLicenceOutputService(null!, ReadService, null!, null!);
         
@@ -97,7 +98,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

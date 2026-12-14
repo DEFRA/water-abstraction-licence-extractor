@@ -7,7 +7,7 @@ namespace WALE.ProcessFile.Services.Tests.Helper;
 
 public class SingletonAwsTextractFixture : BaseFixture
 {
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     
     public AwsTextractOcrDataExtractorService Instance =>

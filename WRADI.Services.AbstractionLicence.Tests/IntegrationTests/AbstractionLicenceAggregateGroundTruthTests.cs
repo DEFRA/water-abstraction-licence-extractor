@@ -26,6 +26,7 @@ using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
 using Xunit.Abstractions;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests;
 
@@ -35,9 +36,9 @@ public class AbstractionLicenceAggregateGroundTruthTests(ITestOutputHelper testO
 {
     static AbstractionLicenceAggregateGroundTruthTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,

@@ -161,7 +161,7 @@ public class TransientOcrFailureDatabaseTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(TestConfig.PdfFolder),
+            TestFileService.For(TestConfig.PdfFolder),
             CacheService,
             OutputService,
             await GetLicenceNumbersAsync(RegionCode),

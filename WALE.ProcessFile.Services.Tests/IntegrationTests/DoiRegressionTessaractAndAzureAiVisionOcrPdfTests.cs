@@ -38,8 +38,8 @@ public class DoiRegressionTessaractAndAzureAiVisionOcrPdfTests(FirstNamesFixture
 
     static DoiRegressionTessaractAndAzureAiVisionOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
         var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
@@ -109,7 +109,7 @@ public class DoiRegressionTessaractAndAzureAiVisionOcrPdfTests(FirstNamesFixture
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await firstNamesFixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await firstNamesFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

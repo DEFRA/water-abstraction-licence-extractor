@@ -30,8 +30,8 @@ public class PdfPigNoOcrPdfTests
 {
     static PdfPigNoOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
         var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
         var dmsMapping = new Dictionary<string, DmsFileData>
@@ -120,7 +120,7 @@ public class PdfPigNoOcrPdfTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

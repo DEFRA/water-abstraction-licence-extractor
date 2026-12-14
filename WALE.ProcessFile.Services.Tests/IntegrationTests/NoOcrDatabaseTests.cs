@@ -132,7 +132,7 @@ public class NoOcrDatabaseTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await GetLicenceNumbersAsync(3),

@@ -1,3 +1,4 @@
+using WRADI.Services.WrInspectionReport.Tests.Config;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
 using WALE.ProcessFile.Core.Interfaces;
@@ -36,7 +37,7 @@ public class WrInspectionV3TemplateTests(ITestOutputHelper testOutputHelper)
 
     private const string DropdownPlaceholder = "Choose an item.";
 
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
 
@@ -78,7 +79,7 @@ public class WrInspectionV3TemplateTests(ITestOutputHelper testOutputHelper)
             WrInspectionReportTextBasedLabelConfiguration.GetLabels(),
             [],
             // LocalFileService concatenates folder and filename directly.
-            new LocalFileService(pdfFolder.EndsWith('/') ? pdfFolder : pdfFolder + "/"),
+            TestFileService.For(pdfFolder.EndsWith('/') ? pdfFolder : pdfFolder + "/"),
             CacheService,
             OutputService,
             new NullLicenceNumberService(),

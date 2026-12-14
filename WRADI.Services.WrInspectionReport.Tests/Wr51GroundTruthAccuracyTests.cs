@@ -38,7 +38,7 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
 {
     private static readonly string GroundTruthFolder = $"{TestConfig.PdfFolder}/truth";
 
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
     private static readonly INoOcrAlternativePdfDocumentService DocnetAlternativeDocumentService =
@@ -61,7 +61,7 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
         ITableExtractorService tableExtractorService)
     {
         return WrInspectionReportLookupConfigurationFactory.Build(
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             tableExtractorService,

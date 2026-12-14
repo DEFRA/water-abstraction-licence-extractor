@@ -44,9 +44,9 @@ namespace WRADI.Services.WrInspectionReport.Tests;
 public class Wr51PdfPigNoOcrPdfTests
 {
     private static readonly ITableExtractorService TableExtractorService =
-        new TabulaTableExtractorService(new FileSystemCacheService("Cache/"));
+        new TabulaTableExtractorService(new FileSystemCacheService(TestConfig.CacheFolder));
 
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
     private static readonly INoOcrAlternativePdfDocumentService DocnetAlternativeDocumentService =
@@ -58,7 +58,7 @@ public class Wr51PdfPigNoOcrPdfTests
         var config = new LookupConfiguration(
             WrInspectionReportTextBasedLabelConfiguration.GetLabels(),
             [],
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             new NullLicenceNumberService(),

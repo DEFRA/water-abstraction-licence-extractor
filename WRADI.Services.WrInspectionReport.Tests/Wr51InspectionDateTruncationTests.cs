@@ -41,7 +41,7 @@ public class Wr51InspectionDateTruncationTests(ITestOutputHelper testOutputHelpe
         public string Name => nameof(NoTablesExtractorService);
     }
 
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
 
     public static TheoryData<string, string, string> Cases => new()
@@ -83,7 +83,10 @@ public class Wr51InspectionDateTruncationTests(ITestOutputHelper testOutputHelpe
     {
         const string fileName = "wr51__2673709011r01__03cafb19-9857-1682-db46-7361acb70d1c.pdf";
         var path = Path.Combine(TestConfig.PdfFolder, fileName);
-        Assert.True(File.Exists(path), $"{fileName} not found");
+
+        Assert.True(
+            await TestFileService.TryEnsureLocalAsync(TestConfig.PdfFolder, fileName),
+            $"{fileName} not found");
 
         var pdfBytes = await File.ReadAllBytesAsync(path);
         var fileId = FileHelper.ExtractFileId(fileName)!.Value;
@@ -91,7 +94,7 @@ public class Wr51InspectionDateTruncationTests(ITestOutputHelper testOutputHelpe
         var configuration = new LookupConfiguration(
             [],
             [],
-            new LocalFileService(TestConfig.PdfFolder),
+            TestFileService.For(TestConfig.PdfFolder),
             CacheService,
             OutputService,
             new NullLicenceNumberService(),
@@ -148,7 +151,9 @@ public class Wr51InspectionDateTruncationTests(ITestOutputHelper testOutputHelpe
         var pdfFolder = TestConfig.PdfFolder;
         var path = Path.Combine(pdfFolder, fileName);
 
-        Assert.True(File.Exists(path), $"{fileName} not found in {pdfFolder}");
+        Assert.True(
+            await TestFileService.TryEnsureLocalAsync(pdfFolder, fileName),
+            $"{fileName} not found in {pdfFolder}");
 
         ITableExtractorService tableExtractorService = useTabula
             ? new TabulaTableExtractorService(CacheService)
@@ -159,7 +164,7 @@ public class Wr51InspectionDateTruncationTests(ITestOutputHelper testOutputHelpe
         var lookupConfiguration = new LookupConfiguration(
             WrInspectionReportTextBasedLabelConfiguration.GetLabels(),
             [],
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             new NullLicenceNumberService(),

@@ -117,7 +117,7 @@ public class OcrDatabaseTests
             new LookupConfiguration(
                 AbstractionLicenceLabelConfiguration.GetLabels(),
                 await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-                new LocalFileService(PdfFolder),
+                TestFileService.For(PdfFolder),
                 CacheService,
                 OutputService,
                 await GetLicenceNumbersAsync(3),

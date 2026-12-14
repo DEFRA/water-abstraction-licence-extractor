@@ -37,8 +37,8 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
 
     static AzureAiVisionOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
         var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
@@ -106,7 +106,7 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await firstNamesFixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await firstNamesFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

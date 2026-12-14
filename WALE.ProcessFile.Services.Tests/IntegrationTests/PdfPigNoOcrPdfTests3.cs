@@ -40,8 +40,8 @@ public class PdfPigNoOcrPdfTests3(StandaloneFixture3 fixture)
     
     static PdfPigNoOcrPdfTests3()
     {
-        RealCacheService = new FileSystemCacheService("Cache/");
-        RealAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
+        RealCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        RealAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
         RealAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
@@ -173,7 +173,7 @@ public class PdfPigNoOcrPdfTests3(StandaloneFixture3 fixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await fixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await fixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

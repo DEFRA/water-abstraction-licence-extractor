@@ -1464,6 +1464,21 @@ public static class AbstractionLicenceSchemaConverter
                         
                         if (aggregateNeedsUpdating)
                         {
+                            // Fix up all views
+                            foreach (var view in allViews)
+                            {
+                                AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                    aggregate,
+                                    view.Item1!,
+                                    ReasonPerspective.View,
+                                    out percentageLikeness,
+                                    out differenceReasons);
+
+                                view.Item1!.Differences = differenceReasons;
+                                view.Item1!.PercentageSimilarity = percentageLikeness;
+                            }
+                            // Fix up all views
+                            
                             // Use new set as it's a superset
                             var previouslyMatched = primary;
                             primary = AggregateViewHelper.MergeIntoNewAggregate(

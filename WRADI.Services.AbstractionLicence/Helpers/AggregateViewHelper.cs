@@ -219,7 +219,8 @@ public static class AggregateViewHelper
         Licence licence,
         LicenceSet? matchingLicenceSet,
         List<(AggregateView? View, string? Key)> allViews,
-        List<Licence> allLicences)
+        List<Licence> allLicences,
+        bool updateLicences)
     {
         newAggregate = newAggregate.Clone();
         newAggregate.IsAsIssued = false;
@@ -252,6 +253,11 @@ public static class AggregateViewHelper
             newAggregateSet.Add(newAggregate);
 
             matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
+        }
+
+        if (!updateLicences)
+        {
+            return newAggregate;
         }
 
         // Update licence aggregates
@@ -410,7 +416,8 @@ public static class AggregateViewHelper
                             sourceLicence,
                             null,
                             allViews,
-                            allLicences); // TODO still not sure if this is fully done
+                            allLicences,
+                            true);
                         
                         SetViewProperties(aggregateToUse, allViews);
 

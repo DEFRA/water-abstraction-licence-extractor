@@ -1446,7 +1446,7 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
 
                         var aggregateNeedsUpdating = false;
-                        var isIdentical = percentageLikeness == 100;// TODO this can come later && differenceReasons.Length == 0;
+                        var isIdentical = percentageLikeness == 100 && differenceReasons.Length == 0;
                         
                         if (!isIdentical)
                         {
@@ -1464,6 +1464,8 @@ public static class AbstractionLicenceSchemaConverter
                         
                         if (aggregateNeedsUpdating)
                         {
+                            var updateLicences = percentageLikeness != 100;
+                            
                             var view2 = AggregateView.FromAggregate(
                                 primary,
                                 differenceReasons,
@@ -1494,7 +1496,8 @@ public static class AbstractionLicenceSchemaConverter
                                 licence,
                                 matchingLicenceSet,
                                 allViews,
-                                allLicences);
+                                allLicences,
+                                updateLicences);
                         }
                         else
                         {

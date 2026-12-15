@@ -13,7 +13,6 @@
         "25/68/001/247",
         "25/68/001/248"
       ],
-      "isAsIssued": true,
       "otherLicenceViews": [
         {
           "differences": [
@@ -435,7 +434,6 @@
                 ]
               }
             ],
-            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",
@@ -807,7 +805,6 @@
                   "25/68/001/247",
                   "25/68/001/248"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -1216,7 +1213,6 @@
                   "25/68/001/247",
                   "25/68/001/248"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",

@@ -1799,6 +1799,14 @@ public static class AbstractionLicenceSchemaConverter
             licencesReferencedInLimits = [licence];
         }
 
+        aggregates = aggregates.Select(x => x.Clone()).ToArray(); // Deep copy
+        
+        foreach (var aggregate in aggregates)
+        {
+            // Can't be as issued in a licence set
+            aggregate.IsAsIssued = null;
+        }
+        
         return new LicenceSet
         {
             LicenceSetType = licenceSetType,

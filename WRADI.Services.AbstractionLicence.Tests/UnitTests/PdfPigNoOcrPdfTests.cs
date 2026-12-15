@@ -110,6 +110,7 @@ public class PdfPigNoOcrPdfTests
 
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-C30", licence2.AbstractionLimits.Aggregates![0].Id);
         Assert.False(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView); // 002 doesn't have a written linked licence at all
         Assert.Equal("1/01/01/001", licence2.AbstractionLimits.Aggregates![0].SourceLicenceNumber);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates![0].Discrepancies);
         Assert.True(licence2.AbstractionLimits.Aggregates[0].Discrepancies!.HasDiscrepancies);
@@ -129,7 +130,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("10101001-LVUNKNOWN-LL-10101002-C30", licenceSets[0].AggregateSets![0].Id);
         Assert.Null(licenceSets[0].AggregateSets![0].LicenceSetId);
         Assert.Equal("1/01/01/001", licenceSets[0].AggregateSets![0].SourceLicenceNumber);
-        Assert.True(licenceSets[0].AggregateSets![0].IsAsIssued);
+        Assert.Null(licenceSets[0].AggregateSets![0].IsAsIssued);
         Assert.NotNull(licenceSets[0].AggregateSets![0].Discrepancies);
         Assert.True(licenceSets[0].AggregateSets![0].Discrepancies!.HasDiscrepancies);
         Assert.Single(licenceSets[0].AggregateSets![0].Discrepancies!.Reasons);

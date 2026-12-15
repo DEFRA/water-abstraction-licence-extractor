@@ -44,11 +44,12 @@ public static class FixtureAvailability
             return FixtureAvailabilityResult.Skip($"the store could not be listed: {exception.Message}");
         }
 
-        // Only what is in the fixture folder. A name on this machine was put there deliberately,
-        // so its absence from the store is a forgotten upload; a name in neither place is a
-        // synthetic string, and one only in a subfolder belongs to a set the store does not mirror.
-        var local = named
-            .Where(name => File.Exists(Path.Combine(pdfFolder, name)))
+        // Either test holds: a name the ingest shaped is a fixture wherever it lives, which is
+        // what catches one missing from this machine as well as the store - the case that fails a
+        // fresh checkout. A name on this machine was put there deliberately, which catches the
+        // hand-named fixtures that WALE's tests use and the ingest shape does not describe.
+        var fixtures = named
+            .Where(name => IsFixtureName(name) || File.Exists(Path.Combine(pdfFolder, name)))
             .ToList();
 
         var present = new HashSet<string>(inStore, StringComparer.OrdinalIgnoreCase);
@@ -57,11 +58,19 @@ public static class FixtureAvailability
             Skipped: false,
             SkipReason: null,
             NamedInSource: named.Count,
-            InFixtureFolder: local.Count,
+            Checked: fixtures.Count,
             InStore: inStore.Count,
-            Missing: local.Where(name => !present.Contains(name)).OrderBy(name => name).ToList(),
+            Missing: fixtures.Where(name => !present.Contains(name)).OrderBy(name => name).ToList(),
             Store: store);
     }
+
+    /// "<permit>__<file id>.pdf", as the ingest names them. The file id is a whole guid: a
+    /// shorter hex tail belongs to a name a test made up, such as a ProcessRunFile's.
+    private static bool IsFixtureName(string name) => FixtureName.IsMatch(name);
+
+    private static readonly Regex FixtureName = new(
+        @"^[0-9a-z*/]+__[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static List<string> NamesInSource(string projectDirectory)
     {
@@ -96,7 +105,7 @@ public sealed record FixtureAvailabilityResult(
     bool Skipped,
     string? SkipReason,
     int NamedInSource,
-    int InFixtureFolder,
+    int Checked,
     int InStore,
     IReadOnlyList<string> Missing,
     FixtureStore? Store)
@@ -107,7 +116,7 @@ public sealed record FixtureAvailabilityResult(
     public string Summary =>
         Skipped
             ? $"Skipped - {SkipReason}"
-            : $"{NamedInSource} named in source, {InFixtureFolder} of those in the fixture folder, "
+            : $"{NamedInSource} names in source, {Checked} of those asked after, "
               + $"{InStore} under the prefix, {Missing.Count} missing";
 
     public string FailureMessage =>

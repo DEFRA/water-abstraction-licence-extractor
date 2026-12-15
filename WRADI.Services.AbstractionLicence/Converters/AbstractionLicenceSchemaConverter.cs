@@ -2934,7 +2934,7 @@ public static class AbstractionLicenceSchemaConverter
         }
 
         return (
-            allAggregates.ToArray(),
+            TracedAggregates(licenceNumber, allAggregates),
             allIndividualGroups.ToArray(),
             allAggregateLinkedLicences.ToArray());
     }
@@ -5810,5 +5810,21 @@ public static class AbstractionLicenceSchemaConverter
                 }
             }
         }
+    }
+
+    private static Aggregate[] TracedAggregates(string? licenceNumber, List<Aggregate> aggregates)
+    {
+        AggregateTraceHelper.Result(
+            licenceNumber,
+            aggregates.Select(a => (
+                a.DocumentIdentifier,
+                a.PrimaryType.ToString(),
+                a.Limits.Select(l => $"{l.Value} {l.Units}/{l.PeriodType}"),
+                a.TimePeriod == null
+                    ? null
+                    : $"{a.TimePeriod.StartDate}..{a.TimePeriod.EndDate}/{a.TimePeriod.PeriodType}"
+                      + $" cutoff={a.TimeCutoff?.CutoffType}:{a.TimeCutoff?.Date}")));
+
+        return aggregates.ToArray();
     }
 }

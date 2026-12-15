@@ -1323,7 +1323,14 @@ public static class AggregateHelper
 
         AggregateTraceHelper.Result(
             licenceNumber,
-            newAggregates.Select(a => (a.DocumentIdentifier, a.PrimaryType.ToString())));
+            newAggregates.Select(a => (
+                a.DocumentIdentifier,
+                a.PrimaryType.ToString(),
+                a.Limits.Select(l => $"{l.Value} {l.Units}/{l.PeriodType}"),
+                a.TimePeriod == null
+                    ? null
+                    : $"{a.TimePeriod.StartDate}..{a.TimePeriod.EndDate}/{a.TimePeriod.PeriodType}"
+                      + $" cutoff={a.TimeCutoff?.CutoffType}:{a.TimeCutoff?.Date}")));
 
         return (newIndividuals.ToArray(), newAggregates.ToArray());
     }

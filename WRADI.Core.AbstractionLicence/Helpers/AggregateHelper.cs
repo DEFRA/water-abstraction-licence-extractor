@@ -604,6 +604,11 @@ public static class AggregateHelper
                     name = AggregateDifferenceName.NoIncomingVersionOfAggregate;
                     
                     var missingStr = MissingStr(licence, aggregate, InformationDirection.Incoming);
+                    if (string.IsNullOrWhiteSpace(missingStr))
+                    {
+                        missingStr = aggregate.LinkedLicences?.FirstOrDefault() ?? "--";
+                    }
+                    
                     detail = $"No accompanying incoming link from {missingStr}";
                 }
                 else

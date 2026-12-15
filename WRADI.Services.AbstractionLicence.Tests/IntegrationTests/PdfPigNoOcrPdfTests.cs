@@ -13,7 +13,6 @@ using WALE.ProcessFile.Services.PdfPig;
 using WALE.ProcessFile.Services.Services;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Interfaces;
-using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Converters;
@@ -377,7 +376,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons);
         Assert.Equal(AggregateDifferenceName.NoIncomingVersionOfAggregate, licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Name);
         Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Detail);
-        Assert.Equal("No accompanying incoming link from ", licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Detail[0]); // TODO
+        Assert.Equal("No accompanying incoming link from 2/27/22/265", licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Detail[0]); // TODO
         Assert.Null(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[1].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[1].ContainedIn!);

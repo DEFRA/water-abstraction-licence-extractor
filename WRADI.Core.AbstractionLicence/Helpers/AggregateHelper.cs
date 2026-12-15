@@ -1109,12 +1109,27 @@ public static class AggregateHelper
         var mixedPointsCounts = countsOfPoints.Count > 1;
         var mixedPurposesCounts = countsOfPurposes.Count > 1;
 
+        // NALD limits are wanted where they complement a condition in the document, never as an
+        // aggregate of their own. An unmatched one becomes a group stating no point and no
+        // purpose, which both promotion paths below read as covering the whole licence.
+        // A group stating no provenance at all is not a NALD one.
+        bool IsNaldOnly(AbstractionLimitGroup group)
+        {
+            var sources = (group.ContainedIn ?? [])
+                .Concat(group.Limits.SelectMany(limit => limit.ContainedIn ?? []))
+                .Select(containedIn => containedIn.Source)
+                .ToList();
+
+            return sources.Count > 0 && sources.TrueForAll(source => source == InformationSource.Nald);
+        }
+
         // A licence whose only limit names neither a point nor a purpose covers every one of both,
         // so it aggregates them. The business labelled 9/40/03/0511/S and 2/27/22/395A that way,
         // each counting a purpose that exists to serve another. The comparisons below
         // need a narrower sibling to measure against and there is none.
         if (individuals.Length == 1
             && aggregates.Length == 0
+            && !IsNaldOnly(individuals[0])
             && individuals[0].Points?.Any(x => x.IsImplicit != true) != true
             && individuals[0].Purposes?.Any(x => x.IsImplicit != true) != true)
         {
@@ -1181,6 +1196,12 @@ public static class AggregateHelper
 
         foreach (var individual in individuals)
         {
+            if (IsNaldOnly(individual))
+            {
+                newIndividuals.Add(individual);
+                continue;
+            }
+
             if (limitsCondition != null
                 && LimitQualifierHelper.LeadingClauseNumber(individual.DocumentIdentifier) is { } condition
                 && condition != limitsCondition)

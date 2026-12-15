@@ -91,6 +91,10 @@ public static class LimitPeriodHelper
                 ? string.Join('\n', textWithoutNumber)
                 : null;
 
+            // Not text: splitting the cutoff line as well reads it as a period of its own, the
+            // fault PeriodShape describes. The description still carries every line.
+            var datesText = string.Join('\n', allTextWithoutNumber);
+
             var number = periodPeriodNumber?.Text?.FirstOrDefault()?.Text;
 
             var inclusive = text?.Contains("inclusive",
@@ -99,13 +103,13 @@ public static class LimitPeriodHelper
             var allYear = text == "All year";
 
             // TODO next bit should be done in config
-            var dateParts = text?
+            var dateParts = datesText
                 .Replace("From", string.Empty)
                 .Replace("inclusive", string.Empty)
                 .Split(" to ");
 
-            var startDate = dateParts?[0].Trim();
-            var endDate = dateParts?.Length >= 2 ? dateParts[1].Trim() : null;
+            var startDate = OnlyTheDate(dateParts[0]);
+            var endDate = dateParts.Length >= 2 ? OnlyTheDate(dateParts[1]) : null;
 
             returnList.Add(new PeriodOfAbstraction
             {
@@ -149,17 +153,33 @@ public static class LimitPeriodHelper
             .ToArray();
     }
 
-    private static string? AfterFirst(string text, string marker)
+    private static string? AfterFirst(string text, string marker) =>
+        AfterFirstRaw(text, marker) is { } rest ? OnlyTheDate(rest) : null;
+
+    /// Untruncated, for a phrase that names both ends after one marker: "Between 1 June and 31
+    /// July" has to be split on " and " before either end is cut back to its date.
+    private static string? AfterFirstRaw(string text, string marker)
     {
         var at = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
 
-        return at < 0 ? null : OnlyTheDate(text[(at + marker.Length)..]);
+        return at < 0 ? null : text[(at + marker.Length)..];
     }
 
-    // The date ends where the clause does, or the value runs on into the rest of the
-    // sentence: "31 July, abstraction shall not exceed 60,000".
+    // "1 st November" is one date: OCR splits the ordinal off.
+    private static readonly Regex DateAtStart = new(
+        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august"
+        + @"|september|october|november|december)(?:\s+\d{4})?",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// The label match does not stop at the date, so the text runs on into the next section's
+    /// heading, the page footer, or the clause below. Everything past the date is dropped.
     private static string OnlyTheDate(string text)
     {
+        if (DateAtStart.Match(text) is { Success: true } date)
+        {
+            return date.Value.Trim(' ', ',', '.', ':', ';');
+        }
+
         var comma = text.IndexOf(',');
 
         return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
@@ -232,7 +252,7 @@ public static class LimitPeriodHelper
         }
 
         // The one range wording joined by "and" rather than "to".
-        if (AfterFirst(work, "Between ") is { Length: > 0 } between)
+        if (AfterFirstRaw(work, "Between ") is { Length: > 0 } between)
         {
             var ends = SplitOn(between, " and ");
 
@@ -250,7 +270,9 @@ public static class LimitPeriodHelper
 
         if (parts.Length >= 2)
         {
-            return Range(AfterFirst(parts[0], "From ") ?? OnlyTheDate(parts[0]), OnlyTheDate(parts[1]));
+            return Range(
+                OnlyTheDate(AfterFirst(parts[0], "From ") ?? parts[0]),
+                OnlyTheDate(parts[1]));
         }
 
         return AfterFirst(work, "From ") is { Length: > 0 } onlyStart

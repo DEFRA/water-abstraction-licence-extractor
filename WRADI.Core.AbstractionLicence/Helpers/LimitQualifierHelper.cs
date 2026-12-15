@@ -252,6 +252,29 @@ public static class LimitQualifierHelper
         return found;
     }
 
+    /// A clause can cite the same point twice over - "Abstraction Points 'A' and 'B' specified in
+    /// conditions 2.1 and 2.2" - and each route binds it separately. The number identifies a point
+    /// only where the licence has one point carrying it: several points can share a number, and
+    /// there only the name settles it.
+    public static bool AlreadyBoundToClause(
+        IReadOnlyList<Point>? boundPoints,
+        IReadOnlyList<PointOfAbstraction> allPoints,
+        PointOfAbstraction documentPoint)
+    {
+        if (boundPoints == null || boundPoints.Count == 0)
+        {
+            return false;
+        }
+
+        if (boundPoints.Any(bound => bound.Id == documentPoint.Name))
+        {
+            return true;
+        }
+
+        return allPoints.Count(point => point.Id == documentPoint.Id) == 1
+               && boundPoints.Any(bound => bound.Id == documentPoint.Id);
+    }
+
     /// A clause names a purpose by its tail - "For the purpose of wheel washing" against the
     /// licence's "Industrial wheel washing". Only an unambiguous tail binds: "irrigation" ends
     /// both "Spray irrigation" and "Trickle irrigation", so it names neither.

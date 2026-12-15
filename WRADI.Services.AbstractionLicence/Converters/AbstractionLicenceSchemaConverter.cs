@@ -3438,7 +3438,8 @@ public static class AbstractionLicenceSchemaConverter
                                     || textContainsPointName8
                                     || textContainsPointName9;
 
-            if (!textContainsPoint || limitPoints?.Any(lp => lp.Id == documentPoint.Name) == true)
+            if (!textContainsPoint
+                || LimitQualifierHelper.AlreadyBoundToClause(limitPoints, allPoints, documentPoint))
             {
                 continue;
             }

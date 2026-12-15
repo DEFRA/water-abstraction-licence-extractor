@@ -346,6 +346,11 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             return naldData;
         }
 
+        if (naldData.IssueNo == null || naldData.IncrNo == null)
+        {
+            return naldData;
+        }
+
         var purposesTask = GetNaldLicencePurposesAsync(
             naldData!.Id,
             naldData.IssueNo!.Value,

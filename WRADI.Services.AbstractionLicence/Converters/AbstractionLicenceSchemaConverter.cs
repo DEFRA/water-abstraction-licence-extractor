@@ -1467,7 +1467,7 @@ public static class AbstractionLicenceSchemaConverter
                             var previouslyMatched = primary;
                             primary = AggregateViewHelper.MergeIntoNewAggregate(
                                 previouslyMatched,
-                                primary,
+                                aggregate,
                                 licence,
                                 matchingLicenceSet,
                                 allViews,

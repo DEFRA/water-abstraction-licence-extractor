@@ -121,12 +121,22 @@ public static class AggregateViewHelper
         {
             newViews.Add(view);
 
-            if (!(view.OtherLicenceViews?.Length > 0))
+            var anyOtherLicenceViews = view.OtherLicenceViews?.Length > 0;
+            var hasIssuedLicenceView = view.IssuedDocumentView != null;
+            
+            if (!anyOtherLicenceViews && !hasIssuedLicenceView)
             {
                 continue;
             }
 
-            var uniqueViews = view.OtherLicenceViews
+            var viewsCopy = view.OtherLicenceViews?.ToList() ?? [];
+
+            if (view.IssuedDocumentView != null)
+            {
+                viewsCopy.Add(view.IssuedDocumentView!);
+            }
+
+            var uniqueViews = viewsCopy
                 .Where(vv =>
                 {
                     var contained = viewsList.Any(v => v.Id == vv.Id);
@@ -194,7 +204,7 @@ public static class AggregateViewHelper
         Aggregate oldAggregate,
         Aggregate newAggregate,
         Licence licence,
-        LicenceSet matchingLicenceSet,
+        LicenceSet? matchingLicenceSet,
         List<(AggregateView? View, string? Key)> allViews,
         List<Licence> allLicences)
     {
@@ -213,19 +223,32 @@ public static class AggregateViewHelper
             differenceReasons,
             percentageLikeness);
 
-        var viewKey = GetViewKey(oldAggregate, null);
-        allViews.Add((view, viewKey));
-                            
-        // Update licence aggregate set
-        var newAggregateSet = matchingLicenceSet.AggregateSets!.ToList();
-        newAggregateSet.Remove(oldAggregate);
-        newAggregateSet.Add(newAggregate);
-                                
-        matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
-                            
+        if (allViews.All(v => v.View?.Id != oldAggregate.Id))
+        {
+            var viewKey = GetViewKey(oldAggregate, null);
+            allViews.Add((view, viewKey));            
+        }
+        
+        if (matchingLicenceSet != null)
+        {
+            // Update licence aggregate set
+            var newAggregateSet = matchingLicenceSet.AggregateSets!.ToList();
+            newAggregateSet.Remove(oldAggregate);
+            newAggregateSet.Add(newAggregate);
+
+            matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
+        }
+
         // Update licence aggregates
         var newLicenceAggregates = licence.AbstractionLimits.Aggregates!.ToList();
         newLicenceAggregates.Remove(oldAggregate);
+
+        var alreadyHasNewAggregate = newLicenceAggregates.Any(agg => agg.Id == newAggregate.Id);
+
+        if (!alreadyHasNewAggregate)
+        {
+            newLicenceAggregates.Add(newAggregate.Clone());
+        }
 
         licence.AbstractionLimits.Aggregates = newLicenceAggregates.ToArray();
 
@@ -284,9 +307,9 @@ public static class AggregateViewHelper
                     }
 
                     // It's exactly the same
-                    if (percentageLikeness == 100 && matchingSourceAggregate.Id == otherAggregate.Id)
+                    //if (percentageLikeness == 100 && matchingSourceAggregate.Id == otherAggregate.Id)
                     {
-                        continue;
+                     //   continue;
                     }
                     
                     var aggregateNeedsUpdating = false;
@@ -305,10 +328,55 @@ public static class AggregateViewHelper
 
                     if (aggregateNeedsUpdating)
                     {
-                        var aggregateToUse = otherAggregate.Clone();
-                        // TODO copy stuff from the other one here !!!
+                        var allViews = new List<(AggregateView? View, string? Key)>();
                         
-                        replacementAggregates.Add((matchingSourceAggregate, aggregateToUse));
+                        var aggregateToUse = otherAggregate.Clone();
+
+                        if (otherAggregate.IssuedDocumentView != null)
+                        {
+                            var notForSourceLicence = otherLicence.LicenceNumber?.Value != otherAggregate.IssuedDocumentView.SourceLicenceNumber;
+
+                            if (notForSourceLicence)
+                            {
+                                var newOther = otherAggregate.OtherLicenceViews?.ToList() ?? [];
+                                newOther.Add(otherAggregate.IssuedDocumentView.Clone());
+                                otherAggregate.OtherLicenceViews = newOther.ToArray();
+
+                                otherAggregate.IssuedDocumentView = null;
+                            }
+                            else
+                            {
+                                allViews.AddRange((otherAggregate.IssuedDocumentView, AggregateHelper.IssuedViewKey));
+                            }
+                        }
+
+                        if (otherAggregate.OtherLicenceViews != null)
+                        {
+                            var x = otherAggregate.OtherLicenceViews
+                                .Select(v => ((AggregateView?)v.Clone(), (string?)AggregateHelper.OtherViewKey))
+                                .ToList();
+                            
+                            allViews.AddRange(x);
+                        }
+                        
+                        aggregateToUse = MergeIntoNewAggregate(
+                            matchingSourceAggregate,
+                            aggregateToUse,
+                            sourceLicence,
+                            null,
+                            allViews,
+                            allLicences); // TODO still not sure if this is fully done
+                        
+                        SetViewProperties(aggregateToUse, allViews);
+
+                        var alreadyInReplacementList = replacementAggregates
+                            .Any(rAgg => rAgg.New.Id == aggregateToUse.Id);
+
+                        if (!alreadyInReplacementList)
+                        {
+                            replacementAggregates.Add((matchingSourceAggregate, aggregateToUse));                            
+                        }
+                        
                         continue;
                     }
                     
@@ -370,11 +438,11 @@ public static class AggregateViewHelper
             }
 
             var newAggregates = sourceLicence.AbstractionLimits.Aggregates?
-                .Where(agg => replacementAggregates.All(rep => rep.Previous != agg))
+                .Where(agg => replacementAggregates.All(rep => 
+                    rep.Previous.Id != agg.Id && rep.New.Id != agg.Id))
                 .ToList();
             
             newAggregates?.AddRange(replacementAggregates.Select(rep => rep.New));
-            
             sourceLicence.AbstractionLimits.Aggregates = newAggregates?.ToArray();
         }
     }

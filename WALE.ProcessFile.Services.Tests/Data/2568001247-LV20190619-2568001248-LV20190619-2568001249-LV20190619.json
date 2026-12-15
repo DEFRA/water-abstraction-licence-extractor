@@ -35,7 +35,6 @@
             "25/68/001/248",
             "25/68/001/249"
           ],
-          "historicalViews": [],
           "limits": [
             {
               "periodType": "PerDay",
@@ -94,7 +93,6 @@
             "25/68/001/247",
             "25/68/001/249"
           ],
-          "historicalViews": [],
           "limits": [
             {
               "periodType": "PerDay",
@@ -134,6 +132,7 @@
           ]
         }
       ],
+      "historicalViews": [],
       "limits": [
         {
           "periodType": "PerDay",
@@ -339,7 +338,6 @@
                   "25/68/001/248",
                   "25/68/001/249"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -398,7 +396,6 @@
                   "25/68/001/247",
                   "25/68/001/249"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -438,6 +435,7 @@
                 ]
               }
             ],
+            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",
@@ -751,7 +749,6 @@
                   "25/68/001/247",
                   "25/68/001/249"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -810,6 +807,7 @@
                   "25/68/001/247",
                   "25/68/001/248"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -849,7 +847,6 @@
                 ]
               }
             ],
-            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",
@@ -1161,7 +1158,6 @@
                   "25/68/001/248",
                   "25/68/001/249"
                 ],
-                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -1220,6 +1216,7 @@
                   "25/68/001/247",
                   "25/68/001/248"
                 ],
+                "historicalViews": [],
                 "limits": [
                   {
                     "periodType": "PerDay",
@@ -1259,7 +1256,6 @@
                 ]
               }
             ],
-            "historicalViews": [],
             "limits": [
               {
                 "periodType": "PerDay",

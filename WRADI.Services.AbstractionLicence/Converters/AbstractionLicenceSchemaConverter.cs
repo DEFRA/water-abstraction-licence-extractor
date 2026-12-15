@@ -1446,12 +1446,13 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
 
                         var aggregateNeedsUpdating = false;
-                        var isIdentical = percentageLikeness == 100;
+                        var isIdentical = percentageLikeness == 100;// TODO this can come later && differenceReasons.Length == 0;
                         
                         if (!isIdentical)
                         {
                             var sourceIsNewer = differenceReasons
-                                .Any(r => r.Name == AggregateDifferenceName.IsNewer);
+                                .Any(r => r.Name is AggregateDifferenceName.IsNewer
+                                    or AggregateDifferenceName.IsNewerButOtherwiseIdentical);
 
                             var hasAdditionalLinkedLicences = differenceReasons
                                 .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
@@ -1475,15 +1476,19 @@ public static class AbstractionLicenceSchemaConverter
                         }
                         else
                         {
-                            var previouslyMatched = primary;
-                            primary = aggregate;
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                primary,
+                                aggregate,
+                                ReasonPerspective.View,
+                                out percentageLikeness,
+                                out differenceReasons);
                             
                             var view = AggregateView.FromAggregate(
-                                previouslyMatched,
+                                aggregate,
                                 differenceReasons,
                                 percentageLikeness);
 
-                            allViews.Add((view, AggregateViewHelper.GetViewKey(previouslyMatched, licence)));
+                            allViews.Add((view, AggregateViewHelper.GetViewKey(primary, licence)));
                         }
 
                         AggregateViewHelper.SetViewProperties(primary, allViews);

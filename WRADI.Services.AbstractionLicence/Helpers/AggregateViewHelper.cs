@@ -58,10 +58,23 @@ public static class AggregateViewHelper
             .View;
                     
         aggregate.IssuedDocumentView = issuedDocumentView;
-        aggregate.OtherLicenceViews = allViews
+        if (issuedDocumentView != null)
+        {
+            aggregate.IsAsIssued = false;
+        }
+
+        var others = allViews
             .Where(t => t.Type == AggregateHelper.OtherViewKey)
             .Select(t => t.View!)
             .ToArray();
+
+        foreach (var other in others)
+        {
+            other.IssuedDocumentView = null;
+            other.IsAsIssued = null;
+        }
+
+        aggregate.OtherLicenceViews = others;
         aggregate.HistoricalViews = allViews
             .Where(t => t.Type == AggregateHelper.HistoricalViewKey)
             .Select(t => t.View!)
@@ -229,6 +242,8 @@ public static class AggregateViewHelper
             allViews.Add((view, viewKey));            
         }
         
+        SetViewProperties(newAggregate, allViews);
+        
         if (matchingLicenceSet != null)
         {
             // Update licence aggregate set
@@ -304,12 +319,6 @@ public static class AggregateViewHelper
                     if (matchingSourceAggregate == null)
                     {
                         continue;
-                    }
-
-                    // It's exactly the same
-                    //if (percentageLikeness == 100 && matchingSourceAggregate.Id == otherAggregate.Id)
-                    {
-                     //   continue;
                     }
                     
                     var aggregateNeedsUpdating = false;

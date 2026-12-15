@@ -1017,7 +1017,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("10101001-LV20260201-LL-10101002-10101003-C30", licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
         Assert.Equal(AggregateDifferenceName.LimitHasDifferentValue, licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in this view", licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in this view", licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Detail[0]);
         Assert.Equal(90, licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.PercentageSimilarity);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
@@ -1065,6 +1065,9 @@ public class PdfPigNoOcrPdfTests
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0]);
         Assert.Equal("10101003-LV20260301-LL-10101001-10101002-C60", licence2.AbstractionLimits.Aggregates[0].Id);
         Assert.False(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.False(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal("10101002-LV20260101-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].LinkedLicences);
         Assert.Equal(2, licence2.AbstractionLimits.Aggregates[0].LinkedLicences!.Length);
         Assert.Equal("1/01/01/001", licence2.AbstractionLimits.Aggregates[0].LinkedLicences![0]);
@@ -1097,7 +1100,8 @@ public class PdfPigNoOcrPdfTests
             licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[2].Detail[0]);
         Assert.Equal("The aggregate is newer (01/03/2026) then view 10101002-LV20260101-LL-10101001-10101003-C30 (01/01/2026)",
             licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[2].Detail[1]);
-        Assert.Equal("10101002-LV20260101-LL-10101001-10101003-C30", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
+        Assert.Equal("10101001-LV20260201-LL-10101002-10101003-C30", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].IsAsIssued);
         Assert.Equal(AggregateDifferenceName.LimitHasDifferentValue, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
         Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
@@ -1191,13 +1195,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences.Length);
         Assert.Equal(AggregateDifferenceName.LimitHasDifferentValue, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail);
-        Assert.Equal("The limit for PerDay (cubic meters) is 30 in the aggregate but 60 in this view", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail[0]);
+        Assert.Equal("The limit for PerDay (cubic meters) is 60 in the aggregate but 30 in this view", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[0].Detail[0]);
         Assert.Equal(AggregateDifferenceName.CombinedTotalDifferent, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[1].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[1].Detail);
-        Assert.Equal("The combined total for the aggregate is 30, where as the combined total for this view is 60", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[1].Detail[0]);
+        Assert.Equal("The combined total for the aggregate is 60, where as the combined total for this view is 30", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[1].Detail[0]);
         Assert.Equal(AggregateDifferenceName.IsOlder, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[2].Name);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[2].Detail);
-        Assert.Equal("The aggregate is older (01/02/2026) then this view (01/03/2026)", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[2].Detail[0]); // TODO
+        Assert.Equal("The view is older (01/02/2026) then the aggregate (01/03/2026)", licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Differences[2].Detail[0]);
         
         Assert.Equal(90, licenceSets[0].AggregateSets![0].OtherLicenceViews![0].PercentageSimilarity);
         Assert.Single(licenceSets[0].AggregateSets![0].OtherLicenceViews![0].Limits);

@@ -272,7 +272,43 @@ public static class AggregateViewHelper
             .Where(t => t != null)
             .Select(v => v!)
             .ToList();
-        
+
+        if (oldAggregate.OtherLicenceViews != null)
+        {
+            foreach (var otherLicenceView in oldAggregate.OtherLicenceViews!)
+            {
+                var similarEnough = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                    newAggregate,
+                    otherLicenceView,
+                    ReasonPerspective.Aggregate,
+                    out percentageLikeness,
+                    out differenceReasons);
+
+                var isIdentical = percentageLikeness == 100;// TODO this can come later && differenceReasons.Length == 0;
+
+                if (similarEnough && !isIdentical)
+                {
+                    var sourceIsNewer = differenceReasons
+                        .Any(r => r.Name is AggregateDifferenceName.IsNewer
+                            or AggregateDifferenceName.IsNewerButOtherwiseIdentical);
+
+                    var hasAdditionalLinkedLicences = differenceReasons
+                        .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+
+                    var aggregateNeedsUpdating = sourceIsNewer || hasAdditionalLinkedLicences;
+
+                    if (aggregateNeedsUpdating)
+                    {
+                        SwapOutInstancesOfAggregates(
+                            allLicences,
+                            otherLicenceView,
+                            newAggregate,
+                            viewsOnly);
+                    }
+                }
+            }
+        }
+
         SwapOutInstancesOfAggregates(
             allLicences,
             oldAggregate,

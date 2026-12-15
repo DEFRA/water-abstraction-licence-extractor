@@ -1464,6 +1464,13 @@ public static class AbstractionLicenceSchemaConverter
                         
                         if (aggregateNeedsUpdating)
                         {
+                            var view2 = AggregateView.FromAggregate(
+                                primary,
+                                differenceReasons,
+                                percentageLikeness);
+
+                            allViews.Add((view2, AggregateViewHelper.GetViewKey(primary, licence)));
+                            
                             // Fix up all views
                             foreach (var view in allViews)
                             {

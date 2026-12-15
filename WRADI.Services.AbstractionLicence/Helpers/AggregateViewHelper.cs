@@ -223,7 +223,7 @@ public static class AggregateViewHelper
         bool updateLicences)
     {
         newAggregate = newAggregate.Clone();
-        newAggregate.IsAsIssued = false;
+        newAggregate.IsAsIssued = null;
 
         AggregateHelper.AreAggregatesSimilarEnoughToGroup(
             oldAggregate,
@@ -242,7 +242,7 @@ public static class AggregateViewHelper
             var viewKey = GetViewKey(oldAggregate, null);
             allViews.Add((view, viewKey));            
         }
-        
+
         SetViewProperties(newAggregate, allViews);
         
         if (matchingLicenceSet != null)

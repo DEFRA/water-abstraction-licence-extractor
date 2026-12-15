@@ -91,6 +91,10 @@ public static class LimitPeriodHelper
                 ? string.Join('\n', textWithoutNumber)
                 : null;
 
+            // Not text: splitting the cutoff line as well reads it as a period of its own, the
+            // fault PeriodShape describes. The description still carries every line.
+            var datesText = string.Join('\n', allTextWithoutNumber);
+
             var number = periodPeriodNumber?.Text?.FirstOrDefault()?.Text;
 
             var inclusive = text?.Contains("inclusive",
@@ -99,13 +103,13 @@ public static class LimitPeriodHelper
             var allYear = text == "All year";
 
             // TODO next bit should be done in config
-            var dateParts = text?
+            var dateParts = datesText
                 .Replace("From", string.Empty)
                 .Replace("inclusive", string.Empty)
                 .Split(" to ");
 
-            var startDate = dateParts?[0].Trim();
-            var endDate = dateParts?.Length >= 2 ? dateParts[1].Trim() : null;
+            var startDate = OnlyTheDate(dateParts[0]);
+            var endDate = dateParts.Length >= 2 ? OnlyTheDate(dateParts[1]) : null;
 
             returnList.Add(new PeriodOfAbstraction
             {

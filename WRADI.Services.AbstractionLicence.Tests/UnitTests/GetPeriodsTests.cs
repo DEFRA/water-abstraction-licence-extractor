@@ -59,10 +59,10 @@ public class GetPeriodsTests
         Assert.Equal(expected, Assert.Single(periods).PeriodType);
     }
 
-    // Inclusive is detected without regard to case, but the word is only stripped out of the dates
-    // when it is lower case - so a capitalised one stays in the end date.
+    // Detected without regard to case, but stripped case-sensitively, so a capitalised one is
+    // kept out of the date only by the cut back to the date itself.
     [Fact]
-    public void WhenInclusiveIsCapitalised_ThenItIsDetectedButNotRemoved()
+    public void WhenInclusiveIsCapitalised_ThenItIsDetectedAndKeptOutOfTheDate()
     {
         var data = Bag();
 
@@ -71,7 +71,7 @@ public class GetPeriodsTests
 
         var period = Assert.Single(periods);
         Assert.True(period.Inclusive);
-        Assert.Equal("31 October Inclusive", period.EndDate);
+        Assert.Equal("31 October", period.EndDate);
     }
 
     [Fact]

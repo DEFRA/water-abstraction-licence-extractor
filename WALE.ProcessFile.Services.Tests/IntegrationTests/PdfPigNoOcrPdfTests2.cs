@@ -127,6 +127,15 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
                     FileId = GuidHelper.GetConsistentFileIdFromFilename("NE0260034052__Application Apportionment Issued Licence 11.12.2019 11149440.pdf"),
                     DmsPath = "Something to look for"
                 }
+            },
+            {
+                FormattingHelper.StripForComparison("1/25/05/044", NeRegionCode)!,
+                new DmsFileData
+                {
+                    DestinationFileName = "12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf",
+                    FileId = GuidHelper.GetConsistentFileIdFromFilename("12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf"),
+                    DmsPath = "Something to look for"
+                }
             }
         };
     
@@ -2664,7 +2673,11 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         // its a difficult one with some mistakes
 
         // Arrange
+        // Also relies on 12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf
         const string filename = "12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf";
+        
+        // Note - 1/25/04/008 is dated 27/01/2020 and only references 1/25/05/012 in licence history (and references 1/25/03/031/R02)
+        // Where as 1/25/05/044 is dated 31/03/2015 and references 1/25/05/012 in limits (and references 1/25/03/031/R01)
 
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
@@ -2678,9 +2691,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             AbsLicCacheService,
             NaldDataLookupService);
 
-        const string licenceSet1Id = "OTH12504008-12505012";
-        const string licenceSet2Id =
+        const string licenceSet1Id = 
             "LIM12503031R02-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044";
+        const string licenceSet2Id =
+            "LIM12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-12505044";
         const string aggSetId =
             "12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
         

@@ -9203,7 +9203,7 @@ export interface ICumulativeFilterCounts {
 
 export class DefinitionOfYear implements IDefinitionOfYear {
     containedIn?: any[] | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;
@@ -9265,7 +9265,7 @@ export class DefinitionOfYear implements IDefinitionOfYear {
 
 export interface IDefinitionOfYear {
     containedIn?: any[] | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;
@@ -12867,6 +12867,13 @@ export interface INationalGridReference {
     [key: string]: any;
 }
 
+export enum NullableOfAbstractionPeriodType {
+    Unknown = "Unknown",
+    NotApplicable = "NotApplicable",
+    SetPeriod = "SetPeriod",
+    PerYear = "PerYear",
+}
+
 export enum NullableOfCutoffType {
     Unknown = "Unknown",
     NotApplicable = "NotApplicable",
@@ -12985,6 +12992,7 @@ export class OutputListDataItem implements IOutputListDataItem {
     aggregatesCount?: number;
     aggregates?: Aggregate[] | undefined;
     naldHasAggregateCondition?: boolean | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     ocr?: boolean;
     issueDate?: string | undefined;
     naldOrigSignatureDate?: string | undefined;
@@ -13052,6 +13060,7 @@ export class OutputListDataItem implements IOutputListDataItem {
                     this.aggregates!.push(Aggregate.fromJS(item));
             }
             this.naldHasAggregateCondition = _data["naldHasAggregateCondition"];
+            this.definitionOfYear = _data["definitionOfYear"] ? DefinitionOfYear.fromJS(_data["definitionOfYear"]) : undefined as any;
             this.ocr = _data["ocr"];
             this.issueDate = _data["issueDate"];
             this.naldOrigSignatureDate = _data["naldOrigSignatureDate"];
@@ -13129,6 +13138,7 @@ export class OutputListDataItem implements IOutputListDataItem {
                 data["aggregates"].push(item ? item.toJSON() : undefined as any);
         }
         data["naldHasAggregateCondition"] = this.naldHasAggregateCondition;
+        data["definitionOfYear"] = this.definitionOfYear ? this.definitionOfYear.toJSON() : undefined as any;
         data["ocr"] = this.ocr;
         data["issueDate"] = this.issueDate;
         data["naldOrigSignatureDate"] = this.naldOrigSignatureDate;
@@ -13179,6 +13189,7 @@ export interface IOutputListDataItem {
     aggregatesCount?: number;
     aggregates?: Aggregate[] | undefined;
     naldHasAggregateCondition?: boolean | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     ocr?: boolean;
     issueDate?: string | undefined;
     naldOrigSignatureDate?: string | undefined;
@@ -13494,7 +13505,7 @@ export class PeriodOfAbstraction implements IPeriodOfAbstraction {
     pointIds?: string[] | undefined;
     purposeIds?: string[] | undefined;
     timeCutoff?: TimeCutoff | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;
@@ -13582,7 +13593,7 @@ export interface IPeriodOfAbstraction {
     pointIds?: string[] | undefined;
     purposeIds?: string[] | undefined;
     timeCutoff?: TimeCutoff | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;
@@ -15743,7 +15754,7 @@ export interface ITimeCutoff {
 }
 
 export class TimePeriod implements ITimePeriod {
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;
@@ -15794,7 +15805,7 @@ export class TimePeriod implements ITimePeriod {
 }
 
 export interface ITimePeriod {
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     inclusive?: boolean | undefined;

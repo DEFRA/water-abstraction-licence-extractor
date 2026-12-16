@@ -19,11 +19,11 @@ public static class AggregateVerificationMergeHelper
         var aggregates = scrapedAggregateList.ToList();
         var summaries = new List<LicenceSectionItemSummary>();
 
-        foreach (var verification in OrderVerifications(verifications))
+        foreach (var verification in VerificationMergeHelper.OrderVerifications(verifications))
         {
-            UpdateSectionSummaries(summaries, verification);
+            VerificationMergeHelper.UpdateSectionSummaries(summaries, verification);
 
-            if (IsAutoOrRequestBusinessReview(verification.VerificationType))
+            if (VerificationMergeHelper.IsAutoOrRequestBusinessReview(verification.VerificationType))
             {
                 continue;
             }
@@ -46,7 +46,7 @@ public static class AggregateVerificationMergeHelper
 
                     foreach (var staleItemId in staleItemIds)
                     {
-                        SimulateRemoval(summaries, staleItemId);
+                        VerificationMergeHelper.SimulateRemoval(summaries, staleItemId);
                     }
                 }
 
@@ -124,7 +124,7 @@ public static class AggregateVerificationMergeHelper
                         if (noneSummary != null && noneSummary.CurrentVerificationType != "Removed")
                         {
                             // This aggregate contradicts the earlier "confirmed none" state
-                            SimulateRemoval(summaries, NoAggregatesSentinel);
+                            VerificationMergeHelper.SimulateRemoval(summaries, NoAggregatesSentinel);
                         }
                     }
                     catch (Exception ex)
@@ -153,98 +153,6 @@ public static class AggregateVerificationMergeHelper
         return (ids, aggregates, compactedSummaries);
     }
 
-    private static List<LicenceSectionVerification> OrderVerifications(
-        IEnumerable<LicenceSectionVerification> verifications)
-        => verifications
-            .Where(v => v.LicenceSectionItemId is not null)
-            .OrderBy(v => v.CreatedDateTimeUtc)
-            .ToList();
-
-    private static bool IsAutoOrRequestBusinessReview(string? verificationType)
-        => verificationType is "AutoWarn" or "AutoFail"
-            or "RequestBusinessReview";
-
-    private static void UpdateSectionSummaries(List<LicenceSectionItemSummary> sectionSummaries,
-        LicenceSectionVerification verification)
-    {
-        var itemId = verification.LicenceSectionItemId!;
-        var existingSummary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
-
-        if (existingSummary == null)
-        {
-            sectionSummaries.Add(new LicenceSectionItemSummary
-            {
-                LicenceSectionItemId = itemId,
-                VerificationTypes = [verification.VerificationType!],
-                CurrentVerificationType = verification.VerificationType!,
-                VerificationTypesWithNotes = [VerificationMergeHelper.GetVerificationWithNotes(verification)]
-            });
-        }
-        else
-        {
-            // New business review tags should override previous ones - clear the previous ones first
-            if (VerificationMergeHelper.IsBusinessReview(verification.VerificationType))
-            {
-                existingSummary.VerificationTypes = existingSummary.VerificationTypes
-                    .Where(x => !VerificationMergeHelper.IsBusinessReview(x))
-                    .ToArray();
-                
-                existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
-                    .Where(x => !VerificationMergeHelper.IsBusinessReviewWithNotes(x))
-                    .ToArray();
-            }
-
-            existingSummary.CurrentVerificationType = verification.VerificationType!;
-            if (!existingSummary.VerificationTypes.Contains(verification.VerificationType!))
-            {
-                VerificationMergeHelper.AddNewVerificationType(verification, existingSummary);
-            }
-            else
-            {
-                // remove existing and re add
-                existingSummary.VerificationTypes = existingSummary.VerificationTypes
-                    .Where(x => x != verification.VerificationType!)
-                    .ToArray();
-                
-                existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
-                    .Where(x => !VerificationMergeHelper.IsExistingVerificationType(x, verification.VerificationType!))
-                    .ToArray();
-                
-                VerificationMergeHelper.AddNewVerificationType(verification, existingSummary);
-            }
-
-            if (!IsAutoOrRequestBusinessReview(verification.VerificationType))
-            {
-                // Clear the flag, it'll be re-calculated for this verification later
-                existingSummary.IsFlagged = false;
-                existingSummary.FlagReason = null;
-            }
-        }
-    }
-
-    private static void SimulateRemoval(List<LicenceSectionItemSummary> sectionSummaries, string itemId)
-    {
-        var syntheticVerification = new LicenceSectionVerification
-        {
-            LicenceSectionItemId = itemId,
-            VerificationType = "Removed"
-        };
-
-        UpdateSectionSummaries(sectionSummaries, syntheticVerification);
-    }
-
     private static void FlagItemSummary(List<LicenceSectionItemSummary> sectionSummaries, string? itemId, string flagReason)
-    {
-        var summary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
-
-        if (summary != null)
-        {
-            summary.IsFlagged = true;
-            summary.FlagReason = flagReason;
-            return;
-        }
-
-        ConsoleHelper.WriteLine(
-            $"ERROR - {nameof(AggregateVerificationMergeHelper)} - Flag was not set - no summary found for {itemId}");
-    }
+        => VerificationMergeHelper.FlagItemSummary(sectionSummaries, itemId, flagReason, nameof(AggregateVerificationMergeHelper));
 }

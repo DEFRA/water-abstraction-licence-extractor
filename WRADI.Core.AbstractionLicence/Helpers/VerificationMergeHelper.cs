@@ -2,6 +2,7 @@ using System.Collections;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using WALE.ProcessFile.Core.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.Core.AbstractionLicence.Helpers;
@@ -42,8 +43,98 @@ public static class VerificationMergeHelper
             .ToArray();
 
         existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
-            .Append(VerificationMergeHelper.GetVerificationWithNotes(verification))
+            .Append(GetVerificationWithNotes(verification))
             .ToArray();
+    }
+
+    public static List<LicenceSectionVerification> OrderVerifications(
+        IEnumerable<LicenceSectionVerification> verifications)
+        => verifications
+            .Where(v => v.LicenceSectionItemId is not null)
+            .OrderBy(v => v.CreatedDateTimeUtc)
+            .ToList();
+
+    public static bool IsAutoOrRequestBusinessReview(string? verificationType)
+        => verificationType is "AutoWarn" or "AutoFail"
+            or "RequestBusinessReview";
+
+    public static void UpdateSectionSummaries(List<LicenceSectionItemSummary> sectionSummaries,
+        LicenceSectionVerification verification)
+    {
+        var itemId = verification.LicenceSectionItemId!;
+        var existingSummary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
+
+        if (existingSummary == null)
+        {
+            sectionSummaries.Add(new LicenceSectionItemSummary
+            {
+                LicenceSectionItemId = itemId,
+                VerificationTypes = [verification.VerificationType!],
+                CurrentVerificationType = verification.VerificationType!,
+                VerificationTypesWithNotes = [GetVerificationWithNotes(verification)]
+            });
+            return;
+        }
+
+        // New business review tags should override previous ones - clear the previous ones first
+        if (IsBusinessReview(verification.VerificationType))
+        {
+            existingSummary.VerificationTypes = existingSummary.VerificationTypes
+                .Where(x => !IsBusinessReview(x))
+                .ToArray();
+
+            existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
+                .Where(x => !IsBusinessReviewWithNotes(x))
+                .ToArray();
+        }
+
+        existingSummary.CurrentVerificationType = verification.VerificationType!;
+        if (existingSummary.VerificationTypes.Contains(verification.VerificationType!))
+        {
+            // remove existing and re add
+            existingSummary.VerificationTypes = existingSummary.VerificationTypes
+                .Where(x => x != verification.VerificationType!)
+                .ToArray();
+
+            existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
+                .Where(x => !IsExistingVerificationType(x, verification.VerificationType!))
+                .ToArray();
+        }
+
+        AddNewVerificationType(verification, existingSummary);
+
+        if (!IsAutoOrRequestBusinessReview(verification.VerificationType))
+        {
+            // Clear the flag, it'll be re-calculated for this verification later
+            existingSummary.IsFlagged = false;
+            existingSummary.FlagReason = null;
+        }
+    }
+
+    public static void SimulateRemoval(List<LicenceSectionItemSummary> sectionSummaries, string itemId)
+    {
+        var syntheticVerification = new LicenceSectionVerification
+        {
+            LicenceSectionItemId = itemId,
+            VerificationType = "Removed"
+        };
+
+        UpdateSectionSummaries(sectionSummaries, syntheticVerification);
+    }
+
+    public static void FlagItemSummary(List<LicenceSectionItemSummary> sectionSummaries, string? itemId,
+        string flagReason, string source)
+    {
+        var summary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
+
+        if (summary != null)
+        {
+            summary.IsFlagged = true;
+            summary.FlagReason = flagReason;
+            return;
+        }
+
+        ConsoleHelper.WriteLine($"ERROR - {source} - Flag was not set - no summary found for {itemId}");
     }
 
     public static T? DeserializeVerificationValue<T>(string json, out JsonObject? node)

@@ -68,6 +68,7 @@ public static class JsOutputHelper
             LimitsCount = licence.AbstractionLimits.Individual?.Sum(x => x.Limits.Count) ?? 0,
             Aggregates = licence.AbstractionLimits.Aggregates,
             NaldHasAggregateCondition = licence.NaldHasAggregateCondition,
+            DefinitionOfYear = licence.DefinitionOfYear,
             IssueDate = issueDate,
             NaldOrigSignatureDate = naldOrigSignatureDate,
             NaldSignatureDate = naldSignatureDate,
@@ -94,7 +95,8 @@ public static class JsOutputHelper
             new List<IVerificationOutputStrategy>
             {
                 new LinkedLicencesVerificationOutputStrategy(),
-                new AggregatesVerificationOutputStrategy()
+                new AggregatesVerificationOutputStrategy(),
+                new DefinitionOfYearVerificationOutputStrategy()
             }.ToDictionary(s => s.SectionName);
 
         var orderedOutputLines = outputLines
@@ -146,6 +148,7 @@ public static class JsOutputHelper
                 aggregateIds = outputLine.Aggregates?.Select(agg => agg.Id).ToArray() ?? [],
                 aggregates = outputLine.Aggregates,
                 naldHasAggregateCondition = outputLine.NaldHasAggregateCondition,
+                definitionOfYear = outputLine.DefinitionOfYear,
                 ocr = outputLine.Ocr == "OCR",
                 issueDate = outputLine.IssueDate,
                 naldOrigSignatureDate = outputLine.NaldOrigSignatureDate,

@@ -31,6 +31,8 @@ public class OutputListDataItem
     public Aggregate[]? aggregates { get; set; }
 
     public bool? naldHasAggregateCondition { get; set; }
+
+    public DefinitionOfYear? definitionOfYear { get; set; }
     
     public bool ocr { get; set; }
     

@@ -1483,13 +1483,13 @@ public static class AbstractionLicenceSchemaConverter
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 
-        AggregateVariationHelper.SquashTwoLevelVariations(allLicences);
-        AggregateVariationHelper.SquashTwoLevelVariations(returnLicenceSets);
+        AggregateViewHelper.SquashTwoLevelViews(allLicences);
+        AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);
         
         AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
         AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
-        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(allLicences);
+        AggregateViewHelper.SquashTwoLevelViews(allLicences);
         
         AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
         AggregateAssertions.AssertNoMultipleLevelViews(allLicences);

@@ -2691,7 +2691,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             AbsLicCacheService,
             NaldDataLookupService);
 
-        const string licenceSet1Id = "TODO";
+        const string licenceSet1Id = "TODO"; // TODO need to get rid of this group
         const string licenceSet2Licences = "12503031R01-12503031R02-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-12505044";
         const string licenceSet2Id = $"LIM{licenceSet2Licences}";
         const string aggSetId = "12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000";
@@ -2790,7 +2790,6 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("1/25/05/044", licence2.LicenceNumber!.Value);
         
         Assert.Single(licence2.LicenceSets);
-        //Assert.Equal(licenceSet1Id, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(licenceSet2Id, licence2.LicenceSets[0].LicenceSetId);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates);
         Assert.Single(licence2.AbstractionLimits.Aggregates);

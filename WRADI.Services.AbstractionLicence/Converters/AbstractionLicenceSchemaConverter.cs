@@ -150,7 +150,8 @@ public static class AbstractionLicenceSchemaConverter
                 matchesResult.RegionCode,
                 noneSchemaData,
                 lookupConfiguration,
-                naldDataLookupService);
+                naldDataLookupService,
+                licenceVersion.IssueDate);
 
         var companyNameMatch = matchesResult.Matches!
             .FirstOrDefault(result => result.LabelGroupName == "Company");
@@ -228,9 +229,9 @@ public static class AbstractionLicenceSchemaConverter
                 naldAbstractionDataLine,
                 noneSchemaData,
                 lookupConfiguration,
-                cacheService,
                 naldDataLookupService,
-                individual);
+                individual,
+                licenceVersion.IssueDate);
 
             sectionDataDict.Add(sectionToLookAt, sectionData);
         }
@@ -1167,7 +1168,7 @@ public static class AbstractionLicenceSchemaConverter
 
             foreach (var aggregate in aggregatesWithLinkedLicences)
             {
-                var licenceSet = CreateLicenceSet(
+                var licenceSet = LicenceSetHelper.CreateLicenceSet(
                     [aggregate],
                     licence,
                     LicenceSetType.LicencesGroupedByAbstractionLimits,
@@ -1179,9 +1180,9 @@ public static class AbstractionLicenceSchemaConverter
                     continue;
                 }
 
-                var variations = new List<AggregateVariation>();
-                variations.AddRange(aggregate.Variations ?? []);
-                variations.AddRange(issuedAggregatesWithLinkedLicences
+                var allViews = AggregateHelper.ExtractExistingViews(aggregate);
+                
+                allViews.AddRange(issuedAggregatesWithLinkedLicences
                     .Select(agg =>
                     {
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
@@ -1191,14 +1192,14 @@ public static class AbstractionLicenceSchemaConverter
                             out var likeness,
                             out var reasons))
                         {
-                            return null;
+                            return (null, null);
                         }
 
                         // They are identical, so set the parent to have the IsAsIssued property set
                         if (likeness == 100 && reasons.Length == 0)
                         {
                             aggregate.IsAsIssued = true;
-                            return null;
+                            return (null, null);
                         }
                         
                         aggregate.IsAsIssued = false;
@@ -1210,37 +1211,36 @@ public static class AbstractionLicenceSchemaConverter
                             : "This is the aggregate as they were written in the issued licence, with follow-" +
                               "on linked licences (as does not contain legal text allowing this)";
                         
-                        var reasonsExpanded = new List<AggregateDifferenceReason>
+                        var reasonsExpanded = new List<AggregateDifference>
                         {
                             new()
                             {
-                                Name = AggregateDifferenceReasonName.AsIssued,
+                                Name = AggregateDifferenceName.AsIssued,
                                 Detail = [detailWithLegalText]
                             }
                         };
                         reasonsExpanded.AddRange(reasons);
 
-                        return AggregateVariation.FromAggregate(
+                        var view = AggregateView.FromAggregate(
                             agg,
                             reasonsExpanded.ToArray(),
                             likeness);
+                        
+                        return (view, AggregateViewHelper.GetViewKey(agg, licence));
                     })
-                    .Where(agg => agg != null)!);
+                    .Where(agg => agg.view != null));
                 
-                if (variations.Count >= 1)
-                {
-                    aggregate.Variations = variations.ToArray();
-                }
+                AggregateViewHelper.SetViewProperties(aggregate, allViews);
                 
                 var returnLimitsLicenceSets = returnLicenceSets
                     .Where(ls => ls.LicenceSetType == LicenceSetType.LicencesGroupedByAbstractionLimits)
                     .ToList();
                 
-                if (returnLimitsLicenceSets.Any(ls => AreLicenceSetsSimilarEnoughToGroup(ls, licenceSet, out _, out _)))
+                if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(ls, licenceSet, out _, out _)))
                 {
                     LicenceSetDifferenceReason[] licenceSetReasons = [];
                     
-                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => AreLicenceSetsSimilarEnoughToGroup(
+                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
                         ls,
                         licenceSet,
                         out _,
@@ -1271,68 +1271,83 @@ public static class AbstractionLicenceSchemaConverter
                         agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
                     {
                         var percentageLikeness = (int?)null;
-                        AggregateDifferenceReason[] variationReasons = [];
+                        AggregateDifference[] differenceReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out variationReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
 
-                        existingIsSubSet = variationReasons
-                            .Any(r => r.Name == AggregateDifferenceReasonName.AdditionalLinkedLicences);
-
-                        variations = [];
-                        variations.AddRange(primary.Variations ?? []);
+                        var aggregateNeedsUpdating = false;
+                        var isIdentical = percentageLikeness == 100 && differenceReasons.Length == 0;
                         
-                        if (existingIsSubSet)
+                        if (!isIdentical)
                         {
+                            var sourceIsNewer = differenceReasons
+                                .Any(r => r.Name is AggregateDifferenceName.IsNewer
+                                    or AggregateDifferenceName.IsNewerButOtherwiseIdentical);
+
+                            var hasAdditionalLinkedLicences = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+
+                            aggregateNeedsUpdating = sourceIsNewer || hasAdditionalLinkedLicences;
+                        }
+                        
+                        allViews = AggregateHelper.ExtractExistingViews(primary);
+                        
+                        if (aggregateNeedsUpdating)
+                        {
+                            var updateLicences = percentageLikeness != 100;
+                            
+                            var view2 = AggregateView.FromAggregate(
+                                primary,
+                                differenceReasons,
+                                percentageLikeness);
+
+                            allViews.Add((view2, AggregateViewHelper.GetViewKey(primary, licence)));
+                            
+                            // Fix up all views
+                            foreach (var view in allViews)
+                            {
+                                AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                    aggregate,
+                                    view.Item1!,
+                                    ReasonPerspective.View,
+                                    out percentageLikeness,
+                                    out differenceReasons);
+
+                                view.Item1!.Differences = differenceReasons;
+                                view.Item1!.PercentageSimilarity = percentageLikeness;
+                            }
+                            // Fix up all views
+                            
                             // Use new set as it's a superset
                             var previouslyMatched = primary;
-                            primary = aggregate.Clone();
-                            primary.IsAsIssued = false;
-
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            primary = AggregateViewHelper.MergeIntoNewAggregate(
                                 previouslyMatched,
-                                primary,
-                                ReasonPerspective.Aggregate,
-                                out percentageLikeness,
-                                out variationReasons);
-                            
-                            variations.Add(AggregateVariation.FromAggregate(
-                                previouslyMatched,
-                                variationReasons,
-                                percentageLikeness));
-                            
-                            // Update licence aggregate set
-                            var newAggregateSet = matchingLicenceSet.AggregateSets.ToList();
-                            newAggregateSet.Remove(previouslyMatched);
-                            newAggregateSet.Add(primary);
-                                
-                            matchingLicenceSet.AggregateSets = newAggregateSet.ToArray();
-                            
-                            // Update licence aggregates
-                            var newLicenceAggregates = licence.AbstractionLimits.Aggregates.ToList();
-                            newLicenceAggregates.Remove(previouslyMatched);
-
-                            licence.AbstractionLimits.Aggregates = newLicenceAggregates.ToArray();
-                            
-                            AggregateVariationHelper.SwapOutInstancesOfAggregates(
+                                aggregate,
+                                licence,
+                                matchingLicenceSet,
+                                allViews,
                                 allLicences,
-                                previouslyMatched,
-                                primary);
+                                updateLicences);
                         }
                         else
                         {
-                            var previouslyMatched = primary;
-                            primary = aggregate;
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                primary,
+                                aggregate,
+                                ReasonPerspective.View,
+                                out percentageLikeness,
+                                out differenceReasons);
                             
-                            var variation = AggregateVariation.FromAggregate(
-                                previouslyMatched,
-                                variationReasons,
+                            var view = AggregateView.FromAggregate(
+                                aggregate,
+                                differenceReasons,
                                 percentageLikeness);
-                            
-                            variations.Add(variation);
+
+                            allViews.Add((view, AggregateViewHelper.GetViewKey(primary, licence)));
                         }
 
-                        primary.Variations = variations.ToArray();
+                        AggregateViewHelper.SetViewProperties(primary, allViews);
                         continue;
                     }
 
@@ -1468,18 +1483,17 @@ public static class AbstractionLicenceSchemaConverter
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 
-
-
-        AggregateVariationHelper.SquashTwoLevelVariations(allLicences);
-        AggregateVariationHelper.SquashTwoLevelVariations(returnLicenceSets);
+        AggregateViewHelper.SquashTwoLevelViews(allLicences);
+        AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);
         
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
-        AggregateVariationHelper.AddVariationsToLicenceAggregates(allLicences);
+        AggregateViewHelper.SquashTwoLevelViews(allLicences);
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(allLicences);
         
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
         var licencesGroupedByAbstractionLimitsLicenceSets = returnLicenceSets
             .Where(ls =>
@@ -1492,8 +1506,8 @@ public static class AbstractionLicenceSchemaConverter
             allLicences,
             licencesGroupedByAbstractionLimitsLicenceSets);
 
-        AggregateAssertions.AssertNoMultipleLevelVariations(returnLicenceSets);
-        AggregateAssertions.AssertNoMultipleLevelVariations(allLicences);
+        AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
+        AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
         // Populate licence.LicenceSets collection
         foreach (var licence in allLicences)
@@ -1560,226 +1574,21 @@ public static class AbstractionLicenceSchemaConverter
         LinkedLicenceAssertions.AssertOrFixNoLicenceIsLinkedToItself(allLicences, true);
         LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicences);
 
-        AggregateVariationHelper.RemoveDuplicateVariations(allLicences);
+        AggregateViewHelper.RemoveDuplicateViews(allLicences);
 
         AggregateHelper.DeDuplicateAggregates(allLicences);
         AggregateAssertions.AssertNoDuplicateAggregates(allLicences);
 
-        returnLicenceSets = RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
+        returnLicenceSets = LicenceSetHelper.RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
             returnLicenceSets,
             true,
             true,
             primaryLicence.LicenceNumber?.Value);
 
         AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
-        AggregateHelper.MakeAggregatesAlphabetical(returnLicenceSets, allLicences);
+        AggregateHelper.SortAggregatesAlphabetically(returnLicenceSets, allLicences);
         
         return returnLicenceSets;
-    }
-
-    private static LicenceSet? CreateLicenceSet(
-        Aggregate[] aggregates,
-        Licence licence,
-        LicenceSetType licenceSetType,
-        bool includeLinkedLicences,
-        List<Licence> allLicences)
-    {
-        List<Licence> licencesReferencedInLimits;
-
-        if (includeLinkedLicences)
-        {
-            if (aggregates.Length > 1)
-            {
-                throw new Exception("When including linked licences, there shouldn't be more then one linked licence");
-            }
-            
-            licencesReferencedInLimits = aggregates
-                .SelectMany(agg => agg.LinkedLicences!)
-                .Select(ln => allLicences.FirstOrDefault(l => l.LicenceNumber?.Value == ln))
-                .Where(ln => ln != null)
-                .Select(ln => ln!)
-                .ToList();
-
-            if (licencesReferencedInLimits.Count == 0)
-            {
-                return null;
-            }
-
-            licencesReferencedInLimits.Insert(0, licence);
-
-            // De-dupe, preferring full scrapes
-            licencesReferencedInLimits = licencesReferencedInLimits
-                .GroupBy(l => l.LicenceNumber?.Value)
-                .Select(grp => grp.OrderBy(l => l.Status == ScrapeStatus.Ok ? 0 : 1).First())
-                .ToList();
-
-            LinkedLicenceAssertions.AssertNoDuplicateLicences(licencesReferencedInLimits);
-        }
-        else
-        {
-            licencesReferencedInLimits = [licence];
-        }
-
-        return new LicenceSet
-        {
-            LicenceSetType = licenceSetType,
-            Licences = licencesReferencedInLimits.ToArray(),
-            AggregateSets = aggregates
-        };
-    }
-
-    private static bool AreLicenceSetsSimilarEnoughToGroup(
-        LicenceSet sourceLicenceSet,
-        LicenceSet otherLicenceSet,
-        out int? percentageLikeness,
-        out LicenceSetDifferenceReason[] reasons)
-    {
-        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSet, otherLicenceSet);
-        const int similarCutoff = 90;
-        
-        return percentageLikeness >= similarCutoff;
-    }
-
-    private static (int PercentageLikeness, LicenceSetDifferenceReason[] Reasons) CalculateLicenceSetSimilarity(
-        LicenceSet sourceLicenceSet,
-        LicenceSet otherLicenceSet)
-    {
-        if (sourceLicenceSet.LicenceSetType != otherLicenceSet.LicenceSetType)
-        {
-            return (0, [
-                new LicenceSetDifferenceReason
-                {
-                    Name = LicenceSetDifferenceReasonName.DifferentTypes,
-                    Detail =
-                    [
-                       $"{sourceLicenceSet.LicenceSetId} is {sourceLicenceSet.LicenceSetType}, where as "
-                       + $"{otherLicenceSet.LicenceSetId} is {otherLicenceSet.LicenceSetType}"
-                    ]
-                }]);
-        }
-        
-        if (sourceLicenceSet.LicenceSetId == otherLicenceSet.LicenceSetId)
-        {
-            return (100, []);
-        }
-        
-        var additional = sourceLicenceSet.Licences
-            .Where(ll => otherLicenceSet.Licences.Any(oll => oll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
-            .Select(ll => ll.LicenceNumber?.Value)
-            .ToList();
-
-        var missing = otherLicenceSet.Licences
-            .Where(ll => sourceLicenceSet.Licences.Any(sll => sll.LicenceNumber?.Value == ll.LicenceNumber?.Value) == false)
-            .Select(ll => ll.LicenceNumber?.Value)
-            .ToList();
-
-        if (sourceLicenceSet.Licences.Length == 1 && additional.Count == 1 && missing.Count == 1)
-        {
-            return (0, [
-                new LicenceSetDifferenceReason
-                {
-                    Name = LicenceSetDifferenceReasonName.TotallyDifferent,
-                    Detail =
-                    [
-                        $"{sourceLicenceSet.LicenceSetId} is totally different to {otherLicenceSet.LicenceSetId}"
-                    ]
-                }]);
-        }
-        
-        var reasons = new List<(LicenceSetDifferenceReason Reason, int Instances)>();
-        
-        if (additional.Count > 0)
-        {
-            var additionalStr = string.Join(", ", additional);
-            var isMultiple = additional.Count != 1;
-
-            reasons.Add((new LicenceSetDifferenceReason
-            {
-                Name = LicenceSetDifferenceReasonName.AdditionalLicences,
-                Detail =
-                [
-                    isMultiple
-                        ? $"There are {additional.Count} additional licences ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                        : $"There is {additional.Count} additional licence ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                ]
-            }, additional.Count));
-        }
-
-        if (missing.Count > 0)
-        {
-            var missingStr = string.Join(", ", missing);
-            var isMultiple = missing.Count != 1;
-
-            reasons.Add((new LicenceSetDifferenceReason
-            {
-                Name = LicenceSetDifferenceReasonName.MissingLicences,
-                Detail =
-                [
-                    isMultiple
-                        ? $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licences ({missingStr}) that are in " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                        : $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licence ({missingStr}) that is " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                ]
-            }, missing.Count));
-        }
-        
-        var percentageLikeness = 100;
-        
-        foreach (var reason in reasons)
-        {
-            percentageLikeness -= reason.Reason.Name switch
-            {
-                LicenceSetDifferenceReasonName.MissingLicences
-                    or LicenceSetDifferenceReasonName.AdditionalLicences => 5 * reason.Instances,
-                _ => throw new Exception($"Unknown aggregate type: {reason}")
-            };
-        }
-        
-        var uniqueReasons = reasons
-            .GroupBy(reason => reason.Reason.Name)
-            .Select(group => group.First().Reason)
-            .ToArray();
-        
-        return (percentageLikeness, uniqueReasons);
-    }
-
-    private static List<LicenceSet> RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
-        IEnumerable<LicenceSet> licenceSets,
-        bool applyToLicences,
-        bool applyToLicenceSets,
-        string? keepSingleSetForLicenceNumber = null)
-    {
-        var licenceSetsList = licenceSets.ToList();
-
-        if (applyToLicences)
-        {
-            foreach (var licenceSet in licenceSetsList)
-            {
-                foreach (var licence in licenceSet.Licences)
-                {
-                    var licenceNoneSingleSets = licence.LicenceSets
-                        .Where(ls => ls.LicenceSetType != LicenceSetType.SingleLicenceOnly)
-                        .ToArray();
-
-                    if (licenceNoneSingleSets.Length >= 1)
-                    {
-                        licence.LicenceSets = licenceNoneSingleSets;
-                    }
-                }
-            }
-        }
-
-        if (!applyToLicenceSets)
-        {
-            return licenceSetsList;
-        }
-
-        return LicenceSetHelper.WithRedundantSingleSetsRemoved(
-            licenceSetsList,
-            keepSingleSetForLicenceNumber);
     }
 
     private static async Task<List<Licence>> GetLicenceLinkedFromLinkedLicenceAsync(
@@ -1885,7 +1694,7 @@ public static class AbstractionLicenceSchemaConverter
             {
                 foreach (var superset in supersets)
                 {
-                    // TODO something to do with variations
+                    // TODO something to do with views
                 }
 
                 continue;
@@ -2030,9 +1839,9 @@ public static class AbstractionLicenceSchemaConverter
                         .Where(agg => (licence.AbstractionLimits.Aggregates ?? []).All(agg2 =>
                         {
                             var matchesId = agg2.Id == agg.Id;
-                            var containedInVariations = agg2.Variations?.Any(v => v.Id == agg.Id) == true;
+                            var containedInViews = agg2.OtherLicenceViews?.Any(v => v.Id == agg.Id) == true;
 
-                            return !matchesId && !containedInVariations;
+                            return !matchesId && !containedInViews;
                         }))
                         .ToList();
 
@@ -2374,9 +2183,9 @@ public static class AbstractionLicenceSchemaConverter
         NaldAbstractionData? naldDataLine,
         Dictionary<string, object?> noneSchemaData,
         LookupConfiguration lookupConfiguration,
-        IAbstractionLicenceCacheService cacheService,
         INaldDataLookupService naldDataLookupService,
-        AbstractionLimitGroup[] previouslyFoundIndividualLimits)
+        AbstractionLimitGroup[] previouslyFoundIndividualLimits,
+        DateTime? issuedDate)
     {
         var section = matches
             .FirstOrDefault(result => result.LabelGroupName == sectionName);
@@ -2419,7 +2228,8 @@ public static class AbstractionLicenceSchemaConverter
                     sectionLinkedLicences,
                     noneSchemaData,
                     naldDataLookupService,
-                    previouslyFoundIndividualLimits);
+                    previouslyFoundIndividualLimits,
+                    issuedDate);
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2874,7 +2684,8 @@ public static class AbstractionLicenceSchemaConverter
             int regionCode,
             Dictionary<string, object?> noneSchemaData,
             LookupConfiguration lookupConfiguration,
-            INaldDataLookupService naldDataLookupService)
+            INaldDataLookupService naldDataLookupService,
+            DateTime? issuedDate)
     {
         var abstractionLimitsSection = matches
             .FirstOrDefault(result => result.LabelGroupName == DocumentSectionNames.AbstractionLimits);
@@ -2920,7 +2731,8 @@ public static class AbstractionLicenceSchemaConverter
                 allAggregateLinkedLicences,
                 noneSchemaData,
                 naldDataLookupService,
-                []);
+                [],
+                issuedDate);
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -3010,7 +2822,8 @@ public static class AbstractionLicenceSchemaConverter
         List<LinkedLicence> sectionLinkedLicences,
         Dictionary<string, object?> noneSchemaData,
         INaldDataLookupService naldDataLookupService,
-        AbstractionLimitGroup[] previouslyFoundIndividualLimits)
+        AbstractionLimitGroup[] previouslyFoundIndividualLimits,
+        DateTime? issuedDate)
     {
         var individualGroups = new List<AbstractionLimitGroup>();
 
@@ -3465,6 +3278,8 @@ public static class AbstractionLicenceSchemaConverter
             || abstractionLimitPointSubText.Contains("The quantities detailed below are in aggregate",
                 StringComparison.OrdinalIgnoreCase)
             || abstractionLimitPointSubText.Contains("quantity equal to the difference between",
+                StringComparison.OrdinalIgnoreCase)
+            || abstractionLimitPointSubText.Contains("under this licence and licence number",
                 StringComparison.OrdinalIgnoreCase)
             || abstractionLimitPointSubText.Contains("In aggregate with licence", StringComparison.OrdinalIgnoreCase);
 
@@ -4151,7 +3966,8 @@ public static class AbstractionLicenceSchemaConverter
             TimeCutoff = timeCutoff,
             TimePeriod = timePeriod,
             DocumentIdentifier = documentIdentifier,
-            ContainsLegalText = containsLegalText
+            ContainsLegalText = containsLegalText,
+            IssuedDate = issuedDate
         };
 
         var aggregatePointsLength = completeAggregate.Points.Count(p => p.IsImplicit != true);
@@ -5504,12 +5320,12 @@ public static class AbstractionLicenceSchemaConverter
         LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);
         LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicencesIncludingDuplicates);
 
-        AggregateVariationHelper.RemoveDuplicateVariations(allLicencesIncludingDuplicates);
-        AggregateAssertions.AssertNoDuplicateVariations(allLicencesIncludingDuplicates);
+        AggregateViewHelper.RemoveDuplicateViews(allLicencesIncludingDuplicates);
+        AggregateAssertions.AssertNoDuplicateViews(allLicencesIncludingDuplicates);
 
-        LogStep("duplicate variations");
+        LogStep("duplicate views");
         
-        distinctLicenceSets = RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
+        distinctLicenceSets = LicenceSetHelper.RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
             distinctLicenceSets,
             true,
             false);
@@ -5525,6 +5341,7 @@ public static class AbstractionLicenceSchemaConverter
             LicenceSetType.LicencesGroupedByLineage);
         
         LogStep($"prefer larger sets, {distinctLicenceSets.Count} sets out");
+        AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
 
         return distinctLicenceSets;
     }

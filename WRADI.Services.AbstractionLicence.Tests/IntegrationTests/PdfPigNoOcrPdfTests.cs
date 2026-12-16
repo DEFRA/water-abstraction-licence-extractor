@@ -13,7 +13,6 @@ using WALE.ProcessFile.Services.PdfPig;
 using WALE.ProcessFile.Services.Services;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Interfaces;
-using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Converters;
@@ -365,18 +364,30 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
         Assert.True(licence.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.Equal("2/27/22/265", licence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
+        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_1-C31034", licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences);
+        Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
+        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
         Assert.Null(licence.AbstractionLimits.Aggregates[0].Discrepancies);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations!);
-        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_1-C31034", licence.AbstractionLimits.Aggregates[0].Variations![0].Id);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
-        Assert.Equal(AggregateDifferenceReasonName.DifferentOrderOnly, licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);
-
+        Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_2-C4632", licence.AbstractionLimits.Aggregates[1].Id);
+        Assert.Equal("LIM22722265-NE0270022043", licence.AbstractionLimits.Aggregates[1].LicenceSetId);
+        Assert.Equal("6.2", licence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
+        Assert.Equal("2/27/22/265", licence.AbstractionLimits.Aggregates[1].SourceLicenceNumber);
+        Assert.True(licence.AbstractionLimits.Aggregates[1].IsAsIssued);
+        Assert.Null(licence.AbstractionLimits.Aggregates[1].Discrepancies);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews);
+        Assert.Single(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews!);
+        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_2-C4632", licence.AbstractionLimits.Aggregates[1].OtherLicenceViews![0].Id);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[1].ContainedIn);
+        Assert.Single(licence.AbstractionLimits.Aggregates[1].ContainedIn!);
+        Assert.Equal(4, licence.AbstractionLimits.Aggregates[1].ContainedIn![0].PageNumber);
+        
         // Not a duplicate of 6.1: this is the clause whose co-licence the document misspells.
         var sixTwo = licence.AbstractionLimits.Aggregates!.Single(a => a.DocumentIdentifier == "6.2");
         Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_2-C4632", sixTwo.Id);
@@ -384,7 +395,6 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("2/27/22/265", sixTwo.SourceLicenceNumber);
         Assert.Equal(["NE/027/0022/043"], sixTwo.LinkedLicences);
 
-        
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
     }
@@ -438,21 +448,21 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("6.2", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
         Assert.Equal("NE/026/0034/065", licence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Discrepancies);
-        Assert.Equal(2, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons.Length);
-        Assert.Equal(AggregateDifferenceReasonName.IsSuperset, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Name);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail);
-        Assert.Equal("NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 is a superset of its variations", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[0].Detail[0]);
-        Assert.Equal(AggregateDifferenceReasonName.AdditionalLinkedLicences, licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Name);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail);
-        Assert.Equal("There is 1 more licence (NE/026/0034/068) in the aggregate than in variation NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Discrepancies!.DiscrepancyReasons[1].Detail[0]);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations!);
-        Assert.Equal("NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Variations![0].Id);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons);
-        Assert.Equal(AggregateDifferenceReasonName.MissingLinkedLicences, licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Name);
-        Assert.Single(licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail);
-        Assert.Equal("There is 1 more licence (NE/026/0034/068) in the aggregate than in this variation", licence.AbstractionLimits.Aggregates[0].Variations![0].VariationReasons[0].Detail[0]);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Length);
+        Assert.Equal(AggregateDifferenceName.IsSuperset, licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail);
+        Assert.Equal("NE0260034065-LV2025122220370331-LL-NE0260034066-NE0260034067-NE0260034068-6_2-C23305 is a superset of its views", licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Detail[0]);
+        Assert.Equal(AggregateDifferenceName.AdditionalLinkedLicences, licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[1].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[1].Detail);
+        Assert.Equal("There is 1 more licence (NE/026/0034/068) in the aggregate than in view NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[1].Detail[0]);
+        Assert.Null(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal("NE0260034067-LV2025122220370331-LL-NE0260034065-NE0260034066-6_2-C23305", licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences);
+        Assert.Equal(AggregateDifferenceName.MissingLinkedLicences, licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Name);
+        Assert.Single(licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Detail);
+        Assert.Equal("There is 1 more licence (NE/026/0034/068) in the aggregate than in this view", licence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Detail[0]);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);

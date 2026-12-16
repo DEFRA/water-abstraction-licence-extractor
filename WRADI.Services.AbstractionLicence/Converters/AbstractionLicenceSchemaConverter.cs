@@ -1490,6 +1490,7 @@ public static class AbstractionLicenceSchemaConverter
         AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
         
         AggregateViewHelper.SquashTwoLevelViews(allLicences);
+        AggregateViewHelper.UpdateLicenceAggregatesToBestAndAddViews(allLicences);
         
         AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
         AggregateAssertions.AssertNoMultipleLevelViews(allLicences);

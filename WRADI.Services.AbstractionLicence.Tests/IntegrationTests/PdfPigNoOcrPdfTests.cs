@@ -364,7 +364,6 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
         Assert.True(licence.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.Equal("2/27/22/265", licence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
-        Assert.Null(licence.AbstractionLimits.Aggregates[0].Discrepancies);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
         Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_1-C31034", licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
@@ -372,20 +371,19 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(AggregateDifferenceName.DifferentOrderOnly, licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail);
         Assert.Equal("Aggregates are the same (only different by the perspective of which licence they were found in)", licence.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Detail[0]);
+        Assert.Null(licence.AbstractionLimits.Aggregates[0].Discrepancies);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[0].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[0].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[0].ContainedIn![0].PageNumber);
-        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_2-C4632", licence.AbstractionLimits.Aggregates[1].Id);
+        Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_2-C4632", licence.AbstractionLimits.Aggregates[1].Id);
         Assert.Equal("LIM22722265-NE0270022043", licence.AbstractionLimits.Aggregates[1].LicenceSetId);
         Assert.Equal("6.2", licence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
-        Assert.Equal("NE/027/0022/043", licence.AbstractionLimits.Aggregates[1].SourceLicenceNumber);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[1].Discrepancies);
-        Assert.True(licence.AbstractionLimits.Aggregates[1].Discrepancies!.HasDiscrepancies);
-        Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons);
-        Assert.Equal(AggregateDifferenceName.NoIncomingVersionOfAggregate, licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Name);
-        Assert.Single(licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Detail);
-        Assert.Equal("No accompanying incoming link from 2/27/22/265", licence.AbstractionLimits.Aggregates[1].Discrepancies!.Reasons[0].Detail[0]); // TODO
-        Assert.Null(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews);
+        Assert.Equal("2/27/22/265", licence.AbstractionLimits.Aggregates[1].SourceLicenceNumber);
+        Assert.True(licence.AbstractionLimits.Aggregates[1].IsAsIssued);
+        Assert.Null(licence.AbstractionLimits.Aggregates[1].Discrepancies);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews);
+        Assert.Single(licence.AbstractionLimits.Aggregates[1].OtherLicenceViews!);
+        Assert.Equal("NE0270022043-LV20160630-LL-22722265-6_2-C4632", licence.AbstractionLimits.Aggregates[1].OtherLicenceViews![0].Id);
         Assert.NotNull(licence.AbstractionLimits.Aggregates[1].ContainedIn);
         Assert.Single(licence.AbstractionLimits.Aggregates[1].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[1].ContainedIn![0].PageNumber);

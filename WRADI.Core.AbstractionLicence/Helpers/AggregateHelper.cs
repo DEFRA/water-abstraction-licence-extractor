@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Enums;
+using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
 
@@ -850,14 +852,16 @@ public static class AggregateHelper
             .Distinct()
             .ToList();
         
+        // Does not vary per candidate, and GetCombinedLimitValue walks every limit. Recomputing it
+        // inside the loop made one licence carrying ~20 aggregates take 360s of a 366s run.
+        var combinedValueOfOthers = otherAggregates.Sum(a => a.GetCombinedLimitValue());
+
         foreach (var otherAggregate in otherAggregates)
         {
-            var otherAggregateSetLicenceIds = (otherAggregate.LinkedLicences ?? []).ToList();
-            
-            otherAggregateSetLicenceIds.AddRange(
-                otherAggregates.Select(a => a.SourceLicenceNumber!));
-            
-            otherAggregateSetLicenceIds = otherAggregateSetLicenceIds
+            // Pooling every candidate's source licence let a sibling supply the one this aggregate
+            // was missing, so a group could match on a licence it never names.
+            var otherAggregateSetLicenceIds = (otherAggregate.LinkedLicences ?? [])
+                .Append(otherAggregate.SourceLicenceNumber!)
                 .Distinct()
                 .ToList();
 
@@ -881,9 +885,7 @@ public static class AggregateHelper
             
             var hasMoreLicences = otherAggregateSetLicenceIds.Count > aggregateLinkedLicenceIds.Count;
             
-            var sameCombinedValue = FloatingEqualTo(
-                otherAggregates.Sum(a => a.GetCombinedLimitValue()),
-                aggregate.GetCombinedLimitValue());
+            var sameCombinedValue = FloatingEqualTo(combinedValueOfOthers, aggregate.GetCombinedLimitValue());
             
             if (!notFound
                 && hasMoreLicences
@@ -1146,6 +1148,377 @@ public static class AggregateHelper
 
         return returnList;
     }
+
+
+    public static (AbstractionLimitGroup[] individuals, Aggregate[] aggregates)
+        PromoteAnyIndividualLimitsThatShouldBeAggregates(
+            AbstractionLimitGroup[] individuals,
+            Aggregate[] aggregates,
+            PointOfAbstraction[] points,
+            PurposeOfAbstraction[] purposes,
+            string? licenceNumber,
+            string? licenceVersionId,
+            NaldAbstractionData? naldDataLine)
+    {
+        // TODO should eventually do this for periods
+
+        var multiplePointsInDocument = points.Length > 1;
+        var multiplePurposesInDocument = purposes.Length > 1;
+
+        if (!multiplePointsInDocument && !multiplePurposesInDocument)
+        {
+            return (individuals, aggregates);
+        }
+
+        var countsOfPoints = aggregates
+            .Select(a => a.Points?.Length)
+            .Where(c => c != null)
+            .ToList();
+
+        countsOfPoints.AddRange(individuals
+            .Select(a => a.Points?.Length)
+            .Where(c => c != null)
+            .ToList());
+
+        countsOfPoints = countsOfPoints.Distinct().ToList();
+
+        var countsOfPurposes = aggregates
+            .Select(a => a.Purposes?.Length)
+            .Where(c => c != null)
+            .ToList();
+
+        countsOfPurposes.AddRange(individuals
+            .Select(a => a.Purposes?.Length)
+            .Where(c => c != null)
+            .ToList());
+
+        countsOfPurposes = countsOfPurposes.Distinct().ToList();
+
+        var mixedPointsCounts = countsOfPoints.Count > 1;
+        var mixedPurposesCounts = countsOfPurposes.Count > 1;
+
+        // NALD limits are wanted where they complement a condition in the document, never as an
+        // aggregate of their own. An unmatched one becomes a group stating no point and no
+        // purpose, which both promotion paths below read as covering the whole licence.
+        // A group stating no provenance at all is not a NALD one.
+        bool IsNaldOnly(AbstractionLimitGroup group)
+        {
+            var sources = (group.ContainedIn ?? [])
+                .Concat(group.Limits.SelectMany(limit => limit.ContainedIn ?? []))
+                .Select(containedIn => containedIn.Source)
+                .ToList();
+
+            return sources.Count > 0 && sources.TrueForAll(source => source == InformationSource.Nald);
+        }
+
+        // A licence whose only limit names neither a point nor a purpose covers every one of both,
+        // so it aggregates them. The business labelled 9/40/03/0511/S and 2/27/22/395A that way,
+        // each counting a purpose that exists to serve another. The comparisons below
+        // need a narrower sibling to measure against and there is none.
+        if (individuals.Length == 1
+            && aggregates.Length == 0
+            && !IsNaldOnly(individuals[0])
+            && individuals[0].Points?.Any(x => x.IsImplicit != true) != true
+            && individuals[0].Purposes?.Any(x => x.IsImplicit != true) != true)
+        {
+            return ([], [BuildInLicenceAggregate(individuals[0], licenceNumber, licenceVersionId, naldDataLine)]);
+        }
+
+        if (!mixedPointsCounts && !mixedPurposesCounts)
+        {
+            return (individuals, aggregates);
+        }
+
+        // A group covers what it names; naming nothing means it covers the whole licence, which
+        // is the broadest case rather than the narrowest. Counting raw array length made a clause
+        // naming one point look as wide as the licence, and counting only explicit entries made
+        // the unqualified licence-wide cap look like the narrowest group of all - both promoted
+        // the wrong clauses.
+        var lowestPoints = aggregates
+            .Select(a => EffectiveCount(a.Points?.Count(x => x.IsImplicit != true), points.Length))
+            .Concat(individuals.Select(a =>
+                EffectiveCount(a.Points?.Count(x => x.IsImplicit != true), points.Length)))
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
+
+        var lowestPurposes = aggregates
+            .Select(a => EffectiveCount(a.Purposes?.Count(x => x.IsImplicit != true), purposes.Length))
+            .Concat(individuals.Select(a =>
+                EffectiveCount(a.Purposes?.Count(x => x.IsImplicit != true), purposes.Length)))
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
+
+        var newIndividuals = new List<AbstractionLimitGroup>();
+        var newAggregates = new List<Aggregate>();
+
+        // An aggregate sits in the condition that holds the limits, 6 or 7 depending on the
+        // template. A limit from another condition restricts something else, not the licence.
+        // The section can run past its end into later conditions, which can outnumber the real
+        // limits, so only groups stating a quantity get a vote.
+        var limitsCondition = individuals
+            .Where(group => group.Limits.Count > 0)
+            .Select(group => LimitQualifierHelper.LeadingClauseNumber(group.DocumentIdentifier))
+            .Concat(aggregates
+                .Where(group => group.Limits?.Count > 0)
+                .Select(group => LimitQualifierHelper.LeadingClauseNumber(group.DocumentIdentifier)))
+            .Where(condition => condition != null)
+            .GroupBy(condition => condition)
+            .OrderByDescending(group => group.Count())
+            .Select(group => group.Key)
+            .FirstOrDefault();
+
+        AggregateTraceHelper.Promotion(
+            licenceNumber,
+            lowestPoints,
+            lowestPurposes,
+            limitsCondition,
+            individuals
+                .Select(g => (g.DocumentIdentifier,
+                    g.Points?.Count(x => x.IsImplicit != true) ?? 0,
+                    g.Purposes?.Count(x => x.IsImplicit != true) ?? 0,
+                    false))
+                .Concat(aggregates.Select(g => (g.DocumentIdentifier,
+                    g.Points?.Count(x => x.IsImplicit != true) ?? 0,
+                    g.Purposes?.Count(x => x.IsImplicit != true) ?? 0,
+                    true))));
+
+        foreach (var individual in individuals)
+        {
+            if (IsNaldOnly(individual))
+            {
+                newIndividuals.Add(individual);
+                continue;
+            }
+
+            if (limitsCondition != null
+                && LimitQualifierHelper.LeadingClauseNumber(individual.DocumentIdentifier) is { } condition
+                && condition != limitsCondition)
+            {
+                newIndividuals.Add(individual);
+                continue;
+            }
+
+            if (mixedPointsCounts)
+            {
+                var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
+
+                var multipleExplicitIndividualPointsSet = individualExplicitPointsCount >= 2;
+                var morePointsSetThenAnotherAggregate =
+                    EffectiveCount(individualExplicitPointsCount, points.Length) > lowestPoints;
+
+                // Aggregating points means something when there is one purpose to aggregate them
+                // over, or when the group names its own purpose (2/27/22/395A's per-purpose caps).
+                var onePurposeOnLicence = purposes.Length == 1;
+                var groupStatesItsOwnPurpose =
+                    individual.Purposes?.Any(x => x.IsImplicit != true) == true;
+
+                if (multipleExplicitIndividualPointsSet
+                    || (morePointsSetThenAnotherAggregate
+                        && (onePurposeOnLicence || groupStatesItsOwnPurpose)))
+                {
+
+                    var pointsLoop = individual.Points;
+                    var isAllPoints = individual.Points?.Length == points.Length;
+
+                    if (isAllPoints)
+                    {
+                        var areExplicit = individualExplicitPointsCount == points.Length;
+
+                        pointsLoop = points
+                            .Select(p => new Point
+                            {
+                                Id = p.Id,
+                                Description = p.Description,
+                                IsImplicit = !areExplicit
+                            })
+                            .ToArray();
+                    }
+
+                    newAggregates.Add(new Aggregate
+                    {
+                        Points = pointsLoop,
+                        Purposes = individual.Purposes,
+                        TimePeriod = individual.TimePeriod,
+                        TimeCutoff = individual.TimeCutoff,
+                        DocumentIdentifier = individual.DocumentIdentifier,
+                        Limits = individual.Limits,
+                        SourceLicenceNumber = licenceNumber,
+                        SourceLicenceVersionId = licenceVersionId,
+                        PrimaryType = PrimaryType.InLicence,
+                        NaldType = GetNaldType(naldDataLine),
+                        ContainsLegalText = individual.ContainsLegalText
+                    });
+
+                    continue;
+                }
+            }
+
+            if (mixedPurposesCounts)
+            {
+                var individualExplicitPurposesCount = individual.Purposes?.Count(p => p.IsImplicit != true);
+
+                var multipleExplicitIndividualPurposesSet = individualExplicitPurposesCount >= 2;
+                var morePurposesSetThenAnotherAggregate =
+                    EffectiveCount(individualExplicitPurposesCount, purposes.Length) > lowestPurposes;
+
+                // Aggregating purposes only means something when there is one point to aggregate
+                // them over. With several points, a group covering every purpose at one point is a
+                // point-individual - which is all eight of 6.4 to 6.11 on NE/027/0024/021/R02.
+                var onePointOnLicence = points.Length == 1;
+
+                if (multipleExplicitIndividualPurposesSet
+                    || (morePurposesSetThenAnotherAggregate && onePointOnLicence))
+                {
+
+                    var purposesLoop = individual.Purposes;
+                    var isAllPurposes = individual.Purposes?.Length == purposes.Length;
+
+                    if (isAllPurposes)
+                    {
+                        var areExplicit = individualExplicitPurposesCount == purposes.Length;
+
+                        purposesLoop = purposes
+                            .Select(p => new Purpose
+                            {
+                                Id = p.Id,
+                                Description = p.Description,
+                                IsImplicit = !areExplicit
+                            })
+                            .ToArray();
+                    }
+
+                    newAggregates.Add(new Aggregate
+                    {
+                        Points = individual.Points,
+                        Purposes = purposesLoop,
+                        TimePeriod = individual.TimePeriod,
+                        TimeCutoff = individual.TimeCutoff,
+                        DocumentIdentifier = individual.DocumentIdentifier,
+                        Limits = individual.Limits,
+                        SourceLicenceNumber = licenceNumber,
+                        SourceLicenceVersionId = licenceVersionId,
+                        PrimaryType = PrimaryType.InLicence,
+                        NaldType = GetNaldType(naldDataLine),
+                        ContainsLegalText = individual.ContainsLegalText
+                    });
+
+                    continue;
+                }
+            }
+
+            newIndividuals.Add(individual);
+        }
+
+        // The same guard, applied to aggregates the converter has already made rather than only
+        // to promotion candidates. 9/40/03/0511/S arrives with 9.1 an aggregate while its limits
+        // sit in condition 6, and nothing was looking at it.
+        foreach (var aggregate in aggregates)
+        {
+            var aggregateCondition =
+                LimitQualifierHelper.LeadingClauseNumber(aggregate.DocumentIdentifier);
+
+            // No clause number at all, while the rest of the document is numbered, is a schedule
+            // heading the section ran into - which is why null must fail this comparison too. The
+            // promotion candidates above deliberately keep the opposite rule: applying this one
+            // there suppresses a real unnumbered aggregate for every spurious one it removes.
+            if (limitsCondition != null && aggregateCondition != limitsCondition)
+            {
+                newIndividuals.Add(aggregate);
+                continue;
+            }
+
+            newAggregates.Add(aggregate);
+        }
+
+        AggregateTraceHelper.Result(
+            licenceNumber,
+            newAggregates.Select(a => (
+                a.DocumentIdentifier,
+                a.PrimaryType.ToString(),
+                a.Limits.Select(l => $"{l.Value} {l.Units}/{l.PeriodType}"),
+                a.TimePeriod == null
+                    ? null
+                    : $"{a.TimePeriod.StartDate}..{a.TimePeriod.EndDate}/{a.TimePeriod.PeriodType}"
+                      + $" cutoff={a.TimeCutoff?.CutoffType}:{a.TimeCutoff?.Date}")));
+
+        return (newIndividuals.ToArray(), newAggregates.ToArray());
+    }
+
+    public static string? GetNaldType(NaldAbstractionData? naldDataLine)
+    {
+        var naldAggregateCondition = naldDataLine?.AggregateConditions;
+
+        return naldAggregateCondition?.Count > 0 && !string.IsNullOrEmpty(naldAggregateCondition[0].Condition)
+            ? naldAggregateCondition[0].Condition
+            : null;
+    }
+
+    /// A group is split only at "and licence" and "so that no more", so without this a clause
+    /// sitting before an aggregate clause inherits its text, its purposes and its points - which
+    /// is what makes those clauses read as aggregates.
+    public static (int Page, int Line)? NextClauseStart(
+        IReadOnlyList<DocumentLine>? lines,
+        string? documentIdentifier)
+    {
+        if (lines == null || string.IsNullOrEmpty(documentIdentifier))
+        {
+            return null;
+        }
+
+        var seenOwnClause = false;
+
+        foreach (var line in lines)
+        {
+            var match = Regex.Match(line.Text.TrimStart(), @"^[0-9]+\.[0-9]+(\.[0-9]+)*");
+
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            if (!seenOwnClause)
+            {
+                seenOwnClause = match.Value == documentIdentifier;
+                continue;
+            }
+
+            // Only a sibling clause ends this one. A bare cross-reference to another section,
+            // "2.1" on its own line, otherwise truncates the clause before its own limits.
+            if (match.Value != documentIdentifier
+                && match.Value.Split('.')[0] == documentIdentifier.Split('.')[0])
+            {
+                return (line.PageNumber, line.LineNumber);
+            }
+        }
+
+        return null;
+    }
+
+    public static bool IsBefore(int page, int line, (int Page, int Line) limit) =>
+        page < limit.Page || (page == limit.Page && line < limit.Line);
+
+    private static Aggregate BuildInLicenceAggregate(
+        AbstractionLimitGroup group,
+        string? licenceNumber,
+        string? licenceVersionId,
+        NaldAbstractionData? naldDataLine) =>
+        new()
+        {
+            Points = group.Points,
+            Purposes = group.Purposes,
+            TimePeriod = group.TimePeriod,
+            TimeCutoff = group.TimeCutoff,
+            DocumentIdentifier = group.DocumentIdentifier,
+            Limits = group.Limits,
+            SourceLicenceNumber = licenceNumber,
+            SourceLicenceVersionId = licenceVersionId,
+            PrimaryType = PrimaryType.InLicence,
+            NaldType = GetNaldType(naldDataLine),
+            ContainsLegalText = group.ContainsLegalText
+        };
+
+    private static int EffectiveCount(int? explicitCount, int allCount) =>
+        explicitCount is > 0 ? explicitCount.Value : allCount;
 
     public static void SortAggregatesAlphabetically(List<LicenceSet> licenceSets, IReadOnlyList<Licence> allLicences)
     {

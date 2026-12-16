@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8080/";
+        this.baseUrl = baseUrl ?? "http://localhost:5299/";
     }
 
     /**
@@ -8123,10 +8123,7 @@ export class Aggregate implements IAggregate {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: AggregateView | undefined;
-    otherLicenceViews?: any[] | undefined;
-    historicalViews?: any[] | undefined;
+    variations?: AggregateVariation[] | undefined;
     discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
@@ -8168,17 +8165,10 @@ export class Aggregate implements IAggregate {
                 for (let item of _data["linkedLicences"])
                     this.linkedLicences!.push(item);
             }
-            this.isAsIssued = _data["isAsIssued"];
-            this.issuedDocumentView = _data["issuedDocumentView"] ? AggregateView.fromJS(_data["issuedDocumentView"]) : undefined as any;
-            if (Array.isArray(_data["otherLicenceViews"])) {
-                this.otherLicenceViews = [] as any;
-                for (let item of _data["otherLicenceViews"])
-                    this.otherLicenceViews!.push(item);
-            }
-            if (Array.isArray(_data["historicalViews"])) {
-                this.historicalViews = [] as any;
-                for (let item of _data["historicalViews"])
-                    this.historicalViews!.push(item);
+            if (Array.isArray(_data["variations"])) {
+                this.variations = [] as any;
+                for (let item of _data["variations"])
+                    this.variations!.push(AggregateVariation.fromJS(item));
             }
             this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
@@ -8235,17 +8225,10 @@ export class Aggregate implements IAggregate {
             for (let item of this.linkedLicences)
                 data["linkedLicences"].push(item);
         }
-        data["isAsIssued"] = this.isAsIssued;
-        data["issuedDocumentView"] = this.issuedDocumentView ? this.issuedDocumentView.toJSON() : undefined as any;
-        if (Array.isArray(this.otherLicenceViews)) {
-            data["otherLicenceViews"] = [];
-            for (let item of this.otherLicenceViews)
-                data["otherLicenceViews"].push(item);
-        }
-        if (Array.isArray(this.historicalViews)) {
-            data["historicalViews"] = [];
-            for (let item of this.historicalViews)
-                data["historicalViews"].push(item);
+        if (Array.isArray(this.variations)) {
+            data["variations"] = [];
+            for (let item of this.variations)
+                data["variations"].push(item ? item.toJSON() : undefined as any);
         }
         data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
@@ -8287,10 +8270,7 @@ export interface IAggregate {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: AggregateView | undefined;
-    otherLicenceViews?: any[] | undefined;
-    historicalViews?: any[] | undefined;
+    variations?: AggregateVariation[] | undefined;
     discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
@@ -8385,7 +8365,6 @@ export enum AggregateDifferenceReasonName {
     TimePeriodIsDifferent = "TimePeriodIsDifferent",
     NoIncomingVersionOfAggregateNotAllLicencesAvailable = "NoIncomingVersionOfAggregateNotAllLicencesAvailable",
     NoIncomingVersionOfAggregate = "NoIncomingVersionOfAggregate",
-    AsIssued = "AsIssued",
 }
 
 export class AggregateDiscrepancies implements IAggregateDiscrepancies {
@@ -8448,8 +8427,8 @@ export interface IAggregateDiscrepancies {
     [key: string]: any;
 }
 
-export class AggregateView implements IAggregateView {
-    differenceReasons?: AggregateDifferenceReason[];
+export class AggregateVariation implements IAggregateVariation {
+    variationReasons?: AggregateDifferenceReason[];
     percentageSimilarity?: number | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
@@ -8460,218 +8439,7 @@ export class AggregateView implements IAggregateView {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: AggregateView | undefined;
-    otherLicenceViews?: AggregateView2[] | undefined;
-    historicalViews?: any[] | undefined;
-    discrepancies?: any | undefined;
-    description?: string | undefined;
-    documentIdentifier?: string | undefined;
-    timePeriod?: any | undefined;
-    timeCutoff?: any | undefined;
-    limits?: any[];
-    containedIn?: any[] | undefined;
-    containsLegalText?: boolean | undefined;
-    points?: any[] | undefined;
-    purposes?: any[] | undefined;
-
-    [key: string]: any;
-
-    constructor(data?: IAggregateView) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            if (Array.isArray(_data["differenceReasons"])) {
-                this.differenceReasons = [] as any;
-                for (let item of _data["differenceReasons"])
-                    this.differenceReasons!.push(AggregateDifferenceReason.fromJS(item));
-            }
-            this.percentageSimilarity = _data["percentageSimilarity"];
-            this.id = _data["id"];
-            this.licenceSetId = _data["licenceSetId"];
-            this.sourceLicenceNumber = _data["sourceLicenceNumber"];
-            this.sourceLicenceVersionId = _data["sourceLicenceVersionId"];
-            this.isExplicitlyAggregate = _data["isExplicitlyAggregate"];
-            this.primaryType = _data["primaryType"];
-            this.subType = _data["subType"];
-            this.naldType = _data["naldType"];
-            if (Array.isArray(_data["linkedLicences"])) {
-                this.linkedLicences = [] as any;
-                for (let item of _data["linkedLicences"])
-                    this.linkedLicences!.push(item);
-            }
-            this.isAsIssued = _data["isAsIssued"];
-            this.issuedDocumentView = _data["issuedDocumentView"] ? AggregateView.fromJS(_data["issuedDocumentView"]) : undefined as any;
-            if (Array.isArray(_data["otherLicenceViews"])) {
-                this.otherLicenceViews = [] as any;
-                for (let item of _data["otherLicenceViews"])
-                    this.otherLicenceViews!.push(AggregateView2.fromJS(item));
-            }
-            if (Array.isArray(_data["historicalViews"])) {
-                this.historicalViews = [] as any;
-                for (let item of _data["historicalViews"])
-                    this.historicalViews!.push(item);
-            }
-            this.discrepancies = _data["discrepancies"];
-            this.description = _data["description"];
-            this.documentIdentifier = _data["documentIdentifier"];
-            this.timePeriod = _data["timePeriod"];
-            this.timeCutoff = _data["timeCutoff"];
-            if (Array.isArray(_data["limits"])) {
-                this.limits = [] as any;
-                for (let item of _data["limits"])
-                    this.limits!.push(item);
-            }
-            if (Array.isArray(_data["containedIn"])) {
-                this.containedIn = [] as any;
-                for (let item of _data["containedIn"])
-                    this.containedIn!.push(item);
-            }
-            this.containsLegalText = _data["containsLegalText"];
-            if (Array.isArray(_data["points"])) {
-                this.points = [] as any;
-                for (let item of _data["points"])
-                    this.points!.push(item);
-            }
-            if (Array.isArray(_data["purposes"])) {
-                this.purposes = [] as any;
-                for (let item of _data["purposes"])
-                    this.purposes!.push(item);
-            }
-        }
-    }
-
-    static fromJS(data: any): AggregateView {
-        data = typeof data === 'object' ? data : {};
-        let result = new AggregateView();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        if (Array.isArray(this.differenceReasons)) {
-            data["differenceReasons"] = [];
-            for (let item of this.differenceReasons)
-                data["differenceReasons"].push(item ? item.toJSON() : undefined as any);
-        }
-        data["percentageSimilarity"] = this.percentageSimilarity;
-        data["id"] = this.id;
-        data["licenceSetId"] = this.licenceSetId;
-        data["sourceLicenceNumber"] = this.sourceLicenceNumber;
-        data["sourceLicenceVersionId"] = this.sourceLicenceVersionId;
-        data["isExplicitlyAggregate"] = this.isExplicitlyAggregate;
-        data["primaryType"] = this.primaryType;
-        data["subType"] = this.subType;
-        data["naldType"] = this.naldType;
-        if (Array.isArray(this.linkedLicences)) {
-            data["linkedLicences"] = [];
-            for (let item of this.linkedLicences)
-                data["linkedLicences"].push(item);
-        }
-        data["isAsIssued"] = this.isAsIssued;
-        data["issuedDocumentView"] = this.issuedDocumentView ? this.issuedDocumentView.toJSON() : undefined as any;
-        if (Array.isArray(this.otherLicenceViews)) {
-            data["otherLicenceViews"] = [];
-            for (let item of this.otherLicenceViews)
-                data["otherLicenceViews"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.historicalViews)) {
-            data["historicalViews"] = [];
-            for (let item of this.historicalViews)
-                data["historicalViews"].push(item);
-        }
-        data["discrepancies"] = this.discrepancies;
-        data["description"] = this.description;
-        data["documentIdentifier"] = this.documentIdentifier;
-        data["timePeriod"] = this.timePeriod;
-        data["timeCutoff"] = this.timeCutoff;
-        if (Array.isArray(this.limits)) {
-            data["limits"] = [];
-            for (let item of this.limits)
-                data["limits"].push(item);
-        }
-        if (Array.isArray(this.containedIn)) {
-            data["containedIn"] = [];
-            for (let item of this.containedIn)
-                data["containedIn"].push(item);
-        }
-        data["containsLegalText"] = this.containsLegalText;
-        if (Array.isArray(this.points)) {
-            data["points"] = [];
-            for (let item of this.points)
-                data["points"].push(item);
-        }
-        if (Array.isArray(this.purposes)) {
-            data["purposes"] = [];
-            for (let item of this.purposes)
-                data["purposes"].push(item);
-        }
-        return data;
-    }
-}
-
-export interface IAggregateView {
-    differenceReasons?: AggregateDifferenceReason[];
-    percentageSimilarity?: number | undefined;
-    id?: string | undefined;
-    licenceSetId?: string | undefined;
-    sourceLicenceNumber?: string | undefined;
-    sourceLicenceVersionId?: string | undefined;
-    isExplicitlyAggregate?: boolean | undefined;
-    primaryType?: PrimaryType;
-    subType?: NullableOfSubType | undefined;
-    naldType?: string | undefined;
-    linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: AggregateView | undefined;
-    otherLicenceViews?: AggregateView2[] | undefined;
-    historicalViews?: any[] | undefined;
-    discrepancies?: any | undefined;
-    description?: string | undefined;
-    documentIdentifier?: string | undefined;
-    timePeriod?: any | undefined;
-    timeCutoff?: any | undefined;
-    limits?: any[];
-    containedIn?: any[] | undefined;
-    containsLegalText?: boolean | undefined;
-    points?: any[] | undefined;
-    purposes?: any[] | undefined;
-
-    [key: string]: any;
-}
-
-export class AggregateView2 implements IAggregateView2 {
-    differenceReasons?: AggregateDifferenceReason[];
-    percentageSimilarity?: number | undefined;
-    id?: string | undefined;
-    licenceSetId?: string | undefined;
-    sourceLicenceNumber?: string | undefined;
-    sourceLicenceVersionId?: string | undefined;
-    isExplicitlyAggregate?: boolean | undefined;
-    primaryType?: PrimaryType;
-    subType?: NullableOfSubType | undefined;
-    naldType?: string | undefined;
-    linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: any | undefined;
-    otherLicenceViews?: AggregateView2[] | undefined;
-    historicalViews?: any[] | undefined;
+    variations?: any[] | undefined;
     discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
@@ -8685,7 +8453,7 @@ export class AggregateView2 implements IAggregateView2 {
 
     [key: string]: any;
 
-    constructor(data?: IAggregateView2) {
+    constructor(data?: IAggregateVariation) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -8700,10 +8468,10 @@ export class AggregateView2 implements IAggregateView2 {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            if (Array.isArray(_data["differenceReasons"])) {
-                this.differenceReasons = [] as any;
-                for (let item of _data["differenceReasons"])
-                    this.differenceReasons!.push(AggregateDifferenceReason.fromJS(item));
+            if (Array.isArray(_data["variationReasons"])) {
+                this.variationReasons = [] as any;
+                for (let item of _data["variationReasons"])
+                    this.variationReasons!.push(AggregateDifferenceReason.fromJS(item));
             }
             this.percentageSimilarity = _data["percentageSimilarity"];
             this.id = _data["id"];
@@ -8719,17 +8487,10 @@ export class AggregateView2 implements IAggregateView2 {
                 for (let item of _data["linkedLicences"])
                     this.linkedLicences!.push(item);
             }
-            this.isAsIssued = _data["isAsIssued"];
-            this.issuedDocumentView = _data["issuedDocumentView"];
-            if (Array.isArray(_data["otherLicenceViews"])) {
-                this.otherLicenceViews = [] as any;
-                for (let item of _data["otherLicenceViews"])
-                    this.otherLicenceViews!.push(AggregateView2.fromJS(item));
-            }
-            if (Array.isArray(_data["historicalViews"])) {
-                this.historicalViews = [] as any;
-                for (let item of _data["historicalViews"])
-                    this.historicalViews!.push(item);
+            if (Array.isArray(_data["variations"])) {
+                this.variations = [] as any;
+                for (let item of _data["variations"])
+                    this.variations!.push(item);
             }
             this.discrepancies = _data["discrepancies"] ? AggregateDiscrepancies.fromJS(_data["discrepancies"]) : undefined as any;
             this.description = _data["description"];
@@ -8760,9 +8521,9 @@ export class AggregateView2 implements IAggregateView2 {
         }
     }
 
-    static fromJS(data: any): AggregateView2 {
+    static fromJS(data: any): AggregateVariation {
         data = typeof data === 'object' ? data : {};
-        let result = new AggregateView2();
+        let result = new AggregateVariation();
         result.init(data);
         return result;
     }
@@ -8773,10 +8534,10 @@ export class AggregateView2 implements IAggregateView2 {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        if (Array.isArray(this.differenceReasons)) {
-            data["differenceReasons"] = [];
-            for (let item of this.differenceReasons)
-                data["differenceReasons"].push(item ? item.toJSON() : undefined as any);
+        if (Array.isArray(this.variationReasons)) {
+            data["variationReasons"] = [];
+            for (let item of this.variationReasons)
+                data["variationReasons"].push(item ? item.toJSON() : undefined as any);
         }
         data["percentageSimilarity"] = this.percentageSimilarity;
         data["id"] = this.id;
@@ -8792,17 +8553,10 @@ export class AggregateView2 implements IAggregateView2 {
             for (let item of this.linkedLicences)
                 data["linkedLicences"].push(item);
         }
-        data["isAsIssued"] = this.isAsIssued;
-        data["issuedDocumentView"] = this.issuedDocumentView;
-        if (Array.isArray(this.otherLicenceViews)) {
-            data["otherLicenceViews"] = [];
-            for (let item of this.otherLicenceViews)
-                data["otherLicenceViews"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.historicalViews)) {
-            data["historicalViews"] = [];
-            for (let item of this.historicalViews)
-                data["historicalViews"].push(item);
+        if (Array.isArray(this.variations)) {
+            data["variations"] = [];
+            for (let item of this.variations)
+                data["variations"].push(item);
         }
         data["discrepancies"] = this.discrepancies ? this.discrepancies.toJSON() : undefined as any;
         data["description"] = this.description;
@@ -8834,8 +8588,8 @@ export class AggregateView2 implements IAggregateView2 {
     }
 }
 
-export interface IAggregateView2 {
-    differenceReasons?: AggregateDifferenceReason[];
+export interface IAggregateVariation {
+    variationReasons?: AggregateDifferenceReason[];
     percentageSimilarity?: number | undefined;
     id?: string | undefined;
     licenceSetId?: string | undefined;
@@ -8846,10 +8600,7 @@ export interface IAggregateView2 {
     subType?: NullableOfSubType | undefined;
     naldType?: string | undefined;
     linkedLicences?: string[] | undefined;
-    isAsIssued?: boolean | undefined;
-    issuedDocumentView?: any | undefined;
-    otherLicenceViews?: AggregateView2[] | undefined;
-    historicalViews?: any[] | undefined;
+    variations?: any[] | undefined;
     discrepancies?: AggregateDiscrepancies | undefined;
     description?: string | undefined;
     documentIdentifier?: string | undefined;
@@ -9180,6 +8931,78 @@ export interface ICumulativeFilterCounts {
     status?: number | undefined;
     licenceSectionVerifications?: number | undefined;
     ocr?: number | undefined;
+
+    [key: string]: any;
+}
+
+export class DefinitionOfYear implements IDefinitionOfYear {
+    containedIn?: any[] | undefined;
+    periodType?: number | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    inclusive?: boolean | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IDefinitionOfYear) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["containedIn"])) {
+                this.containedIn = [] as any;
+                for (let item of _data["containedIn"])
+                    this.containedIn!.push(item);
+            }
+            this.periodType = _data["periodType"];
+            this.startDate = _data["startDate"];
+            this.endDate = _data["endDate"];
+            this.inclusive = _data["inclusive"];
+        }
+    }
+
+    static fromJS(data: any): DefinitionOfYear {
+        data = typeof data === 'object' ? data : {};
+        let result = new DefinitionOfYear();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.containedIn)) {
+            data["containedIn"] = [];
+            for (let item of this.containedIn)
+                data["containedIn"].push(item);
+        }
+        data["periodType"] = this.periodType;
+        data["startDate"] = this.startDate;
+        data["endDate"] = this.endDate;
+        data["inclusive"] = this.inclusive;
+        return data;
+    }
+}
+
+export interface IDefinitionOfYear {
+    containedIn?: any[] | undefined;
+    periodType?: number | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    inclusive?: boolean | undefined;
 
     [key: string]: any;
 }
@@ -10304,7 +10127,7 @@ export class Licence implements ILicence {
     periodsOfAbstraction?: PeriodOfAbstraction[];
     meansOfAbstraction?: MeanOfAbstraction[];
     abstractionLimits?: AbstractionLimits;
-    definitionOfYear?: TimePeriod | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     linkedLicences?: LinkedLicence[];
     licenceSets?: LicenceSetReference[];
     noneSchemaData?: any;
@@ -10364,7 +10187,7 @@ export class Licence implements ILicence {
                     this.meansOfAbstraction!.push(MeanOfAbstraction.fromJS(item));
             }
             this.abstractionLimits = _data["abstractionLimits"] ? AbstractionLimits.fromJS(_data["abstractionLimits"]) : undefined as any;
-            this.definitionOfYear = _data["definitionOfYear"] ? TimePeriod.fromJS(_data["definitionOfYear"]) : undefined as any;
+            this.definitionOfYear = _data["definitionOfYear"] ? DefinitionOfYear.fromJS(_data["definitionOfYear"]) : undefined as any;
             if (Array.isArray(_data["linkedLicences"])) {
                 this.linkedLicences = [] as any;
                 for (let item of _data["linkedLicences"])
@@ -10469,7 +10292,7 @@ export interface ILicence {
     periodsOfAbstraction?: PeriodOfAbstraction[];
     meansOfAbstraction?: MeanOfAbstraction[];
     abstractionLimits?: AbstractionLimits;
-    definitionOfYear?: TimePeriod | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     linkedLicences?: LinkedLicence[];
     licenceSets?: LicenceSetReference[];
     noneSchemaData?: any;

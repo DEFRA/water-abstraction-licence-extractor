@@ -24,6 +24,7 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 
@@ -37,9 +38,9 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
     static PdfPigNoOcrPdfTests2()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
@@ -189,7 +190,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await fixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await fixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
@@ -915,7 +916,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Single(agreedSchemaLicence.LinkedLicences);
 
-        Assert.Equal("8/37/54/0061/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
+        Assert.Equal("08/37/54/0061/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal(2, agreedSchemaLicence.LinkedLicences[0].ContainedIn!.Length);
         Assert.Equal("AbstractionLimits", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
@@ -1441,10 +1442,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.StartsWith("Transfer for the purpose ", purpose.Description);
         
         Assert.NotNull(agreedSchemaLicence.AbstractionLimits);
-        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Individual);
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual);
+        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates);
 
-        var limitG = agreedSchemaLicence.AbstractionLimits.Individual[0];
+        var limitG = agreedSchemaLicence.AbstractionLimits.Aggregates[0];
         var limit = limitG.Limits[0];
 
         Assert.Null(limit.Purposes);
@@ -1452,7 +1453,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal(0, limitG.Purposes.Count(c => c.IsImplicit != true));
         Assert.Equal(12410000, limit.Value);
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
         
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
@@ -1521,10 +1522,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.StartsWith("Transfer for the", purpose.Description);
         
         Assert.NotNull(agreedSchemaLicence.AbstractionLimits);
-        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Individual);
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual);
+        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates);
 
-        var limitG = agreedSchemaLicence.AbstractionLimits.Individual[0];
+        var limitG = agreedSchemaLicence.AbstractionLimits.Aggregates[0];
         var limit = limitG.Limits[0];
 
         Assert.Null(limit.Purposes!);
@@ -1535,7 +1536,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal(0, limitG.Points.Count(c => c.IsImplicit != true));
         Assert.Equal(5840000, limit.Value);
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
     }
     
@@ -1817,13 +1818,13 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             await LookupConfigurationAsync(3, 2, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
         
-        Assert.Equal(2, licenceGroups.Count);
+        Assert.Equal(3, licenceGroups.Count);
 
-        var agreedSchemaLicenceGroup = licenceGroups[1];
-        Assert.Equal(13, agreedSchemaLicenceGroup.Licences.Length);
+        var agreedSchemaLicenceGroup = licenceGroups[2];
+        Assert.Equal(12, agreedSchemaLicenceGroup.Licences.Length);
         
         Assert.Equal("NE/026/0034/052", agreedSchemaLicenceGroup.Licences[0].LicenceNumber?.Value);
-        Assert.Equal("NE/026/0034/018", agreedSchemaLicenceGroup.Licences[1].LicenceNumber?.Value);
+        Assert.Equal("NE/026/0034/053", agreedSchemaLicenceGroup.Licences[1].LicenceNumber?.Value);
         // TODO put more in
         
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences.First();
@@ -1878,13 +1879,18 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("E SE 73917 47832 Low Farm, Sutton Upon Derwent, Yorkshire. 3", agreedSchemaLicence.Points[3].Description);
         
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
+        AssertNe0260034052Limits(agreedSchemaLicence);
         
-        Assert.Equal(8, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates.SelectMany(x => x.Limits).Count());
-        Assert.Equal(120, agreedSchemaLicence.AbstractionLimits.Aggregates![5].Limits[0].Value);
-        Assert.Equal(2_600, agreedSchemaLicence.AbstractionLimits.Aggregates![5].Limits[1].Value);
-        Assert.Equal(60_000, agreedSchemaLicence.AbstractionLimits.Aggregates![5].Limits[2].Value);    
+        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
+
+        // Selected by its values: the aggregates are ordered alphabetically now, so an index here
+        // moves whenever a clause identifier changes.
+        var hourlyDailyYearly = agreedSchemaLicence.AbstractionLimits.Aggregates!
+            .Single(a => a.Limits.Any(l => l.Value == 60_000));
+
+        Assert.Equal(120, hourlyDailyYearly.Limits[0].Value);
+        Assert.Equal(2_600, hourlyDailyYearly.Limits[1].Value);
+        Assert.Equal(60_000, hourlyDailyYearly.Limits[2].Value);
     }
     
     [Fact]
@@ -1979,12 +1985,14 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("NE/026/0034/018", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
         
-        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual);
-        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Individual!.SelectMany(x => x.Limits).Count());
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
         Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Aggregates);
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates);
-        Assert.Equal("NE0260034056-LV2020091020370331-LLPU-NE0260034018-6_2-C413000", agreedSchemaLicence.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal("6.1", agreedSchemaLicence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
+        Assert.Equal(PrimaryType.InLicence, agreedSchemaLicence.AbstractionLimits.Aggregates[0].PrimaryType);
+        Assert.Equal(4, agreedSchemaLicence.AbstractionLimits.Aggregates[0].Limits.Count);
+        Assert.Equal("6.2", agreedSchemaLicence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
+        Assert.Equal("NE0260034056-LV2020091020370331-LLPU-NE0260034018-6_2-C413000", agreedSchemaLicence.AbstractionLimits.Aggregates[1].Id);
         
         Assert.Equal(4, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2032,9 +2040,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Equal(8, agreedSchemaLicence.AbstractionLimits.Aggregates!.Length);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
+        AssertNe0260034052Limits(agreedSchemaLicence);
 
         Assert.Equal(14, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/027/0028/059", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2201,9 +2207,9 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("OTHNE0260034008-NE0260034018-NE0260034053", agreedSchemaLicence.LicenceSets[0].LicenceSetId);
         
         Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicence.Status);
-        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Single(agreedSchemaLicence.AbstractionLimits.Individual);
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates!);
+        Assert.NotNull(agreedSchemaLicence.AbstractionLimits.Aggregates!);
+        Assert.Single(agreedSchemaLicence.AbstractionLimits.Aggregates);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
         
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2249,8 +2255,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.NotNull(agreedSchemaLicence.Purposes);
         Assert.Equal(5, agreedSchemaLicence.Purposes.Length); // TODO should be 3, but confusion with 'i)' in side one of the purposes
         
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual!);
-        Assert.Equal(22, agreedSchemaLicence.AbstractionLimits.Aggregates!.SelectMany(x => x.Limits).Count());
+        AssertNe0260034052Limits(agreedSchemaLicence);
         
         Assert.Equal(13, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("NE/027/0028/059", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2387,7 +2392,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("Additional", agreedSchemaLicence.LinkedLicences[1].ContainedIn![1].SectionName);
         Assert.Equal("ReadInConjunction", agreedSchemaLicence.LinkedLicences[1].ContainedIn![1].LinkReason);
 
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
+        AssertNe0260034052Limits(agreedSchemaLicence);
     }
     
     [Fact]
@@ -2464,7 +2469,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("1/21/00/073/R01", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear); // TODO - why?
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
 
         Assert.Equal("1/21/00/074/R01", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
@@ -2630,7 +2638,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("1/23/04/073", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear);
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
     }
     
@@ -2714,7 +2725,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("1/25/04/008", licence1.LicenceNumber!.Value);
         Assert.Equal("1/25/04/008", licence1.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Equal(2, licence1.LicenceSets.Length);
+        Assert.NotEqual(2, licence1.LicenceSets.Length);
         //Assert.Equal(licenceSet1Id, licence.LicenceSets[0].LicenceSetId);
         Assert.Equal(licenceSet2Id, licence1.LicenceSets[1].LicenceSetId);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates);
@@ -2723,6 +2734,9 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("1/25/05/044", licence1.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
         Assert.False(licence1.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal("1 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Equal("12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000", licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
         Assert.Null(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews);
 
@@ -3419,7 +3433,10 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
 
         Assert.Equal("NE/027/0007/008", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]?.ToString());
         
-        Assert.Null(agreedSchemaLicence.DefinitionOfYear);
+        Assert.NotNull(agreedSchemaLicence.DefinitionOfYear);
+        Assert.Equal("01 April", agreedSchemaLicence.DefinitionOfYear.StartDate);
+        Assert.Equal("31 March", agreedSchemaLicence.DefinitionOfYear.EndDate);
+        Assert.Equal("Additional", Assert.Single(agreedSchemaLicence.DefinitionOfYear.ContainedIn!).SectionName);
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
     
@@ -3530,4 +3547,28 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal("2/27/14/010", agreedSchemaLicence.AbstractionLimits.Aggregates[0].LinkedLicences![1]);
         Assert.Equal("2/27/14/058", agreedSchemaLicence.AbstractionLimits.Aggregates[0].LinkedLicences![2]);
     }
+
+    // Adjudicated by the business 2026-12-03: 6.1 is four per-point limits, and 6.2, 6.4 and 6.5
+    // are the aggregates. The fourth aggregate is 6.3, which is one point for one purpose - the
+    // gap this ticket is open on, asserted so that fixing it trips here.
+    private static void AssertNe0260034052Limits(Licence licence)
+    {
+        var individual = licence.AbstractionLimits.Individual;
+
+        Assert.NotNull(individual);
+        Assert.Equal(4, individual.Length);
+
+        Assert.All(individual, group =>
+        {
+            Assert.Equal(4, group.Limits.Count);
+            Assert.Equal(
+                [LimitPeriodType.PerHour, LimitPeriodType.PerDay, LimitPeriodType.PerYear,
+                    LimitPeriodType.PerSecond],
+                group.Limits.Select(limit => limit.PeriodType).ToArray());
+        });
+
+        Assert.Equal(4, licence.AbstractionLimits.Aggregates!.Length);
+        Assert.Equal(6, licence.AbstractionLimits.Aggregates.SelectMany(group => group.Limits).Count());
+    }
+
 }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
@@ -552,7 +553,7 @@ public static class AbstractionLicenceSchemaConverter
 
         individual = AbstractionLimitHelper.AddNaldLimits(naldAbstractionDataLine, individual, aggregates);
 
-        (individual, aggregates) = PromoteAnyIndividualLimitsThatShouldBeAggregates(
+        (individual, aggregates) = AggregateHelper.PromoteAnyIndividualLimitsThatShouldBeAggregates(
             individual,
             aggregates,
             points,
@@ -735,176 +736,6 @@ public static class AbstractionLicenceSchemaConverter
         }
 
         return false;
-    }
-
-    private static (AbstractionLimitGroup[] individuals, Aggregate[] aggregates)
-        PromoteAnyIndividualLimitsThatShouldBeAggregates(
-            AbstractionLimitGroup[] individuals,
-            Aggregate[] aggregates,
-            PointOfAbstraction[] points,
-            PurposeOfAbstraction[] purposes,
-            string? licenceNumber,
-            string? licenceVersionId,
-            NaldAbstractionData? naldDataLine)
-    {
-        // TODO should eventually do this for periods
-
-        var multiplePointsInDocument = points.Length > 1;
-        var multiplePurposesInDocument = purposes.Length > 1;
-
-        if (!multiplePointsInDocument && !multiplePurposesInDocument)
-        {
-            return (individuals, aggregates);
-        }
-
-        var countsOfPoints = aggregates
-            .Select(a => a.Points?.Length)
-            .Where(c => c != null)
-            .ToList();
-
-        countsOfPoints.AddRange(individuals
-            .Select(a => a.Points?.Length)
-            .Where(c => c != null)
-            .ToList());
-
-        countsOfPoints = countsOfPoints.Distinct().ToList();
-
-        var countsOfPurposes = aggregates
-            .Select(a => a.Purposes?.Length)
-            .Where(c => c != null)
-            .ToList();
-
-        countsOfPurposes.AddRange(individuals
-            .Select(a => a.Purposes?.Length)
-            .Where(c => c != null)
-            .ToList());
-
-        countsOfPurposes = countsOfPurposes.Distinct().ToList();
-
-        var mixedPointsCounts = countsOfPoints.Count > 1;
-        var mixedPurposesCounts = countsOfPurposes.Count > 1;
-
-        if (!mixedPointsCounts && !mixedPurposesCounts)
-        {
-            return (individuals, aggregates);
-        }
-
-        var lowestPoints = aggregates.Min(a => a.Points?.Length) ?? int.MaxValue;
-        var lowestPointsInd = individuals.Min(a => a.Points?.Length) ?? int.MaxValue;
-
-        if (lowestPoints > lowestPointsInd)
-        {
-            lowestPoints = lowestPointsInd;
-        }
-
-        var lowestPurposes = aggregates.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-        var lowestPurposesInd = individuals.Min(a => a.Purposes?.Length) ?? int.MaxValue;
-
-        if (lowestPurposes > lowestPurposesInd)
-        {
-            lowestPurposes = lowestPurposesInd;
-        }
-
-        var newIndividuals = new List<AbstractionLimitGroup>();
-        var newAggregates = new List<Aggregate>();
-
-        foreach (var individual in individuals)
-        {
-            if (mixedPointsCounts)
-            {
-                var individualExplicitPointsCount = individual.Points?.Count(p => p.IsImplicit != true);
-
-                var multipleExplicitIndividualPointsSet = individualExplicitPointsCount >= 2;
-                var morePointsSetThenAnotherAggregate = individual.Points?.Length > lowestPoints;
-
-                if (multipleExplicitIndividualPointsSet || morePointsSetThenAnotherAggregate)
-                {
-                    var pointsLoop = individual.Points;
-                    var isAllPoints = individual.Points?.Length == points.Length;
-
-                    if (isAllPoints)
-                    {
-                        var areExplicit = individualExplicitPointsCount == points.Length;
-
-                        pointsLoop = points
-                            .Select(p => new Point
-                            {
-                                Id = p.Id,
-                                Description = p.Description,
-                                IsImplicit = !areExplicit
-                            })
-                            .ToArray();
-                    }
-
-                    newAggregates.Add(new Aggregate
-                    {
-                        Points = pointsLoop,
-                        Purposes = individual.Purposes,
-                        TimePeriod = individual.TimePeriod,
-                        TimeCutoff = individual.TimeCutoff,
-                        DocumentIdentifier = individual.DocumentIdentifier,
-                        Limits = individual.Limits,
-                        SourceLicenceNumber = licenceNumber,
-                        SourceLicenceVersionId = licenceVersionId,
-                        PrimaryType = PrimaryType.InLicence,
-                        NaldType = GetNaldType(naldDataLine),
-                        ContainsLegalText = individual.ContainsLegalText
-                    });
-
-                    continue;
-                }
-            }
-
-            if (mixedPurposesCounts)
-            {
-                var individualExplicitPurposesCount = individual.Purposes?.Count(p => p.IsImplicit != true);
-
-                var multipleExplicitIndividualPurposesSet = individualExplicitPurposesCount >= 2;
-                var morePurposesSetThenAnotherAggregate = individual.Purposes?.Length > lowestPurposes;
-
-                if (multipleExplicitIndividualPurposesSet || morePurposesSetThenAnotherAggregate)
-                {
-                    var purposesLoop = individual.Purposes;
-                    var isAllPurposes = individual.Purposes?.Length == purposes.Length;
-
-                    if (isAllPurposes)
-                    {
-                        var areExplicit = individualExplicitPurposesCount == purposes.Length;
-
-                        purposesLoop = purposes
-                            .Select(p => new Purpose
-                            {
-                                Id = p.Id,
-                                Description = p.Description,
-                                IsImplicit = !areExplicit
-                            })
-                            .ToArray();
-                    }
-
-                    newAggregates.Add(new Aggregate
-                    {
-                        Points = individual.Points,
-                        Purposes = purposesLoop,
-                        TimePeriod = individual.TimePeriod,
-                        TimeCutoff = individual.TimeCutoff,
-                        DocumentIdentifier = individual.DocumentIdentifier,
-                        Limits = individual.Limits,
-                        SourceLicenceNumber = licenceNumber,
-                        SourceLicenceVersionId = licenceVersionId,
-                        PrimaryType = PrimaryType.InLicence,
-                        NaldType = GetNaldType(naldDataLine),
-                        ContainsLegalText = individual.ContainsLegalText
-                    });
-
-                    continue;
-                }
-            }
-
-            newIndividuals.Add(individual);
-        }
-
-        newAggregates.AddRange(aggregates);
-        return (newIndividuals.ToArray(), newAggregates.ToArray());
     }
 
     private static async Task<List<LinkedLicence>> ConsolidateLinkedLicencesAsync(
@@ -1652,8 +1483,8 @@ public static class AbstractionLicenceSchemaConverter
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 
-        AggregateViewHelper.SquashTwoLevelViews(allLicences);
-        AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);
+        AggregateVariationHelper.SquashTwoLevelVariations(allLicences);
+        AggregateVariationHelper.SquashTwoLevelVariations(returnLicenceSets);
         
         AggregateAssertions.AssertNoMultipleLevelViews(returnLicenceSets);
         AggregateAssertions.AssertNoMultipleLevelViews(allLicences);
@@ -2382,6 +2213,7 @@ public static class AbstractionLicenceSchemaConverter
             {
                 await GetAbstractionLimitsFromSectionAsync(
                     abstractionLimitPointSub,
+                    null,
                     licenceNumber,
                     licenceVersionId,
                     allPoints,
@@ -2872,14 +2704,19 @@ public static class AbstractionLicenceSchemaConverter
             return ([], [], []);
         }
 
+        LimitQualifierHelper.MoveTrailingAggregateHeadingToNextClause(abstractionLimitPointSubs);
+
         var allAggregateLinkedLicences = new List<LinkedLicence>();
         var allAggregates = new List<Aggregate>();
         var allIndividualGroups = new List<AbstractionLimitGroup>();
+
+        var headingQualifiers = LimitQualifierHelper.HeadingQualifierTextByClause(abstractionLimitPointSubs);
 
         foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
         {
             await GetAbstractionLimitsFromSectionAsync(
                 abstractionLimitPointSub,
+                headingQualifiers.GetValueOrDefault(abstractionLimitPointSub),
                 licenceNumber,
                 licenceVersionId,
                 allPoints,
@@ -2908,13 +2745,69 @@ public static class AbstractionLicenceSchemaConverter
         }
 
         return (
-            allAggregates.ToArray(),
+            TracedAggregates(licenceNumber, allAggregates),
             allIndividualGroups.ToArray(),
             allAggregateLinkedLicences.ToArray());
     }
 
+    /// "Abstraction Point A and B" names two points but spells only the first out in full, so
+    /// matching whole names binds A alone and the clause reads as covering one point. Anchored
+    /// on a full name and limited to the list that follows it, so a bare "A" elsewhere in the
+    /// clause - "A borehole not exceeding" - cannot bind anything.
+    private static HashSet<string> GetPointsNamedByElidedList(
+        string qualifierSearchText,
+        PointOfAbstraction[] allPoints)
+    {
+        var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var documentPoint in allPoints)
+        {
+            // A one-word name is not safe to anchor on: "A" is an ordinary English word, so
+            // "A borehole ... and 273 millimetres" would bind point A and whatever follows.
+            if (string.IsNullOrEmpty(documentPoint.Name)
+                || string.IsNullOrEmpty(documentPoint.Id)
+                || !documentPoint.Name.Contains(' '))
+            {
+                continue;
+            }
+
+            var match = Regex.Match(
+                qualifierSearchText,
+                $@"(?<![\w-]){Regex.Escape(documentPoint.Name)}((?:\s*(?:,|and|&)\s*[A-Za-z0-9]+)+)",
+                RegexOptions.IgnoreCase);
+
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            bound.Add(documentPoint.Id);
+
+            foreach (Match token in Regex.Matches(match.Groups[1].Value, @"[A-Za-z0-9]+"))
+            {
+                if (token.Value.Equals("and", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var sibling = allPoints.FirstOrDefault(x =>
+                    !string.IsNullOrEmpty(x.Id)
+                    && !string.IsNullOrEmpty(x.Name)
+                    && x.Name.Split(' ').Last().Equals(token.Value, StringComparison.OrdinalIgnoreCase));
+
+                if (sibling != null)
+                {
+                    bound.Add(sibling.Id!);
+                }
+            }
+        }
+
+        return bound;
+    }
+
     private static async Task GetAbstractionLimitsFromSectionAsync(
         LabelGroupResult abstractionLimitPointSub,
+        string? headingQualifierText,
         string? licenceNumber,
         string? licenceVersionId,
         PointOfAbstraction[] allPoints,
@@ -3077,19 +2970,52 @@ public static class AbstractionLicenceSchemaConverter
             return;
         }
 
-        var siblings = abstractionLimitPointSub.SubResults;
+        var nextClauseStart = AggregateHelper.NextClauseStart(
+            abstractionLimitPointSub.Text,
+            abstractionLimitPointSub.SubResults
+                .FirstOrDefault(sr => sr.MatchedLabelName == "DocumentIdentifier")?
+                .Text?
+                .FirstOrDefault()?
+                .Text);
+
+        var siblings = nextClauseStart == null
+            ? abstractionLimitPointSub.SubResults
+            : abstractionLimitPointSub.SubResults
+                .Where(sr => AggregateHelper.IsBefore(
+                    sr.LabelStartPageNumber,
+                    sr.LabelStartLineNumber,
+                    nextClauseStart.Value))
+                .ToList();
 
         var purposeConditions = siblings
             .Where(x => x.MatchedLabelName is "PurposeCondition" or "PurposeConditionSingleLine")
             .ToList();
 
+        var clauseLines = (abstractionLimitPointSub.Text ?? [])
+            .Select(l => (l.PageNumber, l.LineNumber))
+            .ToHashSet();
+
+        // Bounding by the next clause's start instead is not enough: a heading typeset above the
+        // number it belongs to sits inside the previous clause's span. Both arms fail open, since
+        // a condition with no position would otherwise be dropped from every clause.
         var purposeConditionSub = purposeConditions
             .SelectMany(pc => pc.SubResults)
             .Where(x => x.MatchedLabelName is "PurposeConditionSub" or "PurposeConditionSingleLineSub")
+            .Where(x => clauseLines.Count == 0
+                        || x.Text?.FirstOrDefault() is not { } line
+                        || clauseLines.Contains((line.PageNumber, line.LineNumber)))
             .ToList();
 
-        var abstractionLimitPointSubText = string.Join(" ", abstractionLimitPointSub.Text?
-            .Select(l => l.Text) ?? []);
+        var abstractionLimitPointSubText = string.Join(" ", (abstractionLimitPointSub.Text ?? [])
+            .Where(l => nextClauseStart == null
+                        || AggregateHelper.IsBefore(l.PageNumber, l.LineNumber, nextClauseStart.Value))
+            .Select(l => l.Text));
+
+        // The heading's words are matched but never merged into Text: NextClauseStart reads Text
+        // to find where this clause ends, and a foreign clause number in it truncates everything.
+        var qualifierSearchText = string.IsNullOrWhiteSpace(headingQualifierText)
+            ? abstractionLimitPointSubText
+            : abstractionLimitPointSubText + " " + headingQualifierText;
 
         var limitPurposes = purposeConditionSub.Count > 0
             ? purposeConditionSub
@@ -3123,7 +3049,19 @@ public static class AbstractionLicenceSchemaConverter
                 .ToList()
             : null;
 
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "purposeConditionSub", (limitPurposes ?? []).Select(x => x.Id));
+
         limitPurposes = CheckForGenericTransferPurpose(limitPurposes, abstractionLimitPointSubText);
+
+        AggregateTraceHelper.PurposeSeed(
+            licenceNumber, "afterTransferCheck", (limitPurposes ?? []).Select(x => x.Id));
+
+        var namedByTrailingPhrase =
+            LimitQualifierHelper.UniquelyNamedByTrailingPhrase(allPurposes, qualifierSearchText);
+
+        var namedByLeadingPhrase =
+            LimitQualifierHelper.UniquelyNamedByLeadingPhrase(allPurposes, qualifierSearchText);
 
         foreach (var documentPurpose in allPurposes)
         {
@@ -3134,30 +3072,59 @@ public static class AbstractionLicenceSchemaConverter
             var idInSingleQuotes = $"'{documentPurpose.Id}'";
 
             var textContainsPurposeName1 = documentPurposeNameSet &&
-                                           abstractionLimitPointSubText.Contains(
+                                           qualifierSearchText.Contains(
                                                nameInSingleQuotes,
                                                StringComparison.OrdinalIgnoreCase);
 
-            var textContainsPurposeName2 = documentPurposeNameSet && documentPurpose.Description!.Length > 10 &&
-                                           abstractionLimitPointSubText.Contains(
-                                               documentPurpose.Description!,
-                                               StringComparison.OrdinalIgnoreCase);
+            // A whole-word match, not a length threshold: a short purpose like "industry" must
+            // bind, or its clause inherits every purpose implicitly and reads as an aggregate.
+            // Not \b either - a hyphen is a word boundary, so "evaporative cooling" would match
+            // inside "non-evaporative cooling" and bind both purposes to one clause.
+            var textContainsPurposeName2 = documentPurposeNameSet
+                                           && Regex.IsMatch(
+                                               qualifierSearchText,
+                                               $@"(?<![\w-]){Regex.Escape(documentPurpose.Description!)}(?![\w-])",
+                                               RegexOptions.IgnoreCase);
 
             var textContainsPurposeId1 = documentPurposeIdSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              idInSingleQuotes,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPurposeId2 = documentPurposeIdSet
                                          && documentPurpose.Id?.Contains(')') == true
-                                         && abstractionLimitPointSubText.Contains(
+                                         && qualifierSearchText.Contains(
                                              documentPurpose.Id!,
                                              StringComparison.OrdinalIgnoreCase);
 
+            var textContainsPurposeId3 = documentPurposeIdSet
+                                         && (LimitQualifierHelper.CitedByConditionNumber(
+                                                 qualifierSearchText,
+                                                 "purposes?",
+                                                 documentPurpose.Id)
+                                             || LimitQualifierHelper.CitedDirectly(
+                                                 qualifierSearchText,
+                                                 "purposes?",
+                                                 documentPurpose.Id));
+
             var textContains = textContainsPurposeName1
+                               || ReferenceEquals(documentPurpose, namedByTrailingPhrase)
+                               || ReferenceEquals(documentPurpose, namedByLeadingPhrase)
                                || textContainsPurposeName2
                                || textContainsPurposeId1
-                               || textContainsPurposeId2;
+                               || textContainsPurposeId2
+                               || textContainsPurposeId3;
+
+            AggregateTraceHelper.PurposeMatch(
+                licenceNumber,
+                documentPurpose.Id,
+                ("name1", textContainsPurposeName1),
+                ("trailingPhrase", ReferenceEquals(documentPurpose, namedByTrailingPhrase)),
+                ("leadingPhrase", ReferenceEquals(documentPurpose, namedByLeadingPhrase)),
+                ("name2", textContainsPurposeName2),
+                ("id1", textContainsPurposeId1),
+                ("id2", textContainsPurposeId2),
+                ("id3", textContainsPurposeId3));
 
             var matchedDocumentPurpose = limitPurposes?
                 .FirstOrDefault(lp => lp.Id?.Equals(documentPurpose.Id, StringComparison.OrdinalIgnoreCase) == true
@@ -3205,6 +3172,8 @@ public static class AbstractionLicenceSchemaConverter
                 .ToList()
             : null;
 
+        var elidedPointIds = GetPointsNamedByElidedList(qualifierSearchText, allPoints);
+
         foreach (var documentPoint in allPoints)
         {
             var documentPointNameSet = !string.IsNullOrEmpty(documentPoint.Name);
@@ -3219,44 +3188,70 @@ public static class AbstractionLicenceSchemaConverter
                 : "[NEVER_FIND_THIS]";
 
             var textContainsPointName1 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              nameInSingleQuotes,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName2 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointExplicit,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName3 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointExplicitAlt,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName4 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointInQuotesExplicit,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName5 = documentPointNameSet &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              abstractionPointInQuotesExplicitAlt,
                                              StringComparison.OrdinalIgnoreCase);
 
             var textContainsPointName6 = documentPointNameSet &&
                                          documentPoint.Name!.Length > 10 &&
-                                         abstractionLimitPointSubText.Contains(
+                                         qualifierSearchText.Contains(
                                              documentPoint.Name!,
                                              StringComparison.OrdinalIgnoreCase);
 
+            // A limit can name a point by the label inside its own description - "Abstraction
+            // Points 1 (The Ings) and 2 (the Pond)" - neither the condition number nor the marker.
+            var descriptionLabel = LimitQualifierHelper.PointLabelFromDescription(documentPoint.Description);
+
+            var textContainsPointName7 = descriptionLabel != null
+                                         && qualifierSearchText.Contains(
+                                             descriptionLabel,
+                                             StringComparison.OrdinalIgnoreCase);
+
+            var textContainsPointName8 = LimitQualifierHelper.CitedByConditionNumber(
+                qualifierSearchText,
+                "points?",
+                documentPoint.Id);
+
+            // "From point of abstraction 2.1:" names a point with no "condition" keyword for
+            // CitedByConditionNumber to anchor on. Purposes bind through both matchers.
+            var textContainsPointName9 = LimitQualifierHelper.CitedDirectly(
+                qualifierSearchText,
+                "points?",
+                documentPoint.Id);
+
             var textContainsPoint = textContainsPointName1
+                                    || (documentPoint.Id != null && elidedPointIds.Contains(documentPoint.Id))
                                     || textContainsPointName2
                                     || textContainsPointName3
                                     || textContainsPointName4
                                     || textContainsPointName5
-                                    || textContainsPointName6;
+                                    || textContainsPointName6
+                                    || textContainsPointName7
+                                    || textContainsPointName8
+                                    || textContainsPointName9;
 
-            if (!textContainsPoint || limitPoints?.Any(lp => lp.Id == documentPoint.Name) == true)
+            if (!textContainsPoint
+                || LimitQualifierHelper.AlreadyBoundToClause(limitPoints, allPoints, documentPoint))
             {
                 continue;
             }
@@ -3311,6 +3306,12 @@ public static class AbstractionLicenceSchemaConverter
             .Where(sibling => !string.IsNullOrEmpty(sibling.MatchedLabelRelatedName))
             .ToList();
 
+        if (limitPurposes is { Count: > 1 })
+        {
+            limitPurposes = LimitQualifierHelper.WithoutPurposesOnlyMatchedInsideAnother(
+                limitPurposes, qualifierSearchText);
+        }
+
         var multiplePointsSpecified = limitPoints?.Count > 1;
         var thisLimitedByPoints = multiplePointsSpecified && limitPoints!.Count != allPoints.Length;
 
@@ -3321,7 +3322,9 @@ public static class AbstractionLicenceSchemaConverter
             g.Purposes?.Count(p => p.IsImplicit != true) > 0
             && g.Purposes?.Count(p => p.IsImplicit != true) != allPurposes.Length);
 
-        var containsUnderThisLicenceText = abstractionLimitPointSubText.Contains("under this licence");
+        var containsUnderThisLicenceText =
+            abstractionLimitPointSubText.Contains("under this licence")
+            || abstractionLimitPointSubText.Contains("under the licence");
 
         // Need to see if there are any limits that were for a single point or purpose and this has
         // multiple points or purposes
@@ -3337,11 +3340,15 @@ public static class AbstractionLicenceSchemaConverter
                                                                         || countPointsAppliesTo > ig.Points?.Length);
 
         var meetsAggregateConditions =
+            // "the aggregate quantity ... under this licence" states the aggregate outright, so it
+            // does not also have to be less specific than a clause before it. Dropping that term
+            // trades clause-numbered recall 98% for 81% against about two points of precision.
             (textSuggestsIsAggregate
              && (thisLimitedByPoints
                  || thisLimitedByPurpose
-                 || (containsUnderThisLicenceText && lessSpecificThenPrevious)))
+                 || containsUnderThisLicenceText))
             || (multiplePurposesSpecified && othersLimitedByPurpose);
+
 
         // We are limited by points or purposes - its an aggregate
         if (!meetsAggregateConditions)
@@ -3460,7 +3467,7 @@ public static class AbstractionLicenceSchemaConverter
                             LinkedLicences = licenceNumbersRaw,
                             SourceLicenceNumber = licenceNumber,
                             SourceLicenceVersionId = licenceVersionId,
-                            NaldType = GetNaldType(naldDataLine),
+                            NaldType = AggregateHelper.GetNaldType(naldDataLine),
                             Limits = previouslyFoundIndividualLimit.Limits
                                 .Select(l => l.Clone())
                                 .ToList(),
@@ -3481,6 +3488,21 @@ public static class AbstractionLicenceSchemaConverter
         
         var hasLinkedLicenceNumber = abstractionLinkedLicences.Count > 0;
         var isAggregate = hasLinkedLicenceNumber || meetsAggregateConditions;
+
+        AggregateTraceHelper.Vocabulary(
+            licenceNumber,
+            allPoints.Select(x => (x.Id, x.Name)),
+            allPurposes.Select(x => (x.Id, x.Description)));
+
+        AggregateTraceHelper.Clause(
+            licenceNumber,
+            string.Join(" | ", (abstractionLimitPointSub.Text ?? []).Select(t => t.Text)),
+            (limitPoints ?? []).Select(x => x.Id),
+            (limitPurposes ?? []).Select(x => x.Id),
+            allPoints.Length,
+            allPurposes.Length,
+            textSuggestsIsAggregate,
+            isAggregate);
 
         if (isAggregate)
         {
@@ -3935,7 +3957,7 @@ public static class AbstractionLicenceSchemaConverter
             PrimaryType = abstractionLinkedLicences.Count >= 1
                 ? PrimaryType.LicenceToLicence
                 : PrimaryType.InLicence,
-            NaldType = GetNaldType(naldDataLine),
+            NaldType = AggregateHelper.GetNaldType(naldDataLine),
             LinkedLicences = linkedLicencesToUse?.Length > 0 ? linkedLicencesToUse : null,
             Limits = aggregateAbstractionLimits,
             Points = pointsLoop?.ToArray() ?? [],
@@ -4270,6 +4292,10 @@ public static class AbstractionLicenceSchemaConverter
                     point.SubResults,
                     "PointPointNumber");
 
+                // Some text layers write the number as "2. 2", which the labels now match, but
+                // the id has to read the way the rest of the system writes it.
+                pointNumber = pointNumber?.Replace(". ", ".");
+
                 if (pointNumber != null && point.Confidence != null)
                 {
                     noneSchemaData.Add(
@@ -4596,7 +4622,15 @@ public static class AbstractionLicenceSchemaConverter
             }
         }
 
-        return returnList.ToArray();
+        // A document that writes the point's name as a heading above its numbered line yields the
+        // point twice, the copies differing only by that heading in the description. The name has
+        // to be set for this: points read from a table share one condition id and carry no name,
+        // and six real points would collapse into one.
+        var namedPoints = new HashSet<string>();
+
+        return returnList
+            .Where(x => string.IsNullOrEmpty(x.Name) || namedPoints.Add(x.Id + "\u0001" + x.Name))
+            .ToArray();
     }
 
     private static string? GetKnownAs(string? description)
@@ -4841,7 +4875,7 @@ public static class AbstractionLicenceSchemaConverter
                     ? string.Join(' ', allTextWithoutNumber)
                     : null;
 
-                var number = purposeNumber?.Text?.FirstOrDefault()?.Text;
+                var number = purposeNumber?.Text?.FirstOrDefault()?.Text?.Replace(". ", ".");
 
                 var containedInList = new List<ContainedInInformation>
                 {
@@ -4886,7 +4920,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldLevel1Description = naldPurposeData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldPurposeData.FirstOrDefault()?.SecondaryCategoryDescription,
                                 NaldLevel3Description = naldPurposeData.FirstOrDefault()?.UseDescription,
@@ -4930,7 +4964,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -4974,7 +5008,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5018,7 +5052,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5062,7 +5096,7 @@ public static class AbstractionLicenceSchemaConverter
                             returnList.Add(new PurposeOfAbstraction
                             {
                                 Id = number,
-                                Description = point.Trim(),
+                                Description = PurposeDescriptionHelper.WithoutForeignText(point),
                                 NaldIds = naldData.Select(nd => nd.Id!).ToArray(),
                                 NaldLevel1Description = naldData.FirstOrDefault()?.PrimaryCategoryDescription,
                                 NaldLevel2Description = naldData.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5100,7 +5134,7 @@ public static class AbstractionLicenceSchemaConverter
                 returnList.Add(new PurposeOfAbstraction
                 {
                     Id = number,
-                    Description = description,
+                    Description = PurposeDescriptionHelper.WithoutForeignText(description),
                     NaldIds = naldData1.Select(nd => nd.Id!).ToArray(),
                     NaldLevel1Description = naldData1.FirstOrDefault()?.PrimaryCategoryDescription,
                     NaldLevel2Description = naldData1.FirstOrDefault()?.SecondaryCategoryDescription,
@@ -5241,15 +5275,6 @@ public static class AbstractionLicenceSchemaConverter
         return x.Split('$');
     }
 
-
-    private static string? GetNaldType(NaldAbstractionData? naldDataLine)
-    {
-        var naldAggregateCondition = naldDataLine?.AggregateConditions;
-
-        return naldAggregateCondition?.Count > 0 && !string.IsNullOrEmpty(naldAggregateCondition[0].Condition)
-            ? naldAggregateCondition[0].Condition
-            : null;
-    }
 
     public static async Task<List<LicenceSet>> AddAdditionalLicenceSetsAsync(
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,
@@ -5601,5 +5626,21 @@ public static class AbstractionLicenceSchemaConverter
                 }
             }
         }
+    }
+
+    private static Aggregate[] TracedAggregates(string? licenceNumber, List<Aggregate> aggregates)
+    {
+        AggregateTraceHelper.Result(
+            licenceNumber,
+            aggregates.Select(a => (
+                a.DocumentIdentifier,
+                a.PrimaryType.ToString(),
+                a.Limits.Select(l => $"{l.Value} {l.Units}/{l.PeriodType}"),
+                a.TimePeriod == null
+                    ? null
+                    : $"{a.TimePeriod.StartDate}..{a.TimePeriod.EndDate}/{a.TimePeriod.PeriodType}"
+                      + $" cutoff={a.TimeCutoff?.CutoffType}:{a.TimeCutoff?.Date}")));
+
+        return aggregates.ToArray();
     }
 }

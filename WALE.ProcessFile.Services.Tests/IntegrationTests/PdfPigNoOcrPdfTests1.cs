@@ -26,6 +26,7 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 
@@ -42,9 +43,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
     
     static PdfPigNoOcrPdfTests1()
     {
-        RealCacheService = new FileSystemCacheService("Cache/");
-        RealAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        RealCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        RealAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             RealCacheService,
@@ -184,7 +185,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await fixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await fixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
@@ -358,9 +359,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Equal(filename, agreedSchemaLicence.Filename);
         Assert.Equal("1/25/04/059", agreedSchemaLicence.LicenceNumber?.Value);
         
-        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Individual![0].Limits.Count);
+        Assert.Equal(2, agreedSchemaLicence.AbstractionLimits.Aggregates![0].Limits.Count);
 
-        var limitG = agreedSchemaLicence.AbstractionLimits.Individual[0];
+        var limitG = agreedSchemaLicence.AbstractionLimits.Aggregates[0];
         var limit = limitG.Limits[0];
         
         Assert.Equal(LimitPeriodType.PerDay, limit.PeriodType);
@@ -395,8 +396,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.NotNull(agreedSchemaLicenceGroup.Last().Licences);
         Assert.Single(agreedSchemaLicenceGroup.Last().Licences);
 
-        Assert.Null(agreedSchemaLicence.AbstractionLimits.Aggregates);
-        Assert.Null(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Null(agreedSchemaLicence.AbstractionLimits.Individual);
+        Assert.NotNull(agreedSchemaLicenceGroup.Last().AggregateSets);
+        Assert.Single(agreedSchemaLicenceGroup.Last().AggregateSets!);
         
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
@@ -1382,7 +1384,9 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Single(abstractionLimitsSection9.SubResults);
 
         var section9Sub1 = abstractionLimitsSection9.SubResults[0];
-        Assert.Equal(9, section9Sub1.SubResults.Count);
+        // The tenth is the clause identifier 6.9, which a possibility list ending at 6.8 could
+        // not match. The two duplicated PerYear matches are a separate defect and are on main.
+        Assert.Equal(10, section9Sub1.SubResults.Count);
         
         perHour = section9Sub1.SubResults
             .FirstOrDefault(subResult =>
@@ -2432,7 +2436,6 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         
         // Assert
         //Assert.Equal(14, GeneralTestsHelper.ExcludeSomeMatches(resultList).Count);
-
         var issuerResult = resultList.FirstOrDefault(result => result.LabelGroupName == "Issuer");
         Assert.NotNull(issuerResult);
         Assert.Equal("Environment Agency", issuerResult.Text?.FirstOrDefault()?.Text);        

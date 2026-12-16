@@ -22,6 +22,7 @@ using WRADI.Services.AbstractionLicence.Tests.Config;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests.RealNaldData;
 
@@ -29,7 +30,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
 {
     static RealNaldDataPdfPigNoOcrPdfTests1()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
         var realAbsLicCacheService = new DatabaseAbstractionLicenceCacheService(ReadService, null!);
         var realAbsLicOutputService = new DatabaseAbstractionLicenceOutputService(null!, ReadService, null!, null!);
         
@@ -97,7 +98,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
@@ -173,17 +174,17 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         Assert.Equal("Private Water Undertaking", licence.Purposes[1].NaldLevel2Description);
         Assert.Equal("General Farming & Domestic", licence.Purposes[1].NaldLevel3Description);
         
-        Assert.NotNull(licence.AbstractionLimits.Individual);
-        Assert.Single(licence.AbstractionLimits.Individual);
-        Assert.Equal(2, licence.AbstractionLimits.Individual[0].Limits.Count);
-        Assert.Equal(90.91, licence.AbstractionLimits.Individual[0].Limits[0].Value);
-        Assert.Equal("cubic metres", licence.AbstractionLimits.Individual[0].Limits[0].Units);
-        Assert.Equal(LimitPeriodType.PerDay, licence.AbstractionLimits.Individual[0].Limits[0].PeriodType);
-        Assert.Equal(33182, licence.AbstractionLimits.Individual[0].Limits[1].Value);
-        Assert.Equal("cubic metres", licence.AbstractionLimits.Individual[0].Limits[1].Units);
-        Assert.Equal(LimitPeriodType.PerYear, licence.AbstractionLimits.Individual[0].Limits[1].PeriodType);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates);
+        Assert.Single(licence.AbstractionLimits.Aggregates);
+        Assert.Equal(2, licence.AbstractionLimits.Aggregates[0].Limits.Count);
+        Assert.Equal(90.91, licence.AbstractionLimits.Aggregates[0].Limits[0].Value);
+        Assert.Equal("cubic metres", licence.AbstractionLimits.Aggregates[0].Limits[0].Units);
+        Assert.Equal(LimitPeriodType.PerDay, licence.AbstractionLimits.Aggregates[0].Limits[0].PeriodType);
+        Assert.Equal(33182, licence.AbstractionLimits.Aggregates[0].Limits[1].Value);
+        Assert.Equal("cubic metres", licence.AbstractionLimits.Aggregates[0].Limits[1].Units);
+        Assert.Equal(LimitPeriodType.PerYear, licence.AbstractionLimits.Aggregates[0].Limits[1].PeriodType);
         
-        Assert.Null(licence.AbstractionLimits.Aggregates);
+        Assert.Null(licence.AbstractionLimits.Individual);
     }
     
     [Fact]

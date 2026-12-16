@@ -21,6 +21,7 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 
@@ -34,9 +35,9 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
     
     static AwsTextractOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
@@ -90,7 +91,7 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await textractFixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await textractFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),

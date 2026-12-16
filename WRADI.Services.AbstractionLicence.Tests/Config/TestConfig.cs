@@ -233,4 +233,53 @@ public static class TestConfig
             return field;
         }
     }
+
+    // The fixture PDFs are not in the repository. PdfFolder says where they are kept; these say
+    // where to fetch one that is not there yet.
+    [field: AllowNull, MaybeNull]
+    public static string FixtureBucket
+    {
+        get
+        {
+            if (field != null)
+            {
+                return field;
+            }
+
+            field = Config["FixtureS3BucketName"] ?? "wradi-s3-ingress-dev";
+            return field;
+        }
+    }
+
+    [field: AllowNull, MaybeNull]
+    public static string FixtureBucketRegion
+    {
+        get
+        {
+            if (field != null)
+            {
+                return field;
+            }
+
+            field = Config["FixtureS3Region"] ?? "eu-west-2";
+            return field;
+        }
+    }
+
+    // Point this at an empty folder for a cold run. The populated cache is hundreds of megabytes
+    // and refilling it means paying for OCR a second time, so it is not one to discard. The
+    // environment variable comes first so one run can go cold without touching secrets.
+    public static string CacheFolder =>
+        Environment.GetEnvironmentVariable("CacheFolder") ?? Config["CacheFolder"] ?? "Cache/";
+
+    // Fixtures sit under their own prefix in a bucket that also holds the real ingress files.
+    public static string FixtureS3Prefix => Config["FixtureS3Prefix"] ?? "TestLicences/";
+
+    // Left unset locally, where the default credential chain picks up an `aws login` SSO session.
+    // Set them where that chain has nothing to find and the caller must pass keys itself.
+    public static string? FixtureS3AccessKey => Config["FixtureS3AccessKey"];
+
+    public static string? FixtureS3SecretKey => Config["FixtureS3SecretKey"];
+
+    public static string? FixtureS3SessionToken => Config["FixtureS3SessionToken"];
 }

@@ -4,6 +4,7 @@ using CsvHelper;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
 using WALE.ProcessFile.Core.Helpers;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models.Dms;
 using WALE.ProcessFile.Services.Cache;
@@ -24,7 +25,7 @@ namespace WRADI.Services.WrInspectionReport.Tests;
 
 public class WrInspectionReportPdfPigNoOcrPdfTests(ITestOutputHelper testOutputHelper)
 {
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
     private static readonly INoOcrAlternativePdfDocumentService DocnetAlternativeDocumentService =
@@ -41,7 +42,7 @@ public class WrInspectionReportPdfPigNoOcrPdfTests(ITestOutputHelper testOutputH
                 ? WrInspectionReportTextBasedLabelConfiguration.GetLabels()
                 : WrInspectionReportTextBasedLabelConfiguration.GetLabels(),
             [],
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             new NullLicenceNumberService(),
@@ -76,12 +77,17 @@ public class WrInspectionReportPdfPigNoOcrPdfTests(ITestOutputHelper testOutputH
 
         // TestLicences is shared with the licence pipeline's tests, so this filters to WR51 only.
         // The hand-verified "dummy" fixtures belong to Wr51PdfPigNoOcrPdfTests instead.
-        var files = Directory.GetFiles(pdfFolder, "*.pdf")
-            .Select(Path.GetFileName)
-            .Where(f => f != null)
-            .Select(f => f!)
-            .Where(f => f.StartsWith("wr51", StringComparison.OrdinalIgnoreCase)
-                && !f.Contains("dummy", StringComparison.OrdinalIgnoreCase))
+        // Through the file service rather than the folder: the listing is the union of what is
+        // local and what is in the store, so a machine that has never fetched these still finds
+        // them, and reading one below pulls it down.
+        var files = (await TestFileService.For(pdfFolder)
+                .GetFileNamesWithPrefixAsync("wr51", StorageFolder.Ingress))
+            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+                && !f.Contains("dummy", StringComparison.OrdinalIgnoreCase)
+                // Top level only. The listing walks subdirectories, and wr51-t3 holds the V3
+                // template fixtures, whose names carry no file id and belong to another test.
+                && !f.Contains('/') && !f.Contains('\\'))
+            .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
 
         Assert.True(files.Count > 0, $"No WR51 PDFs found in {pdfFolder}");
@@ -215,12 +221,12 @@ public class WrInspectionReportPdfPigNoOcrPdfTests(ITestOutputHelper testOutputH
 
         var pdfFolder = TestConfig.PdfFolder;
 
-        var files = Directory.GetFiles(pdfFolder, "*.pdf")
-            .Select(Path.GetFileName)
-            .Where(f => f != null)
-            .Select(f => f!)
-            .Where(f => f.StartsWith("wr51", StringComparison.OrdinalIgnoreCase)
-                && !f.Contains("dummy", StringComparison.OrdinalIgnoreCase))
+        var files = (await TestFileService.For(pdfFolder)
+                .GetFileNamesWithPrefixAsync("wr51", StorageFolder.Ingress))
+            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+                && !f.Contains("dummy", StringComparison.OrdinalIgnoreCase)
+                && !f.Contains('/') && !f.Contains('\\'))
+            .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
 
         Assert.True(files.Count > 0, $"No WR51 PDFs found in {pdfFolder}");

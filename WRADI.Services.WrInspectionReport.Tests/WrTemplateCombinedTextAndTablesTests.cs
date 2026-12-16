@@ -16,8 +16,8 @@ using WRADI.DocumentType.WrInspectionReport.Constants;
 using WRADI.DocumentType.WrInspectionReport.Converters;
 using WRADI.DocumentType.WrInspectionReport.Enums;
 using WRADI.Services.WrInspectionReport.Tests.Config;
-using WRADI.Services.WrInspectionReport.Tests.Helper;
 using Xunit.Abstractions;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.WrInspectionReport.Tests;
 
@@ -28,7 +28,7 @@ public class WrTemplateCombinedTextAndTablesTests(ITestOutputHelper testOutputHe
         //..
     }
     
-    private static readonly ICacheService CacheService = new FileSystemCacheService("Cache/");
+    private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
@@ -70,7 +70,7 @@ public class WrTemplateCombinedTextAndTablesTests(ITestOutputHelper testOutputHe
         var config = new LookupConfiguration(
             WrInspectionReportTextBasedLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             null!,

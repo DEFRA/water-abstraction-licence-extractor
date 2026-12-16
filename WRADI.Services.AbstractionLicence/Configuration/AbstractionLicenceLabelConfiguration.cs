@@ -10,6 +10,11 @@ namespace WRADI.DocumentType.AbstractionLicence.Configuration;
 
 public static partial class AbstractionLicenceLabelConfiguration
 {
+    // Highest clause number seen is 6.12 (NE/027/0024/021/R02) and the deepest
+    // sub-clause 6.3.2 (2/27/24/496/R01). Both are headroom, not measured limits.
+    private const int MaximumLimitClause = 20;
+    private const int MaximumLimitSubClause = 5;
+
     public static List<(string LabelGroupName, List<LabelToMatch> Labels)> GetLabels()
     {
         return
@@ -125,6 +130,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("RecordsLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(8)
                         ]
                     }
@@ -195,6 +201,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("ReasonsForConditionsLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -265,6 +272,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("OtherConditionsLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(7)
                         ]
                     }
@@ -347,6 +355,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("AdditionalLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -578,6 +587,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("FurtherProvisionsLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(null)
                         ]
                     }
@@ -652,6 +662,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithMultipleValuesPerLabel,
                         SubLabels = [
                             GetLinkedLicenceNumber("FurtherConditionsLinkedLicenceNumber"),
+                            GetYearMeansLabel(),
                             ..GetLimitLineSubLabels(9)
                         ]
                     }
@@ -904,16 +915,7 @@ public static partial class AbstractionLicenceLabelConfiguration
             {
                 Name = "Point",
                 TextStart = [
-                    new("2.1"),
-                    new("2.2"),
-                    new("2.3"),
-                    new("2.4"),
-                    new("2.5"),
-                    new("2.6"),
-                    new("2.7"),
-                    new("2.8"),
-                    new("2.9"),
-                    new("2.10"),
+                    ..GetPointNumberPossibilities(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -1044,6 +1046,19 @@ public static partial class AbstractionLicenceLabelConfiguration
                             new("2.8"),
                             new("2.9"),
                             new("2.10"),
+                            // NE/027/0018/023's text layer writes the second item onward as "2. 2".
+                            // Without these only the first point is found and the rest are swallowed
+                            // into its description.
+                            new("2. 1"),
+                            new("2. 2"),
+                            new("2. 3"),
+                            new("2. 4"),
+                            new("2. 5"),
+                            new("2. 6"),
+                            new("2. 7"),
+                            new("2. 8"),
+                            new("2. 9"),
+                            new("2. 10"),
                             new("(1)"),
                             new("(2)"),
                             new("(3)"),
@@ -1166,16 +1181,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                 Name = "Point",
                 TextStart =
                 [
-                    new("2.1"),
-                    new("2.2"),
-                    new("2.3"),
-                    new("2.4"),
-                    new("2.5"),
-                    new("2.6"),
-                    new("2.7"),
-                    new("2.8"),
-                    new("2.9"),
-                    new("2.10"),
+                    ..GetPointNumberPossibilities(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -1297,6 +1303,17 @@ public static partial class AbstractionLicenceLabelConfiguration
                             new("2.8"),
                             new("2.9"),
                             new("2.10"),
+                            // As the Point label above: a text layer writing "2. 2" otherwise yields one point.
+                            new("2. 1"),
+                            new("2. 2"),
+                            new("2. 3"),
+                            new("2. 4"),
+                            new("2. 5"),
+                            new("2. 6"),
+                            new("2. 7"),
+                            new("2. 8"),
+                            new("2. 9"),
+                            new("2. 10"),
                             new("(1)"),
                             new("(2)"),
                             new("(3)"),
@@ -1623,10 +1640,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                             {
                                 Name = "Purposes",
                                 TextStart = [
-                                    new("4.1"),
-                                    new("4.2"),
-                                    new("4.3"),
-                                    new("4.4"),
+                                    ..GetPurposeNumberPossibilities(from: 1),
                                     new("(a)"),
                                     new("(b)"),
                                     new("(c)"),
@@ -1641,9 +1655,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     new("[START_OF_BLOCK]")
                                 ],
                                 TextEnd = [
-                                    new("4.2"),
-                                    new("4.3"),
-                                    new("4.4"),
+                                    ..GetPurposeNumberPossibilities(from: 2),
                                     new("(b)"),
                                     new("(c)"),
                                     new("(d)"),                                    
@@ -1667,9 +1679,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     {
                                         Name = "PurposeNumber",
                                         Possibilities = [
-                                            new("4.1"),
-                                            new("4.2"),
-                                            new("4.3"),
+                                            ..GetPurposeNumberPossibilities(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -1702,10 +1712,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                             new("From Point 2.8"),
                                             new("From Point 2.9"),
                                             new("From Point 2.10"),
-                                            new("4.1"),
-                                            new("4.2"),
-                                            new("4.3"),
-                                            new("4.4"),
+                                            ..GetPurposeNumberPossibilities(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -2307,6 +2314,78 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
 
+    /// Longest first, so "6.12" is tried before "6.1" - with `LineMustStartWith`, 6.10 to 6.12
+    /// all match "6.1" otherwise. Appending higher numbers to the end of a shortest-first list
+    /// does nothing, so do not try it.
+    /// Points are numbered 2.1 to 2.N and, where a heading groups them, 2.N.1 to 2.N.M -
+    /// 8/37/24/*S/0043 has 2.1 to 2.4 beside 2.5.1 to 2.5.4 under "For Purpose 4.2". Longest
+    /// first, or every 2.5.x binds as 2.5 and the points above the heading are lost with them.
+    /// The spaced forms are for text layers that write "2. 2"; see the Point label above.
+    /// A purpose past the end of this list has no end marker, so its group runs on and swallows
+    /// the next. Longest first, or 4.10 is taken for 4.1; the spaced forms are for text layers
+    /// that write "4. 2".
+    private static List<TextToMatch> GetPurposeNumberPossibilities(int from)
+    {
+        var candidates = new List<string>();
+
+        for (var purpose = from; purpose <= MaximumLimitClause; purpose++)
+        {
+            candidates.Add($"4.{purpose}");
+            candidates.Add($"4. {purpose}");
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c))
+            .ToList();
+    }
+
+    private static List<TextToMatch> GetPointNumberPossibilities()
+    {
+        var candidates = new List<string>();
+
+        for (var point = 1; point <= MaximumLimitClause; point++)
+        {
+            candidates.Add($"2.{point}");
+            candidates.Add($"2. {point}");
+
+            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
+            {
+                candidates.Add($"2.{point}.{sub}");
+            }
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c))
+            .ToList();
+    }
+
+    private static List<TextToMatch> GetDocumentIdentifierPossibilities(int prefix)
+    {
+        var candidates = new List<string>();
+
+        for (var clause = 1; clause <= MaximumLimitClause; clause++)
+        {
+            candidates.Add($"{prefix}.{clause}");
+
+            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
+            {
+                candidates.Add($"{prefix}.{clause}.{sub}");
+            }
+        }
+
+        return candidates
+            .OrderByDescending(c => c.Length)
+            .ThenByDescending(c => c, StringComparer.Ordinal)
+            .Select(c => new TextToMatch(c) { LineMustStartWith = true })
+            .Concat(Enumerable.Range(1, 9)
+                .Select(n => new TextToMatch($"{n}. ") { LineMustStartWith = true }))
+            .ToList();
+    }
+
     private static List<LabelToMatch> GetLimitLineSubLabels(int? documentIdentifierPrefix)
     {
         return
@@ -2329,27 +2408,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new()
                     {
                         Name = "DocumentIdentifier",
-                        Possibilities = documentIdentifierPrefix != null ? [
-                            new($"{documentIdentifierPrefix}.1") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2.1") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2.2") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.2") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.3") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.4") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.5") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.6") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.7") { LineMustStartWith = true },
-                            new($"{documentIdentifierPrefix}.8") { LineMustStartWith = true },
-                            new("1. ") { LineMustStartWith = true },
-                            new("2. ") { LineMustStartWith = true },
-                            new("3. ") { LineMustStartWith = true },
-                            new("4. ") { LineMustStartWith = true },
-                            new("5. ") { LineMustStartWith = true },
-                            new("6. ") { LineMustStartWith = true },
-                            new("7. ") { LineMustStartWith = true },
-                            new("8. ") { LineMustStartWith = true },
-                            new("9. ") { LineMustStartWith = true }
-                        ] : [],
+                        Possibilities = documentIdentifierPrefix != null
+                            ? GetDocumentIdentifierPossibilities(documentIdentifierPrefix.Value)
+                            : [],
                         Position = LabelPosition.ApplicableToMost,
                         Format = "Text",
                         PreviousLinesToFetch = 0,
@@ -3261,28 +3322,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         MultipleMatchBehaviour = MultipleMatchBehaviour.FindMultipleInstancesOfLabelWithASingleValuePerLabel,
                         FindMultipleOnSingleLine = true
                     },
-                    new()
-                    {
-                        Name = "AYearDefinitionLine",
-                        TextStart = [new("beginning on")],
-                        TextEnd = [new(".")],
-                        Position = LabelPosition.TextToFindIsBetweenLabels,
-                        PreviousLinesToFetch = 0,
-                        NextLinesToFetch = 1,
-                        Format = "Text",
-                        SubLabels =
-                        [
-                            new()
-                            {
-                                Name = "AYearDates",
-                                Position = LabelPosition.SplitAtLabel,
-                                Text = [new("and")],
-                                Remove = [new("ending on")],
-                                Format = "DateOrPurpose",
-                                MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues
-                            }
-                        ]
-                    },
+                    GetYearDefinitionLabel("."),
                     new()
                     {
                         Name = "LimitPointTable",
@@ -3310,6 +3350,56 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
     
+    private static LabelToMatch GetYearMeansLabel()
+    {
+        return new LabelToMatch
+        {
+            Name = YearMeansLabelName,
+            TextStart = [new("year means")],
+            TextEnd = [new(".")],
+            MustContain = ["beginning on"],
+            Position = LabelPosition.TextToFindIsBetweenLabels,
+            PreviousLinesToFetch = 0,
+            NextLinesToFetch = 3,
+            Format = "Text",
+            SubLabels = [GetYearDefinitionLabel("[END_OF_BLOCK]")]
+        };
+    }
+
+    private static LabelToMatch GetYearDefinitionLabel(string textEnd)
+    {
+        return new LabelToMatch
+        {
+            Name = YearDefinitionLabelName,
+            TextStart = [new("beginning on")],
+            TextEnd = [new(textEnd)],
+            Position = LabelPosition.TextToFindIsBetweenLabels,
+            PreviousLinesToFetch = 0,
+            NextLinesToFetch = 1,
+            Format = "Text",
+            SubLabels =
+            [
+                new()
+                {
+                    Name = "AYearDates",
+                    Position = LabelPosition.SplitAtLabel,
+                    Text = [new("and")],
+                    Remove =
+                    [
+                        new("ending on"),
+                        new("on") { ColumnMustStartWith = true } // When the line wraps between "ending" and "on"
+                    ],
+                    Format = "DateOrPurpose",
+                    MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues
+                }
+            ]
+        };
+    }
+
+    public const string YearDefinitionLabelName = "AYearDefinitionLine";
+
+    public const string YearMeansLabelName = "AYearMeansLine";
+
     private static LabelToMatch GetLinkedLicenceNumber(string labelName)
     {
         return new LabelToMatch

@@ -25,6 +25,7 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 
@@ -38,9 +39,9 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
 
     static TessaractOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
@@ -136,7 +137,7 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await firstNamesFixture.FirstNamesCsvTask(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await firstNamesFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
@@ -590,7 +591,7 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
        
-        Assert.Equal("1/34/30/021/G061", agreedSchemaLicence.LicenceNumber?.Value);
+        Assert.Equal("13/43/021/G/061", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
 
@@ -923,7 +924,7 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         Assert.Single(agreedSchemaLicenceGroup.First().Licences);
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
-        Assert.Equal("1/34/30/021/G018", agreedSchemaLicence.LicenceNumber?.Value);
+        Assert.Equal("13/43/021/G/018", agreedSchemaLicence.LicenceNumber?.Value);
         
         Assert.Single(agreedSchemaLicenceGroup.Single().Licences);
 
@@ -1376,7 +1377,6 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
         // Assert.Equal("8/37/43/019", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         // Assert.Single(agreedSchemaLicence.LinkedLicences[0].ContainedIn!);
         // Assert.Equal("Records", agreedSchemaLicence.LinkedLicences[0].ContainedIn![0].SectionName);
-        //
         // Assert.Equal("8/37/03/003", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
         // Assert.Single(agreedSchemaLicence.LinkedLicences[1].ContainedIn!);
         // Assert.Equal("Records", agreedSchemaLicence.LinkedLicences[1].ContainedIn![0].SectionName);

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
+using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
@@ -90,21 +91,25 @@ public static class LimitPeriodHelper
                 ? string.Join('\n', textWithoutNumber)
                 : null;
 
+            // Not text: splitting the cutoff line as well reads it as a period of its own, the
+            // fault PeriodShape describes. The description still carries every line.
+            var datesText = string.Join('\n', allTextWithoutNumber);
+
             var number = periodPeriodNumber?.Text?.FirstOrDefault()?.Text;
-            
+
             var inclusive = text?.Contains("inclusive",
                 StringComparison.OrdinalIgnoreCase) ?? false;
 
             var allYear = text == "All year";
 
             // TODO next bit should be done in config
-            var dateParts = text?
+            var dateParts = datesText
                 .Replace("From", string.Empty)
                 .Replace("inclusive", string.Empty)
                 .Split(" to ");
 
-            var startDate = dateParts?[0].Trim();
-            var endDate = dateParts?.Length >= 2 ? dateParts[1].Trim() : null;
+            var startDate = OnlyTheDate(dateParts[0]);
+            var endDate = dateParts.Length >= 2 ? OnlyTheDate(dateParts[1]) : null;
 
             returnList.Add(new PeriodOfAbstraction
             {
@@ -126,6 +131,7 @@ public static class LimitPeriodHelper
 
         return returnList.ToArray();
     }
+
     // One phrase, one reading. These two used to match the same text independently, so
     // "Up to and including 31 March" satisfied both: a period running from "Up" to
     // "and including 31 March", and a correct Upto cutoff.
@@ -147,17 +153,33 @@ public static class LimitPeriodHelper
             .ToArray();
     }
 
-    private static string? AfterFirst(string text, string marker)
+    private static string? AfterFirst(string text, string marker) =>
+        AfterFirstRaw(text, marker) is { } rest ? OnlyTheDate(rest) : null;
+
+    /// Untruncated, for a phrase that names both ends after one marker: "Between 1 June and 31
+    /// July" has to be split on " and " before either end is cut back to its date.
+    private static string? AfterFirstRaw(string text, string marker)
     {
         var at = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
 
-        return at < 0 ? null : OnlyTheDate(text[(at + marker.Length)..]);
+        return at < 0 ? null : text[(at + marker.Length)..];
     }
 
-    // The date ends where the clause does, or the value runs on into the rest of the
-    // sentence: "31 July, abstraction shall not exceed 60,000".
+    // "1 st November" is one date: OCR splits the ordinal off.
+    private static readonly Regex DateAtStart = new(
+        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august"
+        + @"|september|october|november|december)(?:\s+\d{4})?",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// The label match does not stop at the date, so the text runs on into the next section's
+    /// heading, the page footer, or the clause below. Everything past the date is dropped.
     private static string OnlyTheDate(string text)
     {
+        if (DateAtStart.Match(text) is { Success: true } date)
+        {
+            return date.Value.Trim(' ', ',', '.', ':', ';');
+        }
+
         var comma = text.IndexOf(',');
 
         return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
@@ -230,7 +252,7 @@ public static class LimitPeriodHelper
         }
 
         // The one range wording joined by "and" rather than "to".
-        if (AfterFirst(work, "Between ") is { Length: > 0 } between)
+        if (AfterFirstRaw(work, "Between ") is { Length: > 0 } between)
         {
             var ends = SplitOn(between, " and ");
 
@@ -248,7 +270,9 @@ public static class LimitPeriodHelper
 
         if (parts.Length >= 2)
         {
-            return Range(AfterFirst(parts[0], "From ") ?? OnlyTheDate(parts[0]), OnlyTheDate(parts[1]));
+            return Range(
+                OnlyTheDate(AfterFirst(parts[0], "From ") ?? parts[0]),
+                OnlyTheDate(parts[1]));
         }
 
         return AfterFirst(work, "From ") is { Length: > 0 } onlyStart
@@ -283,50 +307,92 @@ public static class LimitPeriodHelper
         };
     }
 
-    public static TimePeriod? GetDefinitionOfYear(List<LabelGroupResult> matches)
+    private static readonly string[] OtherDefinitionOfYearSections =
+    [
+        DocumentSectionNames.Records,
+        DocumentSectionNames.FurtherConditions,
+        DocumentSectionNames.Additional,
+        DocumentSectionNames.ReasonsForConditions,
+        DocumentSectionNames.OtherConditions,
+        DocumentSectionNames.FurtherProvisions
+    ];
+
+    public static DefinitionOfYear? GetDefinitionOfYear(List<LabelGroupResult> matches)
+    {
+        return GetDefinitionOfYearFromAbstractionLimits(matches)
+               ?? GetDefinitionOfYearFromOtherSections(matches);
+    }
+
+    private static DefinitionOfYear? GetDefinitionOfYearFromAbstractionLimits(List<LabelGroupResult> matches)
     {
         var abstractionLimitsSection = matches
             .FirstOrDefault(result => result.LabelGroupName == DocumentSectionNames.AbstractionLimits);
 
-        var abstractionLimitPoints = abstractionLimitsSection?
+        var definition = abstractionLimitsSection?
             .SubResults
             .Where(res => res.MatchedLabelName == "AbstractionLimitPoint")
-            .ToList();
-
-        var abstractionLimitPointSubs = abstractionLimitPoints?
             .SelectMany(res => res.SubResults)
             .Where(res => res.MatchedLabelName == "AbstractionLimitPointSub")
-            .ToList();
+            .Select(sub => sub.SubResults
+                .SingleOrDefault(sr =>
+                    sr.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName))
+            .FirstOrDefault(d => d != null);
 
-        if (abstractionLimitPointSubs != null)
+        return definition == null
+            ? null
+            : ToDefinitionOfYear(definition, DocumentSectionNames.AbstractionLimits);
+    }
+
+    private static DefinitionOfYear? GetDefinitionOfYearFromOtherSections(List<LabelGroupResult> matches)
+    {
+        foreach (var sectionName in OtherDefinitionOfYearSections)
         {
-            foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
+            var section = matches.FirstOrDefault(result => result.LabelGroupName == sectionName);
+
+            var definition = section?.SubResults
+                .SelectMany(r => r.SubResults)
+                .Where(r => r.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearMeansLabelName)
+                .SelectMany(r => r.SubResults)
+                .FirstOrDefault(r =>
+                    r.MatchedLabelName == AbstractionLicenceLabelConfiguration.YearDefinitionLabelName);
+
+            if (definition != null)
             {
-                var definition = abstractionLimitPointSub.SubResults
-                    .SingleOrDefault(sr => sr.MatchedLabelName == "AYearDefinitionLine");
-
-                if (definition == null)
-                {
-                    continue;
-                }
-
-                var dates = definition.SubResults;
-                var text = definition.Text?.FirstOrDefault()?.Text;
-                var inclusive = text?.Contains("beginning on") == true
-                                || text?.Contains("ending on") == true;
-
-                return new TimePeriod
-                {
-                    PeriodType = AbstractionPeriodType.SetPeriod,
-                    Inclusive = inclusive,
-                    StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
-                    EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text
-                };
+                return ToDefinitionOfYear(definition, sectionName);
             }
         }
 
         return null;
     }
+
+    private static string JoinLines(LabelGroupResult result)
+        => string.Join(" ", result.Text?.Select(line => line.Text) ?? []);
+
+    private static DefinitionOfYear ToDefinitionOfYear(LabelGroupResult definition, string sectionName)
+    {
+        var dates = definition.SubResults;
+        var text = JoinLines(definition);
+        var inclusive = text.Contains("beginning on") || text.Contains("ending on");
+
+        return new DefinitionOfYear
+        {
+            PeriodType = AbstractionPeriodType.SetPeriod,
+            Inclusive = inclusive,
+            StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
+            EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text,
+            ContainedIn =
+            [
+                new ContainedInInformation
+                {
+                    Source = InformationSource.Document,
+                    SectionName = sectionName,
+                    LineNumber = definition.LabelStartLineNumber,
+                    PageNumber = definition.LabelStartPageNumber
+                }
+            ]
+        };
+    }
+
     public static string? GetNaldPeriodStartDate(NaldAbstractionData? naldDataLine, string? description)
     {
         if (naldDataLine == null)
@@ -345,6 +411,7 @@ public static class LimitPeriodHelper
 
         return $"{period.PeriodStartDay}/{period.PeriodStartMonth}";
     }
+
     public static string? GetNaldPeriodEndDate(NaldAbstractionData? naldDataLine, string? description)
     {
         if (naldDataLine?.Periods.Count is null or 0)
@@ -359,6 +426,7 @@ public static class LimitPeriodHelper
 
         return $"{period.PeriodEndDay}/{period.PeriodEndMonth}";
     }
+
     public static LimitPeriodType ToLimitPeriodType(string? text)
     {
         return text?.ToLower() switch

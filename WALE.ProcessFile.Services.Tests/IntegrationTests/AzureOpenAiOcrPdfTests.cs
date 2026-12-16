@@ -9,6 +9,7 @@ using WALE.ProcessFile.Core.Models.Dms;
 using WALE.ProcessFile.Database.PostgreSQL.Services;
 using WALE.ProcessFile.Services.AzureOpenAi;
 using WALE.ProcessFile.Services.Cache;
+using Xunit.Abstractions;
 using WALE.ProcessFile.Services.Docnet;
 using WALE.ProcessFile.Services.Output;
 using WALE.ProcessFile.Services.PdfPig;
@@ -23,10 +24,11 @@ using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WALE.ProcessFile.Services.Tests.IntegrationTests;
 
-public class AzureOpenAiOcrPdfTests
+public class AzureOpenAiOcrPdfTests(ITestOutputHelper testOutputHelper)
 {
     private static readonly ICacheService CacheService;
     private static readonly IAbstractionLicenceCacheService AbsLicCacheService;
@@ -34,9 +36,9 @@ public class AzureOpenAiOcrPdfTests
 
     static AzureOpenAiOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         (CacheService, AbsLicCacheService, AbsLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
             realCacheService,
@@ -101,7 +103,7 @@ public class AzureOpenAiOcrPdfTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await GetLicenceNumbersAsync(4),
@@ -129,7 +131,16 @@ public class AzureOpenAiOcrPdfTests
         // Arrange
 
         const string filename = "Non-Application Licence Document (22.09.1986).PDF";
-        
+
+        if (string.IsNullOrEmpty(TestConfig.OpenAiEndpoint) || string.IsNullOrEmpty(TestConfig.OpenAiKey))
+        {
+            testOutputHelper.WriteLine(
+                "OpenAiEndpoint/OpenAiKey user secrets not set, so AzureOpenAiOcr extracts nothing and "
+                + "this asserts on its output. Set both via dotnet user-secrets to enable it. "
+                + "Returning without failure.");
+            return;
+        }
+
         // Act
         var resultFull = await GetMatchesAsync(filename);
         var resultList = resultFull.Matches!;

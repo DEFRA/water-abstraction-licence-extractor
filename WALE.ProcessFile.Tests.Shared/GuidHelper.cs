@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace WRADI.Services.AbstractionLicence.Tests.Helper;
+namespace WALE.ProcessFile.Tests.Shared;
 
 public static class GuidHelper
 {

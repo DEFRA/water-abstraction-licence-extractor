@@ -22,6 +22,7 @@ using WRADI.Services.AbstractionLicence.Tests.Config;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 using WRADI.Services.Cache.AbstractionLicence;
 using WRADI.Services.Output.AbstractionLicence;
+using WALE.ProcessFile.Tests.Shared;
 
 namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests;
 
@@ -29,9 +30,9 @@ public class PdfPigNoOcrPdfTests
 {
     static PdfPigNoOcrPdfTests()
     {
-        var realCacheService = new FileSystemCacheService("Cache/");
-        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService("Cache/");
-        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService("Cache/");
+        var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
+        var realAbsLicCacheService = new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder);
+        var realAbsLicOutputService = new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder);
 
         var dmsMapping = new Dictionary<string, DmsFileData>
         {
@@ -119,7 +120,7 @@ public class PdfPigNoOcrPdfTests
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
-            new LocalFileService(pdfFolder),
+            TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
             await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
@@ -289,18 +290,27 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets.First().Licences[0];
         Assert.Equal("NE/027/0024/095/R01", licence.LicenceNumber!.Value);
 
-        Assert.Null(licence.AbstractionLimits.Individual);
-        
+        // 6.2.2 is Abstraction Point 3 alone, so it is that point's own limit. The other four
+        // are licence-wide or span points 1 and 2 together. Adjudicated by the business.
+        Assert.NotNull(licence.AbstractionLimits.Individual);
+        Assert.Equal(
+            ["6.2.2"],
+            licence.AbstractionLimits.Individual!.Select(i => i.DocumentIdentifier).ToArray());
+
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
-        Assert.Equal(5, licence.AbstractionLimits.Aggregates.Length);
-        Assert.Equal("6.1", licence.AbstractionLimits.Aggregates[0].DocumentIdentifier);
-        Assert.Equal("6.4", licence.AbstractionLimits.Aggregates[4].DocumentIdentifier);
-        Assert.NotNull(licence.AbstractionLimits.Aggregates[4].ContainedIn);
-        Assert.Single(licence.AbstractionLimits.Aggregates[4].ContainedIn!);
-        Assert.Equal(5, licence.AbstractionLimits.Aggregates[4].ContainedIn![0].PageNumber);
-        Assert.Equal("6.3", licence.AbstractionLimits.Aggregates[3].DocumentIdentifier);
-        Assert.Equal("6.2.2", licence.AbstractionLimits.Aggregates[2].DocumentIdentifier);
-        Assert.Equal("6.2.1", licence.AbstractionLimits.Aggregates[1].DocumentIdentifier);
+        Assert.Equal(
+            ["6.1", "6.2.1", "6.3", "6.4"],
+            licence.AbstractionLimits.Aggregates!
+                .Select(a => a.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
+
+        var pointsOneAndTwo = licence.AbstractionLimits.Aggregates
+            .Single(a => a.DocumentIdentifier == "6.2.1");
+
+        Assert.NotNull(pointsOneAndTwo.ContainedIn);
+        Assert.Single(pointsOneAndTwo.ContainedIn!);
+        Assert.Equal(4, pointsOneAndTwo.ContainedIn![0].PageNumber);
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
@@ -320,7 +330,7 @@ public class PdfPigNoOcrPdfTests
         var resultList = resultFull.Matches!;
 
         // Assert
-        Assert.Equal(29, resultList.Count);
+        Assert.Equal(30, resultList.Count);
         
         var config = await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder);
         
@@ -341,14 +351,12 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets[0].Licences[0];
         Assert.Equal("2/27/22/265", licence.LicenceNumber!.Value);
 
+        Assert.Null(licence.AbstractionLimits.Individual);
         Assert.NotNull(licence.LicenceSets);
         Assert.Single(licence.LicenceSets);
         Assert.Equal("LIM22722265-NE0270022043", licence.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence.LicenceSets[0].LicenceSetType);
-        
-        Assert.NotNull(licence.AbstractionLimits.Individual);
-        Assert.Single(licence.AbstractionLimits.Individual);
-        
+
         Assert.NotNull(licence.AbstractionLimits.Aggregates);
         Assert.Equal(2, licence.AbstractionLimits.Aggregates.Length);
         Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_1-C31034", licence.AbstractionLimits.Aggregates[0].Id);
@@ -382,6 +390,13 @@ public class PdfPigNoOcrPdfTests
         Assert.Single(licence.AbstractionLimits.Aggregates[1].ContainedIn!);
         Assert.Equal(4, licence.AbstractionLimits.Aggregates[1].ContainedIn![0].PageNumber);
         
+        // Not a duplicate of 6.1: this is the clause whose co-licence the document misspells.
+        var sixTwo = licence.AbstractionLimits.Aggregates!.Single(a => a.DocumentIdentifier == "6.2");
+        Assert.Equal("22722265-LV20160630-LL-NE0270022043-6_2-C4632", sixTwo.Id);
+        Assert.Equal(PrimaryType.LicenceToLicence, sixTwo.PrimaryType);
+        Assert.Equal("2/27/22/265", sixTwo.SourceLicenceNumber);
+        Assert.Equal(["NE/027/0022/043"], sixTwo.LinkedLicences);
+
         Assert.NotNull(licence.LinkedLicences);
         Assert.Single(licence.LinkedLicences);
     }
@@ -525,18 +540,65 @@ public class PdfPigNoOcrPdfTests
         var licence =  licenceSets.First().Licences[0];
         Assert.Equal("NE/027/0028/068", licence.LicenceNumber!.Value);
 
+        // 6.2 and 6.3 name their purpose, 4.1 and 4.2, so each is that purpose's own limit.
+        // 6.1 repeats the figures 6.4 states as the aggregate and is one as well. 9.3 sits
+        // outside condition 6 and was not part of the adjudication. Adjudicated by the business.
         Assert.NotNull(licence.AbstractionLimits.Individual);
-        Assert.Equal(6, licence.AbstractionLimits.Individual.Length);
-        Assert.Equal("6.1", licence.AbstractionLimits.Individual[0].DocumentIdentifier);
-        Assert.Equal("6.2", licence.AbstractionLimits.Individual[1].DocumentIdentifier);
-        Assert.Equal("6.3", licence.AbstractionLimits.Individual[2].DocumentIdentifier);
-        Assert.Equal("6.4", licence.AbstractionLimits.Individual[3].DocumentIdentifier);
-        Assert.Equal("6.5", licence.AbstractionLimits.Individual[4].DocumentIdentifier);
-        Assert.Equal("9.3", licence.AbstractionLimits.Individual[5].DocumentIdentifier);
-        
-        Assert.Null(licence.AbstractionLimits.Aggregates);
+        Assert.Equal(
+            ["6.2", "6.3", "9.3"],
+            licence.AbstractionLimits.Individual!
+                .Select(i => i.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
+
+        Assert.NotNull(licence.AbstractionLimits.Aggregates);
+        Assert.Equal(
+            ["6.1", "6.4", "6.5"],
+            licence.AbstractionLimits.Aggregates!
+                .Select(a => a.DocumentIdentifier)
+                .OrderBy(identifier => identifier)
+                .ToArray());
         
         Assert.NotNull(licence.LinkedLicences);
         Assert.NotEmpty(licence.LinkedLicences);
+    }
+    
+    [Fact]
+    public async Task When_DefinitionOfYearIsInAdditionalInformation_ThenItIsFound()
+    {
+        // Arrange
+        const int regionCode = 1;
+
+        // Section 6 has no year definition; it is in Additional Information > Important Notes >
+        // Abstraction period details
+        const string filename = "12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode);
+
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder),
+            AbsLicCacheService,
+            NaldDataLookupService);
+
+        // Assert
+        var licence = licenceSets
+            .SelectMany(set => set.Licences)
+            .First(l => l.LicenceNumber?.Value == "1/25/05/044");
+
+        var definitionOfYear = licence.DefinitionOfYear;
+        Assert.NotNull(definitionOfYear);
+        Assert.Equal("1 April", definitionOfYear.StartDate);
+        Assert.Equal("31 March", definitionOfYear.EndDate);
+        Assert.True(definitionOfYear.Inclusive);
+        Assert.Equal(AbstractionPeriodType.SetPeriod, definitionOfYear.PeriodType);
+
+        var containedIn = Assert.Single(definitionOfYear.ContainedIn!);
+        Assert.Equal("Additional", containedIn.SectionName);
+        Assert.Equal(InformationSource.Document, containedIn.Source);
+        Assert.NotNull(containedIn.PageNumber);
     }
 }

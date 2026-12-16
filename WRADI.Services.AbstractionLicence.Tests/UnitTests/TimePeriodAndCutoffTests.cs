@@ -73,8 +73,10 @@ public class TimePeriodAndCutoffTests
     [Theory]
     [InlineData("Between 1 June and 31 July inclusive", "1 June", "31 July")]
     [InlineData("Between 1 May and 30 September inclusive", "1 May", "30 September")]
+    // The year qualifier is dropped with everything else past the date. It does say the period
+    // crosses a year boundary, which these two fields cannot hold either way.
     [InlineData("Between 1 November in any one year and 31 March in the following year",
-        "1 November in any one year", "31 March in the following year")]
+        "1 November", "31 March")]
     public void ABetweenPhraseIsARange(string text, string expectedStart, string expectedEnd)
     {
         var period = LimitPeriodHelper.GetTimePeriod(Match(text));
@@ -233,16 +235,54 @@ public class TimePeriodAndCutoffTests
     }
 
     [Fact]
-    public void ADateIsNotTrimmedWhereTheClauseHasNoComma()
+    public void ADateIsTrimmedWhetherOrNotTheClauseHasAComma()
     {
         var cutoff = LimitPeriodHelper.GetTimeCutoff(
             Match("Up to and including 31 March 2027 for the purpose of spray irrigation"));
 
-        Assert.Equal("31 March 2027 for the purpose of spray irrigation", cutoff?.Date);
+        Assert.Equal("31 March 2027", cutoff?.Date);
     }
 
     private static LabelGroupResult Match(string text)
     {
         return LabelGroupResultBuilder.A().Saying(text).Build();
+    }
+
+    // Taken from periods held in stored licences, not invented.
+    [Theory]
+    [InlineData("1 April to 31 October \n6\nMAXIMUM QUANTITIES OF WATER TO BE ABSTRACTED",
+        "1 April", "31 October")]
+    [InlineData("1 April to 30 September \nPage 2 of 6\nLicence Serial No: AN/033/0046/012",
+        "1 April", "30 September")]
+    [InlineData("01 April 2016 to 31 March 2028 the maximum quantities of water the",
+        "01 April 2016", "31 March 2028")]
+    [InlineData("1 st November to 31 st March \n6\nMAXIMUM QUANTITIES", "1 st November", "31 st March")]
+    public void APeriodStopsAtTheDate(string text, string expectedStart, string expectedEnd)
+    {
+        var period = LimitPeriodHelper.GetTimePeriod(Match(text));
+
+        Assert.NotNull(period);
+        Assert.Equal(expectedStart, period.StartDate);
+        Assert.Equal(expectedEnd, period.EndDate);
+    }
+
+    [Theory]
+    [InlineData("Up to and including 31 March 2031: \nThe aggregate quantity of water", "31 March 2031")]
+    [InlineData("Until 31 March \n6\nMAXIMUM QUANTITIES", "31 March")]
+    public void ACutoffStopsAtTheDate(string text, string expectedDate)
+    {
+        var cutoff = LimitPeriodHelper.GetTimeCutoff(Match(text));
+
+        Assert.NotNull(cutoff);
+        Assert.Equal(expectedDate, cutoff.Date);
+    }
+
+    [Fact]
+    public void AStartOnlyPhraseStopsAtTheDate()
+    {
+        var cutoff = LimitPeriodHelper.GetTimeCutoff(Match("From 1 April \n5. PERIOD OF ABSTRACTION"));
+
+        Assert.NotNull(cutoff);
+        Assert.Equal("1 April", cutoff.Date);
     }
 }

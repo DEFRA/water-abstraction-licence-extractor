@@ -3496,6 +3496,8 @@ public static class AbstractionLicenceSchemaConverter
                 StringComparison.OrdinalIgnoreCase)
             || abstractionLimitPointSubText.Contains("quantity equal to the difference between",
                 StringComparison.OrdinalIgnoreCase)
+            || abstractionLimitPointSubText.Contains("under this licence and licence number",
+                StringComparison.OrdinalIgnoreCase)
             || abstractionLimitPointSubText.Contains("In aggregate with licence", StringComparison.OrdinalIgnoreCase);
 
         var textIsMisleadinglyWordedAsAggregate =

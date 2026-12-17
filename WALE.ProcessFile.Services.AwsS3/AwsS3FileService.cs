@@ -40,7 +40,7 @@ public class AwsS3FileService(
             return [];
         }
         
-        var returnList = response.S3Objects
+        var returnList = (response.S3Objects ?? [])
             .Select(s3Object => s3Object.Key)
             .ToList();
 
@@ -53,7 +53,7 @@ public class AwsS3FileService(
                     BucketName = IngressFolderPath
                 });
             
-            returnList.AddRange(response.S3Objects
+            returnList.AddRange((response.S3Objects ?? [])
                 .Select(s3Object => s3Object.Key));
         }
 
@@ -77,7 +77,7 @@ public class AwsS3FileService(
                 ContinuationToken = continuationToken
             });
 
-            keys.AddRange(response.S3Objects.Select(s3Object => s3Object.Key));
+            keys.AddRange((response.S3Objects ?? []).Select(s3Object => s3Object.Key));
             continuationToken = response.IsTruncated == true ? response.NextContinuationToken : null;
         }
         while (continuationToken != null);
@@ -108,7 +108,7 @@ public class AwsS3FileService(
             return [];
         }
         
-        var returnList = response.S3Objects
+        var returnList = (response.S3Objects ?? [])
             .Select(s3Object => new FileMetadata
             {
                Filename = s3Object.Key,
@@ -133,7 +133,7 @@ public class AwsS3FileService(
                     BucketName = IngressFolderPath
                 });
             
-            returnList.AddRange(response.S3Objects
+            returnList.AddRange((response.S3Objects ?? [])
                 .Select(s3Object => new FileMetadata
                 {
                     Filename = s3Object.Key,

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using WRADI.Core.AbstractionLicence.Models;
 
-namespace WRADI.DocumentType.AbstractionLicence.Helpers;
+namespace WRADI.Core.AbstractionLicence.Helpers;
 
 /// Reads what it can of a date from licence text, and keeps what it could not. It does not
 /// judge the result: "31 April" is returned as read, and PartialDate.GetProblems says why it

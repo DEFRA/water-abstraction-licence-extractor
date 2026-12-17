@@ -39,7 +39,7 @@ interface DefinitionOfYearItemProps {
 
 const labelStyle: React.CSSProperties = {display: 'block', fontSize: '0.75rem', marginBottom: '4px', fontWeight: 600};
 const inputStyle: React.CSSProperties = {width: '100%', height: '30px', padding: '4px 8px', border: '1px solid #d9d9d9', borderRadius: '4px', boxSizing: 'border-box'};
-const rowStyle: React.CSSProperties = {display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px', alignItems: 'end'};
+const twoColumnStyle: React.CSSProperties = {display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px 16px', alignItems: 'start'};
 const cardStyle: React.CSSProperties = {marginBottom: '10px', padding: '10px', border: '1px solid #eee', borderRadius: '4px', backgroundColor: 'white'};
 const addButtonStyle: React.CSSProperties = {padding: '4px 12px', fontSize: '0.8rem', backgroundColor: '#52c41a', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'};
 const rawTextStyle: React.CSSProperties = {fontSize: '0.75rem', color: '#888', marginTop: '4px'};
@@ -189,8 +189,8 @@ export const DefinitionOfYearItem = ({
     if (isEditing) {
         return (
             <div style={{padding: '16px', border: '1px solid #d9d9d9', borderRadius: '4px', marginBottom: '16px', backgroundColor: '#fafafa'}}>
-                <div style={cardStyle}>
-                    <div style={rowStyle}>
+                <div style={{...cardStyle, display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                    <div style={twoColumnStyle}>
                         <div>
                             <label style={labelStyle}>Period Type:</label>
                             <select value={definitionOfYear.periodType ?? ''}
@@ -201,22 +201,21 @@ export const DefinitionOfYearItem = ({
                             </select>
                             <ValidationError message={errors.periodType}/>
                         </div>
+                    </div>
+                    <div style={twoColumnStyle}>
                         <DayMonthSelect label="Start Date" date={definitionOfYear.start}
                                         rawText={definitionOfYear.startDate} error={errors.start}
                                         onChange={(date) => handleDateChange('start', date)}/>
                         <DayMonthSelect label="End Date" date={definitionOfYear.end}
                                         rawText={definitionOfYear.endDate} error={errors.end}
                                         onChange={(date) => handleDateChange('end', date)}/>
-                        <div>
-                            <label style={{fontSize: '0.75rem', height: '30px', display: 'flex', alignItems: 'center', cursor: 'pointer'}}>
-                                <input type="checkbox" checked={!!definitionOfYear.inclusive}
-                                       onChange={(e) => handleChange('inclusive', e.target.checked)}
-                                       style={{marginRight: '6px'}}/>
-                                Inclusive
-                            </label>
-                            <ValidationError message={undefined}/>
-                        </div>
                     </div>
+                    <label style={{fontSize: '0.75rem', display: 'flex', alignItems: 'center', cursor: 'pointer', width: 'fit-content'}}>
+                        <input type="checkbox" checked={!!definitionOfYear.inclusive}
+                               onChange={(e) => handleChange('inclusive', e.target.checked)}
+                               style={{marginRight: '6px'}}/>
+                        Inclusive
+                    </label>
                 </div>
 
                 <div style={{marginTop: '16px'}}>

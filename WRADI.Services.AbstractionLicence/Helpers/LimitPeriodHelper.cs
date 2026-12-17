@@ -4,6 +4,7 @@ using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
+using PartialDateParser = WRADI.Core.AbstractionLicence.Helpers.PartialDateParser;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 

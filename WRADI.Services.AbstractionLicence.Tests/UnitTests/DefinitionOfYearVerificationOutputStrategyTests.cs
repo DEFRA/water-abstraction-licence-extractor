@@ -6,7 +6,7 @@ using DefinitionOfYearVerificationMergeHelper = WRADI.Core.AbstractionLicence.He
 using VerificationMergeHelper = WRADI.Core.AbstractionLicence.Helpers.VerificationMergeHelper;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Strategies;
-using WRADI.DocumentType.AbstractionLicence.Helpers;
+using PartialDateParser = WRADI.Core.AbstractionLicence.Helpers.PartialDateParser;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 

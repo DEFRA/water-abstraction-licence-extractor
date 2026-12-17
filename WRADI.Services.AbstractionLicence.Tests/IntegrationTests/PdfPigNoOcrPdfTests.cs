@@ -589,4 +589,78 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(InformationSource.Document, containedIn.Source);
         Assert.NotNull(containedIn.PageNumber);
     }
+
+    [Fact]
+    public async Task When_SectionSixIsSplitByCutoffHeadings_ThenEachAggregateTakesTheHeadingAboveIt()
+    {
+        // Arrange
+        const int regionCode = 3;
+
+        // Section 6 is two blocks: "Up to and including 31 March 2025" heads 6.1-6.3, and
+        // "From 1 April 2025" heads 6.4-6.6. Only 6.3 and 6.6 become aggregates.
+        const string filename = "22634031__f97d504b-c1a4-4ee3-a1b1-705409318ac0.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode);
+
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder),
+            AbsLicCacheService,
+            NaldDataLookupService);
+
+        // Assert
+        var licence = licenceSets
+            .SelectMany(set => set.Licences)
+            .First(l => l.LicenceNumber?.Value == "2/26/34/031");
+
+        var aggregates = licence.AbstractionLimits.Aggregates ?? [];
+
+        var six3 = aggregates.FirstOrDefault(a => a.DocumentIdentifier == "6.3");
+        var six6 = aggregates.FirstOrDefault(a => a.DocumentIdentifier == "6.6");
+
+        Assert.NotNull(six3);
+        Assert.NotNull(six6);
+
+        Assert.Equal(CutoffType.Upto, six3.TimeCutoff?.CutoffType);
+        Assert.Equal("31 March 2025", six3.TimeCutoff?.Date);
+
+        Assert.Equal(CutoffType.From, six6.TimeCutoff?.CutoffType);
+        Assert.Equal("1 April 2025", six6.TimeCutoff?.Date);
+    }
+
+    [Fact]
+    public async Task When_TheCutoffIsTheParentClausesOwnText_ThenItsSubClausesTakeIt()
+    {
+        // Arrange
+        const int regionCode = 3;
+
+        // 6.1 and 6.2 are themselves the cutoff headings, and the aggregate 6.1.3 sits under
+        // 6.1's with its siblings in between.
+        const string filename = "22728177__6d5da0c9-e9dc-81c7-31d0-5d93bc113af4.pdf";
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, regionCode);
+
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            0,
+            await LookupConfigurationAsync(regionCode, TestConfig.PdfFolder),
+            AbsLicCacheService,
+            NaldDataLookupService);
+
+        // Assert
+        var licence = licenceSets
+            .SelectMany(set => set.Licences)
+            .First(l => l.LicenceNumber?.Value == "2/27/28/177");
+
+        var aggregate = Assert.Single(
+            licence.AbstractionLimits.Aggregates!.Where(a => a.DocumentIdentifier == "6.1.3"));
+
+        Assert.Equal(CutoffType.Upto, aggregate.TimeCutoff?.CutoffType);
+        Assert.Equal("31 March 2027", aggregate.TimeCutoff?.Date);
+    }
 }

@@ -62,6 +62,34 @@ public static class AggregateTraceHelper
         Write(licenceNumber, line.ToString());
     }
 
+    public static void Cutoff(
+        string? licenceNumber,
+        string? documentIdentifier,
+        string? span,
+        (int Page, int Line)? windowEnd,
+        IEnumerable<(int Page, int Line, string? Text, bool InWindow)> dateOnly,
+        string? chosen)
+    {
+        if (!IsEnabledFor(licenceNumber))
+        {
+            return;
+        }
+
+        var candidates = dateOnly
+            .Select(d => $"{(d.InWindow ? '+' : '-')}p{d.Page}l{d.Line}~{Trim(d.Text, 60)}")
+            .ToList();
+
+        var line = new StringBuilder()
+            .Append("cutoff  ").Append(documentIdentifier ?? "-")
+            .Append(" span=").Append(span ?? "-")
+            .Append(" windowEnd=")
+            .Append(windowEnd == null ? "(none)" : $"p{windowEnd.Value.Page}l{windowEnd.Value.Line}")
+            .Append(" dateOnly=[").Append(string.Join(" ", candidates)).Append(']')
+            .Append(" -> ").Append(chosen ?? "(null)");
+
+        Write(licenceNumber, line.ToString());
+    }
+
     /// A clause naming nothing counts as covering everything, so the lowest named count is the
     /// threshold - one clause binding a point it should not moves the answer for every other.
     public static void Promotion(

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
@@ -195,6 +196,125 @@ public static class LimitPeriodHelper
         return to != null
             ? new PeriodPhrase(PeriodShape.UpperBound, null, to)
             : new PeriodPhrase(PeriodShape.None, null, null);
+    }
+
+    /// Shaun Ricketts' rule, on 2/26/34/031: a cutoff heading applies to every document identifier
+    /// below it. A clause cannot reach its own heading - the heading is matched under whichever
+    /// clause it sits beside, never the ones further down the block it governs.
+    ///
+    /// A clause's own first line wins over the heading, because some carry the cutoff in their own
+    /// wording: "For the purpose of spray irrigation until 31 March 2027:".
+    public static Dictionary<LabelGroupResult, LabelGroupResult> CutoffMatchByClause(
+        List<LabelGroupResult> clauses)
+    {
+        var spans = clauses
+            .Select(clause => new
+            {
+                Clause = clause,
+                Identifier = LimitQualifierHelper.ClauseIdentifier(clause),
+                Start = clause.Text is { Count: > 0 } start
+                    ? (start[0].PageNumber, start[0].LineNumber)
+                    : ((int, int)?)null,
+                End = clause.Text is { Count: > 0 } end
+                    ? (end[^1].PageNumber, end[^1].LineNumber)
+                    : ((int, int)?)null
+            })
+            .OrderBy(span => span.Start?.Item1).ThenBy(span => span.Start?.Item2)
+            .ToList();
+
+        var ownWording = new Dictionary<LabelGroupResult, LabelGroupResult>();
+        var headings = new List<((int Page, int Line) Position, LabelGroupResult Match)>();
+
+        foreach (var span in spans)
+        {
+            foreach (var match in span.Clause.SubResults
+                         .Where(subResult => subResult.MatchedLabelName == "DateOnly"))
+            {
+                var position = (match.LabelStartPageNumber, match.LabelStartLineNumber);
+
+                if (span.Start == null || span.End == null)
+                {
+                    ownWording.TryAdd(span.Clause, match);
+                    continue;
+                }
+
+                // A parent clause's span runs over its sub-clauses and their headings: 6.1.1 of
+                // 7/34/11/0G03/80 spans both halves of its own condition.
+                if (position == span.Start.Value)
+                {
+                    ownWording.TryAdd(span.Clause, match);
+                    continue;
+                }
+
+                if (IsCutoffHeading(match))
+                {
+                    headings.Add((position, match));
+                }
+            }
+        }
+
+        var chosen = new Dictionary<LabelGroupResult, LabelGroupResult>(ownWording);
+
+        foreach (var span in spans)
+        {
+            if (chosen.ContainsKey(span.Clause) || span.Start == null)
+            {
+                continue;
+            }
+
+            var governing = headings
+                .Where(heading => !AggregateHelper.IsBefore(
+                    span.Start.Value.Item1, span.Start.Value.Item2, heading.Position))
+                .Where(heading => Governs(
+                    GovernedIdentifier(heading.Position, spans
+                        .Select(other => (other.Start, other.Identifier))),
+                    span.Identifier))
+                .OrderBy(heading => heading.Position.Page).ThenBy(heading => heading.Position.Line)
+                .LastOrDefault();
+
+            if (governing.Match != null)
+            {
+                chosen[span.Clause] = governing.Match;
+            }
+        }
+
+        return chosen;
+    }
+
+    /// A date reading on past its own clause is still a date, but is not clean enough to copy
+    /// onto the other clauses in the block.
+    private static bool IsCutoffHeading(LabelGroupResult match) =>
+        GetTimeCutoff(match) is { Date.Length: > 0 and <= 25 };
+
+    private static string? GovernedIdentifier(
+        (int Page, int Line) heading,
+        IEnumerable<((int, int)? Start, string? Identifier)> spans) =>
+        spans
+            .Where(span => span.Start != null
+                           && !AggregateHelper.IsBefore(
+                               span.Start.Value.Item1, span.Start.Value.Item2, heading))
+            .Select(span => span.Identifier)
+            .FirstOrDefault(identifier => !string.IsNullOrWhiteSpace(identifier));
+
+    /// Both forms occur: 7/34/11/0G03/80 heads 6.1.1 and 6.1.2 separately and 6.2 is a different
+    /// abstraction point that neither heading reaches, while 2/27/28/177 carries the cutoff as the
+    /// text of 6.1 itself, whose limits are 6.1.1 to 6.1.3.
+    private static bool Governs(string? scope, string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(scope) || string.IsNullOrWhiteSpace(identifier))
+        {
+            return false;
+        }
+
+        return Siblings(scope) == Siblings(identifier)
+               || identifier.StartsWith(scope + ".", StringComparison.Ordinal);
+    }
+
+    private static string? Siblings(string identifier)
+    {
+        var lastDot = identifier.LastIndexOf('.');
+
+        return lastDot <= 0 ? identifier : identifier[..lastDot];
     }
 
     private static PeriodPhrase Bound(PeriodShape shape, string value) =>

@@ -246,7 +246,11 @@ public class LicenceController(
             null!,
             regionId,
             DateTime.Now,
-            skipFileIfMoreThenPages: skipFileWhenMoreThenPages,
-            skipFileIfMoreThenImages: skipFileWhenMoreThenImages);
+            skipFileIfMoreThenPages: skipFileWhenMoreThenPages > 0
+                ? skipFileWhenMoreThenPages
+                : LookupConfiguration.DefaultSkipFileIfMoreThenPages,
+            skipFileIfMoreThenImages: skipFileWhenMoreThenImages > 0
+                ? skipFileWhenMoreThenImages
+                : LookupConfiguration.DefaultSkipFileIfMoreThenImages);
     }
 }

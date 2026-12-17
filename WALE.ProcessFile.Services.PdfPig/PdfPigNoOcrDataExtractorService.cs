@@ -79,7 +79,8 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
                 pagesMetadata,
                 fileId,
                 outputService,
-                configuration.SkipFileWhenMoreThenPages);
+                configuration.SkipFileWhenMoreThenPages,
+                configuration.SkipFileWhenMoreThenImages);
             
             pdfDocument.PagesMetadata = metadata.PagesMetadata;
             pdfDocument.ImagesMetadata = metadata.ImageMetadata;
@@ -132,7 +133,8 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
         Dictionary<string, object> pagesTextMetadata,
         Guid fileId,
         IOutputService outputService,
-        int skipFileWhenMoreThenPages)
+        int skipFileWhenMoreThenPages,
+        int skipFileWhenMoreThenImages)
     {
         var pageArray = ((JsonElement)pagesTextMetadata["pages"])
             .EnumerateArray()
@@ -168,7 +170,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
                     .ToList()!
             };
             
-            if (pdfPage.NumberOfImages  > PdfDocument.SkipFileIfMoreThenImages)
+            if (pdfPage.NumberOfImages > skipFileWhenMoreThenImages)
             {
                 throw new TooManyImagesException(
                     "Too many images in this file - it is being skipped",

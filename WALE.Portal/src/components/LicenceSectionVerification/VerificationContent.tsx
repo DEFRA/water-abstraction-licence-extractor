@@ -6,6 +6,7 @@ import {LinkedLicences} from "./LinkedLicences/LinkedLicences";
 import {LicenceVerificationHistory} from "./LicenceVerificationHistory";
 import {waleApiClient} from "../../api/apiClient.ts";
 import {Aggregates} from "./Aggregates/Aggregates.tsx";
+import {DefinitionOfYear} from "./DefinitionOfYear/DefinitionOfYear.tsx";
 import {DocumentInfo} from "./DocumentInfo.tsx";
 
 interface VerificationContentProps {
@@ -141,6 +142,26 @@ export function VerificationContent({ licence, currentLicence, processRunId, onJ
                             history={activeHistory}
                         />
                     </LicenceSection>
+                    <LicenceSection
+                        title="Definition of Year"
+                        singleItem={true}
+                        licenceFileId={licence.dmsFileId!}
+                        sourceLicenceNumber={sourceLicenceNumber ?? ''}
+                        processRunId={processRunId}
+                        onRefresh={onRefresh}
+                        onVerified={handleVerified}
+                        initialOpen={true}
+                        outputListDataItem={outputListDataItem}
+                        onOpenReport={onOpenReport}
+                    >
+                        <DefinitionOfYear
+                            licence={licence}
+                            currentLicence={currentLicence}
+                            onJumpToPage={onJumpToPage}
+                            outputListDataItem={outputListDataItem}
+                            history={activeHistory}
+                        />
+                    </LicenceSection>
                 </div>
             )}
 
@@ -174,6 +195,22 @@ export function VerificationContent({ licence, currentLicence, processRunId, onJ
                         onOpenReport={onOpenReport}
                     >
                         <Aggregates
+                            licence={licence}
+                            onJumpToPage={onJumpToPage}
+                            outputListDataItem={outputListDataItem}
+                            scrapedView={true}
+                            history={activeHistory}
+                        />
+                    </ScrapedLicenceSection>
+                    <ScrapedLicenceSection
+                        title="Definition of Year"
+                        licenceFileId={licence.dmsFileId!}
+                        processRunId={processRunId}
+                        initialOpen={true}
+                        outputListDataItem={outputListDataItem}
+                        onOpenReport={onOpenReport}
+                    >
+                        <DefinitionOfYear
                             licence={licence}
                             onJumpToPage={onJumpToPage}
                             outputListDataItem={outputListDataItem}

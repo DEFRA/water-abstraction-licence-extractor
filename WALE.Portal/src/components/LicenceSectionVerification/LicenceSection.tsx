@@ -58,6 +58,7 @@ export interface LicenceSectionBodyProps {
 interface LicenceSectionProps {
     title: string;
     itemType?: string;
+    singleItem?: boolean;
     children: ReactElement<LicenceSectionBodyProps>;
     initialOpen?: boolean;
     licenceFileId: string;
@@ -69,7 +70,7 @@ interface LicenceSectionProps {
     onOpenReport?: (fileId: string, licenceId: number, matchesResultId: number) => void;
 }
 
-export function LicenceSection({ title, itemType, children, initialOpen = false, licenceFileId, sourceLicenceNumber, processRunId, onRefresh, onVerified, outputListDataItem, onOpenReport }: LicenceSectionProps) {
+export function LicenceSection({ title, itemType, singleItem = false, children, initialOpen = false, licenceFileId, sourceLicenceNumber, processRunId, onRefresh, onVerified, outputListDataItem, onOpenReport }: LicenceSectionProps) {
     const [resetKey, setResetKey] = useState(0);
     const bodyRef = useRef<ILicenceSectionBody>(null);
 
@@ -87,7 +88,9 @@ export function LicenceSection({ title, itemType, children, initialOpen = false,
 
     const getVerificationActionText = (type: string | null, itemId?: string) => {
         if (type === 'ConfirmNone') {
-            return `confirm there are no ${title.toLowerCase()}`;
+            return singleItem
+                ? `confirm there is no ${title.toLowerCase()}`
+                : `confirm there are no ${title.toLowerCase()}`;
         }
 
         const actionVerb = (() => {
@@ -104,6 +107,10 @@ export function LicenceSection({ title, itemType, children, initialOpen = false,
                     return type?.toLowerCase();
             }
         })();
+
+        if (singleItem) {
+            return `${actionVerb} the ${title.toLowerCase()}`;
+        }
 
         if (itemId === 'None Outgoing' || (title === 'Aggregates' && itemId === 'None')) {
             return `${actionVerb} the absence of ${title.toLowerCase()}`;

@@ -136,7 +136,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                 
                 try
                 {
-                    licence = JsonSerializer.Deserialize<Licence>(r.Data, GetSerializerOptions())!;
+                    licence = DeserializeLicence(r.Data);
                 }
                 catch
                 {
@@ -1531,9 +1531,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
         return results
             .Select(result =>
             {
-                var licence = JsonSerializer.Deserialize<Licence>(
-                    result.Data,
-                    GetSerializerOptions())!;
+                var licence = DeserializeLicence(result.Data);
 
                 licence.LicenceId = result.LicenceId;
                 licence.MatchesResultId = result.MatchesResultId;
@@ -1571,7 +1569,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
 
         return results.Select(r =>
         {
-            var licence = JsonSerializer.Deserialize<Licence>(r.Data, GetSerializerOptions())!;
+            var licence = DeserializeLicence(r.Data);
             
             licence.NoneSchemaData.TryAdd("licenceId", r.LicenceId);
             licence.LicenceId = r.LicenceId;
@@ -1783,7 +1781,11 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
         
         try
         {
-            return JsonSerializer.Deserialize<Aggregate>(aggregateString, JsonHelper.GetSerializerOptions())!;
+            var aggregate = JsonSerializer.Deserialize<Aggregate>(aggregateString, JsonHelper.GetSerializerOptions())!;
+
+            PartialDateBackfillHelper.Backfill(aggregate.TimePeriod);
+
+            return aggregate;
         }
         catch (Exception ex)
         {
@@ -1855,7 +1857,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             return null;
         }
 
-        var data = JsonSerializer.Deserialize<Licence>(result.Value.Data, GetSerializerOptions())!;
+        var data = DeserializeLicence(result.Value.Data);
         
         data.NoneSchemaData.TryAdd("licenceId", licenceId);
         data.LicenceId = licenceId;
@@ -1895,7 +1897,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             return null;
         }
 
-        var data = JsonSerializer.Deserialize<Licence>(result.Value.Data, GetSerializerOptions())!;
+        var data = DeserializeLicence(result.Value.Data);
         
         data.NoneSchemaData.TryAdd("licenceId", result.Value.LicenceId);
         data.LicenceId = result.Value.LicenceId;
@@ -1934,7 +1936,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             return null;
         }
 
-        var data = JsonSerializer.Deserialize<Licence>(result.Value.Data, GetSerializerOptions())!;
+        var data = DeserializeLicence(result.Value.Data);
         
         data.NoneSchemaData.TryAdd("licenceId", result.Value.LicenceId);
         data.LicenceId = result.Value.LicenceId;
@@ -2988,7 +2990,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             return null;
         }
 
-        var data = JsonSerializer.Deserialize<Licence>(result.Value.Data, GetSerializerOptions())!;
+        var data = DeserializeLicence(result.Value.Data);
         
         data.NoneSchemaData.TryAdd("licenceId", result.Value.LicenceId);
         data.LicenceId = result.Value.LicenceId;
@@ -4918,4 +4920,13 @@ private async Task<
         };
 
     private readonly bool _showAllLogs = false;
+
+    private static Licence DeserializeLicence(string data)
+    {
+        var licence = JsonSerializer.Deserialize<Licence>(data, GetSerializerOptions())!;
+
+        PartialDateBackfillHelper.Backfill(licence);
+
+        return licence;
+    }
 }

@@ -248,7 +248,8 @@ public class DatabaseAbstractionLicenceOutputService(
             new List<IVerificationLicenceMergeStrategy>
             {
                 new LinkedLicencesVerificationLicenceMergeStrategy(),
-                new AggregatesVerificationLicenceMergeStrategy()
+                new AggregatesVerificationLicenceMergeStrategy(),
+                new DefinitionOfYearVerificationLicenceMergeStrategy()
             }.ToDictionary(s => s.SectionName);
 
         var verificationsBySection = await GetVerificationLookupsBySectionNameAsync(processRunId);

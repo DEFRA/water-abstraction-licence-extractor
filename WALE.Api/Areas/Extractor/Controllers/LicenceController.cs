@@ -172,6 +172,7 @@ public class LicenceController(
                 noOcrAlternativePdfDocumentService,
                 GetMinimalLookupConfiguration(
                     request.skipFileWhenMoreThenPages,
+                    request.skipFileWhenMoreThenImages,
                     request.regionId),
                 request.processRunId,
                 false);
@@ -227,7 +228,10 @@ public class LicenceController(
         return Ok(responseObject);
     }
 
-    private LookupConfiguration GetMinimalLookupConfiguration(int skipFileWhenMoreThenPages, int regionId)
+    private LookupConfiguration GetMinimalLookupConfiguration(
+        int skipFileWhenMoreThenPages,
+        int skipFileWhenMoreThenImages,
+        int regionId)
     {
         return new LookupConfiguration(
             [],
@@ -241,6 +245,11 @@ public class LicenceController(
             null!,
             regionId,
             DateTime.Now,
-            skipFileIfMoreThenPages: skipFileWhenMoreThenPages);
+            skipFileIfMoreThenPages: skipFileWhenMoreThenPages > 0
+                ? skipFileWhenMoreThenPages
+                : LookupConfiguration.DefaultSkipFileIfMoreThenPages,
+            skipFileIfMoreThenImages: skipFileWhenMoreThenImages > 0
+                ? skipFileWhenMoreThenImages
+                : LookupConfiguration.DefaultSkipFileIfMoreThenImages);
     }
 }

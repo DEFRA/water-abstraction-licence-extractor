@@ -11,4 +11,6 @@ public class FilletDocumentRequest
     public int processRunId { get; set; }
     
     public int skipFileWhenMoreThenPages { get; set; }
+    
+    public int skipFileWhenMoreThenImages { get; set; }
 }

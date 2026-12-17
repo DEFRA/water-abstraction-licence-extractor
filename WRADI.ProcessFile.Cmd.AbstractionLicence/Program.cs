@@ -61,7 +61,10 @@ async Task ProgramAsync(IConfiguration configurationItem)
         .ToHashSet();
     var includeNonLiveLicences = configuration.GetValue<bool>("IncludeNonLiveLicences");
     var fileFilter = configuration.GetValue<string?>("FileFilter");
+    var fileFilters = (fileFilter ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     var maxFiles = configuration.GetValue<int?>("MaxFiles");
+    var resumeProcessRunId = configuration.GetValue<int?>("ResumeProcessRunId");
 
     if (services.RefreshCache)
     {
@@ -94,14 +97,19 @@ async Task ProgramAsync(IConfiguration configurationItem)
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
         .Where(x => regionCodes.Count == 0 || regionCodes.Contains(x.Value.Item2.RegionCode))
         .Where(x => x.Value.Item2.RegionCode == 3)
-        .Where(x => string.IsNullOrWhiteSpace(fileFilter)
-            || x.Key.StartsWith(fileFilter, StringComparison.OrdinalIgnoreCase))
+        .Where(x => fileFilters.Length == 0
+            || fileFilters.Any(filter => x.Key.Contains(filter, StringComparison.OrdinalIgnoreCase)))
         .Take(maxFiles ?? int.MaxValue)
         .ToDictionary(
             filePath => filePath.Key,
             filePath => filePath.Value);
     
-    var processRunTask = outputService.StartProcessRunAsync(
+    // Resuming needs no separate path: CheckExclusiveAccess hands back the stored matches_result
+    // for any file already finished in the run, so the files are converted again without being
+    // extracted again, and the licence set phase gets the groups it died without.
+    var processRunTask = resumeProcessRunId != null
+        ? GetProcessRunToResumeAsync(outputService, resumeProcessRunId.Value)
+        : outputService.StartProcessRunAsync(
         new ProcessRun
         {
             Description = (services.FileService!.IngressFolderPath == "N/A"
@@ -257,11 +265,18 @@ async Task ProgramAsync(IConfiguration configurationItem)
         .Select(IReadOnlyList<LicenceSet> (g) => g.ToList())
         .ToList();
     
-    await SharedHelper.UpdateAndSaveLicenceSetsAsync(
+    var failedGroups = await SharedHelper.UpdateAndSaveLicenceSetsAsync(
         licenceSetGroups,
         allLicenceSets,
         abstractionLicenceOutputService,
-        processRun);
+        processRun,
+        continueOnError: true);
+
+    if (failedGroups > 0)
+    {
+        ConsoleHelper.WriteLine($"ERROR - WALE.Cmd - {failedGroups} licence set groups did not save; "
+            + $"re-run with ResumeProcessRunId={processRun.ProcessRunId} to finish them");
+    }
 
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Saved licence sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     await abstractionLicenceOutputService.FinishProcessRunAsync(processRun);
@@ -277,6 +292,19 @@ async Task ProgramAsync(IConfiguration configurationItem)
         $"INFO - WALE.Cmd - Finished all in {(processRun.EndDateTimeUtc!.Value - processRun.StartDateTimeUtc!.Value).TotalSeconds} seconds - process run id {processRun.ProcessRunId}");
     
     ConsoleHelper.Flush();
+}
+
+async Task<ProcessRun> GetProcessRunToResumeAsync(IOutputService outputService, int processRunId)
+{
+    var processRuns = await outputService.GetAllProcessRunsAsync();
+
+    var processRun = processRuns.Find(run => run.ProcessRunId == processRunId)
+        ?? throw new InvalidOperationException($"Process run {processRunId} was not found to resume");
+
+    ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Resuming process run {processRunId} "
+        + $"({processRun.NumberOfFiles} files), extraction will be served from its saved results");
+
+    return processRun;
 }
 
 void FireAndForgetDataRefresh(IAbstractionLicenceOutputService abstractionLicenceOutputService, ProcessRun processRun)

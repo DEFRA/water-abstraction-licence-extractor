@@ -102,14 +102,19 @@ public static class SharedHelper
         return allNaldData;
     }
 
-    public static async Task UpdateAndSaveLicenceSetsAsync(
+    // The batch runner passes continueOnError: a run reaches here with every file extracted, so
+    // one failed save must not discard that. The Lambda path leaves it false and keeps failing
+    // fast, because SQS redelivers the file.
+    public static async Task<int> UpdateAndSaveLicenceSetsAsync(
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,
         List<LicenceSet> allLicenceSets,
         IAbstractionLicenceOutputService outputService,
-        ProcessRun processRun)
+        ProcessRun processRun,
+        bool continueOnError = false)
     {
         // NOTE - This function takes > 7 mins at 2000 files as of 2026-Aug-12
         
+        var failedGroups = 0;
         var savedLicenceSetIds = new HashSet<string>();
         var loggingPrefix = $"{nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)}";
 
@@ -140,105 +145,122 @@ public static class SharedHelper
                 continue;
             }
 
-            foreach (var licenceSetLoop in licenceSetGroup)
+            try
             {
-                foreach (var licenceLoop in licenceSetLoop.Licences)
+                foreach (var licenceSetLoop in licenceSetGroup)
                 {
-                    var licenceNumber = licenceLoop.LicenceNumber?.Value;
-                    var hasLicenceNumber = !string.IsNullOrEmpty(licenceNumber);
+                    foreach (var licenceLoop in licenceSetLoop.Licences)
+                    {
+                        var licenceNumber = licenceLoop.LicenceNumber?.Value;
+                        var hasLicenceNumber = !string.IsNullOrEmpty(licenceNumber);
 
-                    Licence? existingLicence = null;
+                        Licence? existingLicence = null;
                     
-                    if (hasLicenceNumber)
-                    {
-                        existingLicence = await outputService.GetLicenceAsync(
-                            licenceNumber!,
-                            processRun.ProcessRunId);
-                    }
-                    
-                    var existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
-                        ? GetInt32(existingLicence.NoneSchemaData["licenceId"]!)
-                        : (int?)null;
-                    
-                    var previouslySavedForLicenceNumber = existingLicenceId != null;
-                    
-                    if (existingLicence != null && !previouslySavedForLicenceNumber)
-                    {
-                        ConsoleHelper.WriteLine($"WARNING - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} - Licence exists (by filename) but doesnt have the none schema data set");
-                    }
-
-                    var hasFileId = licenceLoop.DmsFileId.HasValue;
-                    var previouslySavedForFileIdOnly = false;
-                    
-                    if (existingLicence == null && !hasLicenceNumber && hasFileId)
-                    {
-                        ConsoleHelper.WriteLine($"INFO - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} - No licence number, looking up by fileid ({licenceLoop.DmsFileId})");
-                        
-                        existingLicence = await outputService.GetLicenceAsync(
-                            licenceLoop.DmsFileId!.Value,
-                            processRun.ProcessRunId);
-                        
-                        existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
-                            ? GetInt32(existingLicence.NoneSchemaData["licenceId"]!)
-                            : null;
-                        
-                        previouslySavedForFileIdOnly = existingLicenceId != null;
-                        
-                        if (existingLicence != null && !previouslySavedForFileIdOnly)
+                        if (hasLicenceNumber)
                         {
-                            ConsoleHelper.WriteLine($"WARNING - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} Licence exists (by file id) but doesnt have the none schema data set");
-                        }
-                    }
-                    
-                    if (previouslySavedForLicenceNumber || previouslySavedForFileIdOnly)
-                    {
-                        var licenceFoundLocally = licenceLoop.Status == ScrapeStatus.Ok;
-                        var previouslySavedAsNotFound = existingLicence!.Status == ScrapeStatus.NotFound;
-                        
-                        if (licenceFoundLocally && previouslySavedAsNotFound)
-                        {
-                            await outputService.UpdateLicenceAsync(
-                                licenceLoop,
-                                existingLicenceId!.Value,
+                            existingLicence = await outputService.GetLicenceAsync(
+                                licenceNumber!,
                                 processRun.ProcessRunId);
                         }
-                    }
-                    else
-                    {
-                        var licenceId = await outputService.SaveLicenceAsync(
-                            licenceLoop,
-                            processRun.ProcessRunId);
-                        
-                        licenceLoop.NoneSchemaData["licenceId"] = licenceId;
-                    }
                     
-                    var licenceSetsLoop = GetLicenceSetsForLicenceSetIds(
-                        licenceLoop.LicenceSets,
-                        allLicenceSets);
+                        var existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
+                            ? GetInt32(existingLicence.NoneSchemaData["licenceId"]!)
+                            : (int?)null;
+                    
+                        var previouslySavedForLicenceNumber = existingLicenceId != null;
+                    
+                        if (existingLicence != null && !previouslySavedForLicenceNumber)
+                        {
+                            ConsoleHelper.WriteLine($"WARNING - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} - Licence exists (by filename) but doesnt have the none schema data set");
+                        }
 
-                    var newLicenceSetsLoop = new Dictionary<string, LicenceSet>();
+                        var hasFileId = licenceLoop.DmsFileId.HasValue;
+                        var previouslySavedForFileIdOnly = false;
+                    
+                        if (existingLicence == null && !hasLicenceNumber && hasFileId)
+                        {
+                            ConsoleHelper.WriteLine($"INFO - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} - No licence number, looking up by fileid ({licenceLoop.DmsFileId})");
+                        
+                            existingLicence = await outputService.GetLicenceAsync(
+                                licenceLoop.DmsFileId!.Value,
+                                processRun.ProcessRunId);
+                        
+                            existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
+                                ? GetInt32(existingLicence.NoneSchemaData["licenceId"]!)
+                                : null;
+                        
+                            previouslySavedForFileIdOnly = existingLicenceId != null;
+                        
+                            if (existingLicence != null && !previouslySavedForFileIdOnly)
+                            {
+                                ConsoleHelper.WriteLine($"WARNING - {nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)} Licence exists (by file id) but doesnt have the none schema data set");
+                            }
+                        }
+                    
+                        if (previouslySavedForLicenceNumber || previouslySavedForFileIdOnly)
+                        {
+                            var licenceFoundLocally = licenceLoop.Status == ScrapeStatus.Ok;
+                            var previouslySavedAsNotFound = existingLicence!.Status == ScrapeStatus.NotFound;
+                        
+                            if (licenceFoundLocally && previouslySavedAsNotFound)
+                            {
+                                await outputService.UpdateLicenceAsync(
+                                    licenceLoop,
+                                    existingLicenceId!.Value,
+                                    processRun.ProcessRunId);
+                            }
+                        }
+                        else
+                        {
+                            var licenceId = await outputService.SaveLicenceAsync(
+                                licenceLoop,
+                                processRun.ProcessRunId);
+                        
+                            licenceLoop.NoneSchemaData["licenceId"] = licenceId;
+                        }
+                    
+                        var licenceSetsLoop = GetLicenceSetsForLicenceSetIds(
+                            licenceLoop.LicenceSets,
+                            allLicenceSets);
 
-                    foreach (var kvp in licenceSetsLoop.Where(kvp => !savedLicenceSetIds.Contains(kvp.Key)))
-                    {
-                        newLicenceSetsLoop.Add(kvp.Key, kvp.Value);
-                        savedLicenceSetIds.Add(kvp.Key);
-                    }
+                        var newLicenceSetsLoop = new Dictionary<string, LicenceSet>();
 
-                    if (newLicenceSetsLoop.Count == 0)
-                    {
-                        continue;
-                    }
+                        foreach (var kvp in licenceSetsLoop.Where(kvp => !savedLicenceSetIds.Contains(kvp.Key)))
+                        {
+                            newLicenceSetsLoop.Add(kvp.Key, kvp.Value);
+                            savedLicenceSetIds.Add(kvp.Key);
+                        }
 
-                    foreach (var licenceSet in newLicenceSetsLoop)
-                    {
-                        // Not batched as we get a 413 on the server
-                        await outputService.SaveLicenceSetAsync(
-                            licenceSet.Value,
-                            licenceLoop.DmsFileId,
-                            processRun.ProcessRunId);   
+                        if (newLicenceSetsLoop.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        foreach (var licenceSet in newLicenceSetsLoop)
+                        {
+                            // Not batched as we get a 413 on the server
+                            await outputService.SaveLicenceSetAsync(
+                                licenceSet.Value,
+                                licenceLoop.DmsFileId,
+                                processRun.ProcessRunId);   
+                        }
                     }
                 }
             }
+            catch (Exception ex) when (continueOnError)
+            {
+                failedGroups++;
+
+                ConsoleHelper.WriteLine($"ERROR - {loggingPrefix} - licence set group {idx - 1} of "
+                    + $"{licenceSetGroups.Count} ({licenceSetGroup[0].LicenceSetId}) failed to save, "
+                    + $"continuing: {ex.Message}");
+            }
+        }
+
+        if (failedGroups > 0)
+        {
+            ConsoleHelper.WriteLine($"ERROR - {loggingPrefix} - {failedGroups} of "
+                + $"{licenceSetGroups.Count} licence set groups failed to save");
         }
 
         var allLicences = allLicenceSets
@@ -246,6 +268,8 @@ public static class SharedHelper
             .ToList();
         
         AggregateHelper.SetDiscrepancyInfo(allLicenceSets, allLicences);
+
+        return failedGroups;
     }
 
     private static int GetInt32(object jsonObject)

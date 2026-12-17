@@ -216,12 +216,9 @@ public static class LimitPeriodHelper
             : new PeriodPhrase(PeriodShape.None, null, null);
     }
 
-    /// Shaun Ricketts' rule, on 2/26/34/031: a cutoff heading applies to every document identifier
-    /// below it. A clause cannot reach its own heading - the heading is matched under whichever
-    /// clause it sits beside, never the ones further down the block it governs.
-    ///
-    /// A clause's own first line wins over the heading, because some carry the cutoff in their own
-    /// wording: "For the purpose of spray irrigation until 31 March 2027:".
+    /// A clause cannot reach the heading that governs it: the heading is matched under whichever
+    /// clause it sits beside, never the ones further down the block. The clause's own first line
+    /// wins over it, because some carry the cutoff in their own wording.
     public static Dictionary<LabelGroupResult, LabelGroupResult> CutoffMatchByClause(
         List<LabelGroupResult> clauses)
     {

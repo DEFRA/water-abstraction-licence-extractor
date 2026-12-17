@@ -671,6 +671,9 @@ public static partial class AbstractionLicenceLabelConfiguration
         ];
     }
 
+    /// ApplicableToMost matches as a case-insensitive substring and normalises neither whitespace
+    /// nor hyphens, so "Severn Trent" and "Severn-Trent" each need their own entry. A name must
+    /// appear in both Text and Possibilities.
     private static List<LabelToMatch> GetIssuerLabels()
     {
         return
@@ -684,7 +687,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new("Environment Agency"),
                     new("Lee Conservancy Catchment Board"),
                     new("National Rivers Authority"),
-                    new("South Water Authority"),
+                    new("South West Water Authority"),
                     new("Northumbrian Water Authority"),
                     new("Northumbrian River Authority"),
                     new("North West Water"),
@@ -700,13 +703,25 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new("The Somerset River Authority"),
                     new("Southern Water Authority"),
                     new("Sussex River Authority"),
-                    new("Yorkshire Water Authority")                  
+                    new("Yorkshire Water Authority"),
+                    new("Anglian Water Authority"),
+                    new("Welsh Water Authority"),
+                    new("Severn-Trent Water Authority"),
+                    new("Severn Trent Water Authority"),
+                    new("Severn River Authority"),
+                    new("Trent River Authority"),
+                    new("Kent River Authority"),
+                    new("Hampshire River Authority"),
+                    new("Lancashire River Authority"),
+                    new("Devon River Authority"),
+                    new("Cornwall River Authority"),
+                    new("Bristol Avon River Authority")                  
                 ],
                 Possibilities = [
                     new("Environment Agency"),
                     new("Lee Conservancy Catchment Board"),
                     new("National Rivers Authority"),
-                    new("South Water Authority"),
+                    new("South West Water Authority"),
                     new("Northumbrian Water Authority"),
                     new("Northumbrian River Authority"),
                     new("North West Water"),
@@ -722,7 +737,19 @@ public static partial class AbstractionLicenceLabelConfiguration
                     new("The Somerset River Authority"),
                     new("Southern Water Authority"),
                     new("Sussex River Authority"),
-                    new("Yorkshire Water Authority")
+                    new("Yorkshire Water Authority"),
+                    new("Anglian Water Authority"),
+                    new("Welsh Water Authority"),
+                    new("Severn-Trent Water Authority"),
+                    new("Severn Trent Water Authority"),
+                    new("Severn River Authority"),
+                    new("Trent River Authority"),
+                    new("Kent River Authority"),
+                    new("Hampshire River Authority"),
+                    new("Lancashire River Authority"),
+                    new("Devon River Authority"),
+                    new("Cornwall River Authority"),
+                    new("Bristol Avon River Authority")
                 ],
                 PreviousLinesToFetch = 0,
                 NextLinesToFetch = 0,

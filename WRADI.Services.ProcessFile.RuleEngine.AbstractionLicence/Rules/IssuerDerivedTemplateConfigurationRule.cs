@@ -9,8 +9,8 @@ namespace WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Rules;
 /// constrained like the header groups and will match an authority named in body text, hence lowest
 /// priority.
 ///
-/// Known gap: the patterns cover the eight issuer strings in the estate, not the 20 GetIssuerLabels
-/// configures - four water-company and board names still classify as null.
+/// Known gap: the water-company and board names in GetIssuerLabels - North West Water, Wessex
+/// Water, Lee Conservancy Catchment Board, Conservators of the River Thames - match nothing here.
 public partial class IssuerDerivedTemplateConfigurationRule : IRule<TemplateFinderResult>
 {
     public string RuleName => "Issuer-Derived";

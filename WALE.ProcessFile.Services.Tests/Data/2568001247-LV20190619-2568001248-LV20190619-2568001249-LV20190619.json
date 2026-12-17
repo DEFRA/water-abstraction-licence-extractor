@@ -7,7 +7,8 @@
       "id": "2568001249-LV20190619-LL-2568001247-2568001248-C173928",
       "sourceLicenceNumber": "25/68/001/249",
       "sourceLicenceVersionId": "LV20190619",
-      "issuedDate": "2019-06-19T00:00:00",
+      "issueDate": "2019-06-19T00:00:00",
+      "effectiveDate": "2019-06-19T00:00:00",
       "primaryType": "LicenceToLicence",
       "linkedLicences": [
         "25/68/001/247",
@@ -19,7 +20,10 @@
             {
               "name": "DifferentOrderOnly",
               "detail": [
-                "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                {
+                  "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                  "arguments": []
+                }
               ]
             }
           ],
@@ -28,7 +32,8 @@
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/247",
           "sourceLicenceVersionId": "LV20190619",
-          "issuedDate": "2019-06-19T00:00:00",
+          "issueDate": "2019-06-19T00:00:00",
+          "effectiveDate": "2019-06-19T00:00:00",
           "primaryType": "LicenceToLicence",
           "linkedLicences": [
             "25/68/001/248",
@@ -77,7 +82,10 @@
             {
               "name": "DifferentOrderOnly",
               "detail": [
-                "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                {
+                  "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                  "arguments": []
+                }
               ]
             }
           ],
@@ -86,7 +94,8 @@
           "licenceSetId": "LIM2568001247-2568001248-2568001249",
           "sourceLicenceNumber": "25/68/001/248",
           "sourceLicenceVersionId": "LV20190619",
-          "issuedDate": "2019-06-19T00:00:00",
+          "issueDate": "2019-06-19T00:00:00",
+          "effectiveDate": "2019-06-19T00:00:00",
           "primaryType": "LicenceToLicence",
           "linkedLicences": [
             "25/68/001/247",
@@ -309,7 +318,8 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/249",
             "sourceLicenceVersionId": "LV20190619",
-            "issuedDate": "2019-06-19T00:00:00",
+            "issueDate": "2019-06-19T00:00:00",
+            "effectiveDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -322,7 +332,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -331,7 +344,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/248",
@@ -380,7 +394,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -389,7 +406,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
@@ -719,7 +737,8 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/247",
             "sourceLicenceVersionId": "LV20190619",
-            "issuedDate": "2019-06-19T00:00:00",
+            "issueDate": "2019-06-19T00:00:00",
+            "effectiveDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/248",
@@ -732,7 +751,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -741,7 +763,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/248",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
@@ -790,7 +813,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -799,7 +825,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",
@@ -1127,7 +1154,8 @@
             "licenceSetId": "LIM2568001247-2568001248-2568001249",
             "sourceLicenceNumber": "25/68/001/248",
             "sourceLicenceVersionId": "LV20190619",
-            "issuedDate": "2019-06-19T00:00:00",
+            "issueDate": "2019-06-19T00:00:00",
+            "effectiveDate": "2019-06-19T00:00:00",
             "primaryType": "LicenceToLicence",
             "linkedLicences": [
               "25/68/001/247",
@@ -1140,7 +1168,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -1149,7 +1180,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/247",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/248",
@@ -1198,7 +1230,10 @@
                   {
                     "name": "DifferentOrderOnly",
                     "detail": [
-                      "Aggregates are the same (only different by the perspective of which licence they were found in)"
+                      {
+                        "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
+                        "arguments": []
+                      }
                     ]
                   }
                 ],
@@ -1207,7 +1242,8 @@
                 "licenceSetId": "LIM2568001247-2568001248-2568001249",
                 "sourceLicenceNumber": "25/68/001/249",
                 "sourceLicenceVersionId": "LV20190619",
-                "issuedDate": "2019-06-19T00:00:00",
+                "issueDate": "2019-06-19T00:00:00",
+                "effectiveDate": "2019-06-19T00:00:00",
                 "primaryType": "LicenceToLicence",
                 "linkedLicences": [
                   "25/68/001/247",

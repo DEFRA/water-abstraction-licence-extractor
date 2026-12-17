@@ -151,7 +151,8 @@ public static class AbstractionLicenceSchemaConverter
                 noneSchemaData,
                 lookupConfiguration,
                 naldDataLookupService,
-                licenceVersion.IssueDate);
+                licenceVersion.IssueDate,
+                licenceVersion.EffectiveDate);
 
         var companyNameMatch = matchesResult.Matches!
             .FirstOrDefault(result => result.LabelGroupName == "Company");
@@ -231,7 +232,8 @@ public static class AbstractionLicenceSchemaConverter
                 lookupConfiguration,
                 naldDataLookupService,
                 individual,
-                licenceVersion.IssueDate);
+                licenceVersion.IssueDate,
+                licenceVersion.EffectiveDate);
 
             sectionDataDict.Add(sectionToLookAt, sectionData);
         }
@@ -1205,11 +1207,11 @@ public static class AbstractionLicenceSchemaConverter
                         aggregate.IsAsIssued = false;
                         agg.IsAsIssued = true;
 
-                        var detailWithLegalText = aggregate.ContainsLegalText == true
+                        var detailWithLegalText = AggregateDifferenceDetailLine.Create(aggregate.ContainsLegalText == true
                             ? "This is the aggregate as they were written in the issued licence, without follow-" +
                               "on linked licences where appropriate (contains legal text allowing this)"
                             : "This is the aggregate as they were written in the issued licence, with follow-" +
-                              "on linked licences (as does not contain legal text allowing this)";
+                              "on linked licences (as does not contain legal text allowing this)");
                         
                         var reasonsExpanded = new List<AggregateDifference>
                         {
@@ -2185,7 +2187,8 @@ public static class AbstractionLicenceSchemaConverter
         LookupConfiguration lookupConfiguration,
         INaldDataLookupService naldDataLookupService,
         AbstractionLimitGroup[] previouslyFoundIndividualLimits,
-        DateTime? issuedDate)
+        DateTime? issueDate,
+        DateTime? effectiveDate)
     {
         var section = matches
             .FirstOrDefault(result => result.LabelGroupName == sectionName);
@@ -2229,7 +2232,8 @@ public static class AbstractionLicenceSchemaConverter
                     noneSchemaData,
                     naldDataLookupService,
                     previouslyFoundIndividualLimits,
-                    issuedDate);
+                    issueDate,
+                    effectiveDate);
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2685,7 +2689,8 @@ public static class AbstractionLicenceSchemaConverter
             Dictionary<string, object?> noneSchemaData,
             LookupConfiguration lookupConfiguration,
             INaldDataLookupService naldDataLookupService,
-            DateTime? issuedDate)
+            DateTime? issueDate,
+            DateTime? effectiveDate)
     {
         var abstractionLimitsSection = matches
             .FirstOrDefault(result => result.LabelGroupName == DocumentSectionNames.AbstractionLimits);
@@ -2732,7 +2737,8 @@ public static class AbstractionLicenceSchemaConverter
                 noneSchemaData,
                 naldDataLookupService,
                 [],
-                issuedDate);
+                issueDate,
+                effectiveDate);
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -2823,7 +2829,8 @@ public static class AbstractionLicenceSchemaConverter
         Dictionary<string, object?> noneSchemaData,
         INaldDataLookupService naldDataLookupService,
         AbstractionLimitGroup[] previouslyFoundIndividualLimits,
-        DateTime? issuedDate)
+        DateTime? issueDate,
+        DateTime? effectiveDate)
     {
         var individualGroups = new List<AbstractionLimitGroup>();
 
@@ -3967,7 +3974,8 @@ public static class AbstractionLicenceSchemaConverter
             TimePeriod = timePeriod,
             DocumentIdentifier = documentIdentifier,
             ContainsLegalText = containsLegalText,
-            IssuedDate = issuedDate
+            IssueDate = issueDate,
+            EffectiveDate = effectiveDate
         };
 
         var aggregatePointsLength = completeAggregate.Points.Count(p => p.IsImplicit != true);

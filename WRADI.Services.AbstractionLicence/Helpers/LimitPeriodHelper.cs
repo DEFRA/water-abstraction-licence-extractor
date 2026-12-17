@@ -157,12 +157,16 @@ public static class LimitPeriodHelper
     }
 
     // The date ends where the clause does, or the value runs on into the rest of the
-    // sentence: "31 July, abstraction shall not exceed 60,000".
+    // sentence: "31 July, abstraction shall not exceed 60,000". Not every continuation has a
+    // comma to cut at - "31 March 2028 for the purpose of trickle irrigation".
     private static string OnlyTheDate(string text)
     {
         var comma = text.IndexOf(',');
+        var purpose = text.IndexOf(" for the purpose", StringComparison.OrdinalIgnoreCase);
 
-        return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
+        var ends = new[] { comma, purpose }.Where(at => at >= 0).ToList();
+
+        return (ends.Count == 0 ? text : text[..ends.Min()]).Trim(' ', ',', '.', ':', ';');
     }
 
     private static readonly string[] MonthNames =
@@ -171,33 +175,53 @@ public static class LimitPeriodHelper
         "july", "august", "september", "october", "november", "december"
     ];
 
-    // "as varied from time to time" splits on " to " into a perfectly well-formed range of
-    // "time" and "time)". A date carries a day number, or is a bare month name.
-    // Searching for a month anywhere instead reads "such date as the Agency may specify" as May.
-    private static bool LooksLikeADate(string? text)
-    {
-        return !string.IsNullOrWhiteSpace(text)
-               && (text.Any(char.IsDigit)
-                   || MonthNames.Contains(text.Trim(), StringComparer.OrdinalIgnoreCase));
-    }
-
     // One end of a range is often left open - "to the end of the season", "and such date as the
     // Agency may specify". The bound that does read is still worth keeping, as the boundary it is.
     private static PeriodPhrase Range(string? start, string? end)
     {
-        if (LooksLikeADate(start) && LooksLikeADate(end))
+        var from = start == null ? null : BareDate(start);
+        var to = end == null ? null : BareDate(end);
+
+        if (from != null && to != null)
         {
-            return new PeriodPhrase(PeriodShape.Range, start, end);
+            return new PeriodPhrase(PeriodShape.Range, from, to);
         }
 
-        if (LooksLikeADate(start))
+        if (from != null)
         {
-            return new PeriodPhrase(PeriodShape.LowerBound, start, null);
+            return new PeriodPhrase(PeriodShape.LowerBound, from, null);
         }
 
-        return LooksLikeADate(end)
-            ? new PeriodPhrase(PeriodShape.UpperBound, null, end)
+        return to != null
+            ? new PeriodPhrase(PeriodShape.UpperBound, null, to)
             : new PeriodPhrase(PeriodShape.None, null, null);
+    }
+
+    private static PeriodPhrase Bound(PeriodShape shape, string value) =>
+        BareDate(value) is { } date
+            ? shape == PeriodShape.UpperBound
+                ? new PeriodPhrase(shape, null, date)
+                : new PeriodPhrase(shape, date, null)
+            : new PeriodPhrase(PeriodShape.None, null, null);
+
+    /// Searching for a month anywhere in the value instead would read "such date as the Agency may
+    /// specify" as May, and testing only for a digit lets "within 28 calendar days of 31 March"
+    /// through. A date opens the value, give or take an article.
+    private static string? BareDate(string value)
+    {
+        var date = OnlyTheDate(value);
+
+        if (date.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+        {
+            date = date[4..].TrimStart();
+        }
+
+        return date.Length > 0
+               && (char.IsDigit(date[0])
+                   || MonthNames.Any(month =>
+                       date.StartsWith(month, StringComparison.OrdinalIgnoreCase)))
+            ? date
+            : null;
     }
 
     private static PeriodPhrase Classify(LabelGroupResult? match)
@@ -216,19 +240,19 @@ public static class LimitPeriodHelper
         // Tested before the range split, which would otherwise read this as a range starting at "Up".
         if (AfterFirst(work, "Up to and including") is { Length: > 0 } upTo)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, upTo);
+            return Bound(PeriodShape.UpperBound, upTo);
         }
 
         if (AfterFirst(work, "Until ") is { Length: > 0 } until)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, until);
+            return Bound(PeriodShape.UpperBound, until);
         }
 
         // "Up to 31 March" without the "and including", a smaller share of the same fault.
         if (work.StartsWith("Up to ", StringComparison.OrdinalIgnoreCase)
             && AfterFirst(work, "Up to ") is { Length: > 0 } upToOnly)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, upToOnly);
+            return Bound(PeriodShape.UpperBound, upToOnly);
         }
 
         // The one range wording joined by "and" rather than "to".
@@ -254,7 +278,7 @@ public static class LimitPeriodHelper
         }
 
         return AfterFirst(work, "From ") is { Length: > 0 } onlyStart
-            ? new PeriodPhrase(PeriodShape.LowerBound, onlyStart, null)
+            ? Bound(PeriodShape.LowerBound, onlyStart)
             : new PeriodPhrase(PeriodShape.None, null, null);
     }
 

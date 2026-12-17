@@ -137,6 +137,23 @@ public static class VerificationMergeHelper
         ConsoleHelper.WriteLine($"ERROR - {source} - Flag was not set - no summary found for {itemId}");
     }
 
+    public static void AppendItemSummaryFlag(List<LicenceSectionItemSummary> sectionSummaries, string? itemId,
+        string flagReason, string source)
+    {
+        var summary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
+
+        if (summary == null)
+        {
+            ConsoleHelper.WriteLine($"ERROR - {source} - Flag was not set - no summary found for {itemId}");
+            return;
+        }
+
+        summary.FlagReason = summary.IsFlagged && !string.IsNullOrEmpty(summary.FlagReason)
+            ? $"{summary.FlagReason}; {flagReason}"
+            : flagReason;
+        summary.IsFlagged = true;
+    }
+
     public static T? DeserializeVerificationValue<T>(string json, out JsonObject? node)
     {
         node = JsonNode.Parse(json) as JsonObject;
@@ -232,6 +249,11 @@ public static class VerificationMergeHelper
                 continue;
             }
 
+            if (IsVerifiedAsAWhole(property.PropertyType))
+            {
+                continue;
+            }
+
             // Traverse into nested objects and arrays to fill in missing properties recursively.
             var propertyTypeInfo = SerializerOptions.GetTypeInfo(property.PropertyType);
             switch (propertyTypeInfo.Kind)
@@ -246,6 +268,9 @@ public static class VerificationMergeHelper
             }
         }
     }
+
+    private static bool IsVerifiedAsAWhole(Type type)
+        => Attribute.IsDefined(Nullable.GetUnderlyingType(type) ?? type, typeof(VerifiedAsAWholeAttribute));
 
     private static void FillMissingElementProperties(JsonArray nodes, IEnumerable targets,
         IEnumerable currents, JsonTypeInfo elementTypeInfo)

@@ -6,6 +6,7 @@ using DefinitionOfYearVerificationMergeHelper = WRADI.Core.AbstractionLicence.He
 using VerificationMergeHelper = WRADI.Core.AbstractionLicence.Helpers.VerificationMergeHelper;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Strategies;
+using WRADI.DocumentType.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
@@ -234,6 +235,83 @@ public class DefinitionOfYearVerificationOutputStrategyTests
         Assert.Equal("Limits", Assert.Single(listRow.definitionOfYear!.ContainedIn!).SectionName);
     }
 
+    [Fact]
+    public void WhenConfirmedWithTextThatDoesNotReadAsADate_ThenItIsFlagged()
+    {
+        // Arrange
+        var scraped = CreateDefinitionOfYear("1 Apirl", "31 March");
+        var listRow = CreateListRow(scraped);
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Confirmed", snapshot: scraped, scrapedValue: scraped));
+
+        // Assert
+        var summary = GetSummary(listRow);
+        Assert.True(summary.IsFlagged);
+        Assert.Equal("Start date '1 Apirl': no month recognised; Start date '1 Apirl': unrecognised text 'Apirl'",
+            summary.FlagReason);
+    }
+
+    [Fact]
+    public void WhenEditedToSupplyTheDates_ThenTheRawTextIsKeptAndItIsNotFlagged()
+    {
+        // Arrange
+        var scraped = CreateDefinitionOfYear("1 Apirl", "31 March");
+        var edited = CreateDefinitionOfYear("1 Apirl", "31 March");
+        edited.Start = new PartialDate { Day = 1, Month = 4 };
+        var listRow = CreateListRow(scraped);
+
+        // Act
+        HandleVerifications(listRow,
+            CreateVerification("Edited", snapshot: scraped, overrideValue: edited, scrapedValue: scraped));
+
+        // Assert
+        Assert.Equal("1 Apirl", listRow.definitionOfYear?.StartDate);
+        Assert.Equal(4, listRow.definitionOfYear?.Start?.Month);
+        Assert.False(GetSummary(listRow).IsFlagged);
+    }
+
+    [Fact]
+    public void WhenTheScraperChangedAndTheTextDoesNotReadAsADate_ThenBothReasonsAreGiven()
+    {
+        // Arrange
+        var previouslyScraped = CreateDefinitionOfYear("1 April", "31 Marhc");
+        var scraped = CreateDefinitionOfYear("1 January", "31 December");
+        var listRow = CreateListRow(scraped);
+        var confirmed = previouslyScraped;
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Confirmed", snapshot: confirmed,
+            scrapedValue: previouslyScraped, processRunId: ProcessRunId - 1));
+
+        // Assert
+        Assert.Equal("Definition of Year changed in scraper output since the verification run; "
+                     + "End date '31 Marhc': no month recognised; End date '31 Marhc': unrecognised text 'Marhc'",
+            GetSummary(listRow).FlagReason);
+    }
+
+    [Fact]
+    public void WhenVerificationJsonPredatesTheTypedDates_ThenTheCurrentRunDatesAreUsed()
+    {
+        // Arrange
+        var scraped = CreateDefinitionOfYear("1 April", "31 March");
+        var listRow = CreateListRow(scraped);
+
+        var json = JsonNode.Parse(Serialize(scraped))!.AsObject();
+        json.Remove("start");
+        json.Remove("end");
+        var verification = CreateVerification("Confirmed", scrapedValue: scraped);
+        verification.LicenceSectionSnapshotValue = json.ToJsonString();
+
+        // Act
+        HandleVerifications(listRow, verification);
+
+        // Assert
+        Assert.Equal(1, listRow.definitionOfYear?.Start?.Day);
+        Assert.Equal(3, listRow.definitionOfYear?.End?.Month);
+        Assert.False(GetSummary(listRow).IsFlagged);
+    }
+
     private static DefinitionOfYear CreateDefinitionOfYear(string startDate, string endDate)
     {
         return new DefinitionOfYear
@@ -241,6 +319,8 @@ public class DefinitionOfYearVerificationOutputStrategyTests
             PeriodType = AbstractionPeriodType.SetPeriod,
             StartDate = startDate,
             EndDate = endDate,
+            Start = PartialDateParser.Parse(startDate),
+            End = PartialDateParser.Parse(endDate),
             Inclusive = true
         };
     }

@@ -31,13 +31,18 @@ public static class LimitPeriodHelper
                 return returnList.ToArray();
             }
 
+            var monthsStart = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text;
+            var monthsEnd = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text;
+
             returnList.Add(new PeriodOfAbstraction
             {
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Description = periodResults.Text?.FirstOrDefault()?.Text,
                 Inclusive = true,
-                StartDate = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text,
-                EndDate = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text,
+                StartDate = monthsStart,
+                EndDate = monthsEnd,
+                Start = PartialDateParser.Parse(monthsStart),
+                End = PartialDateParser.Parse(monthsEnd),
                 NaldPeriodStart = GetNaldPeriodStartDate(naldDataLine,
                     periodResults.Text?.FirstOrDefault()?.Text),
                 NaldPeriodEnd = GetNaldPeriodEndDate(naldDataLine,
@@ -119,6 +124,8 @@ public static class LimitPeriodHelper
                 Inclusive = inclusive,
                 StartDate = startDate,
                 EndDate = endDate,
+                Start = PartialDateParser.Parse(startDate),
+                End = PartialDateParser.Parse(endDate),
                 TimeCutoff = timeCutoff,
                 PointIds = null, // TODO set purpose ids and point ids
                 PurposeIds = null, // TODO set purpose ids and point ids
@@ -167,8 +174,8 @@ public static class LimitPeriodHelper
 
     // "1 st November" is one date: OCR splits the ordinal off.
     private static readonly Regex DateAtStart = new(
-        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august"
-        + @"|september|october|november|december)(?:\s+\d{4})?",
+        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?"
+        + @"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:\s+\d{4})?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// The label match does not stop at the date, so the text runs on into the next section's
@@ -185,12 +192,6 @@ public static class LimitPeriodHelper
         return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
     }
 
-    private static readonly string[] MonthNames =
-    [
-        "january", "february", "march", "april", "may", "june",
-        "july", "august", "september", "october", "november", "december"
-    ];
-
     // "as varied from time to time" splits on " to " into a perfectly well-formed range of
     // "time" and "time)". A date carries a day number, or is a bare month name.
     // Searching for a month anywhere instead reads "such date as the Agency may specify" as May.
@@ -198,7 +199,7 @@ public static class LimitPeriodHelper
     {
         return !string.IsNullOrWhiteSpace(text)
                && (text.Any(char.IsDigit)
-                   || MonthNames.Contains(text.Trim(), StringComparer.OrdinalIgnoreCase));
+                   || PartialDateParser.MonthNumber(text.Trim()) != null);
     }
 
     // One end of a range is often left open - "to the end of the season", "and such date as the
@@ -290,6 +291,8 @@ public static class LimitPeriodHelper
             {
                 StartDate = phrase.Start,
                 EndDate = phrase.End,
+                Start = PartialDateParser.Parse(phrase.Start),
+                End = PartialDateParser.Parse(phrase.End),
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Inclusive = true
             };
@@ -373,13 +376,17 @@ public static class LimitPeriodHelper
         var dates = definition.SubResults;
         var text = JoinLines(definition);
         var inclusive = text.Contains("beginning on") || text.Contains("ending on");
+        var startDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text;
+        var endDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text;
 
         return new DefinitionOfYear
         {
             PeriodType = AbstractionPeriodType.SetPeriod,
             Inclusive = inclusive,
-            StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
-            EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text,
+            StartDate = startDate,
+            EndDate = endDate,
+            Start = PartialDateParser.Parse(startDate),
+            End = PartialDateParser.Parse(endDate),
             ContainedIn =
             [
                 new ContainedInInformation

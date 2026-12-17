@@ -22,10 +22,28 @@ public class GetDefinitionOfYearTests
         Assert.Equal("1 April", period.StartDate);
         Assert.Equal("31 March", period.EndDate);
         Assert.Equal(AbstractionPeriodType.SetPeriod, period.PeriodType);
+        Assert.Equal((1, 4), (period.Start?.Day, period.Start?.Month));
+        Assert.Equal((31, 3), (period.End?.Day, period.End?.Month));
+        Assert.Null(period.DateFlagReason);
 
         var containedIn = Assert.Single(period.ContainedIn!);
         Assert.Equal(DocumentSectionNames.AbstractionLimits, containedIn.SectionName);
         Assert.Equal(InformationSource.Document, containedIn.Source);
+    }
+
+    [Fact]
+    public void WhenADateDoesNotRead_ThenTheTextIsKeptAndItIsFlagged()
+    {
+        var matches = Section(PointSub(Definition("beginning on 1 Apirl", "1 Apirl", "31 March")));
+
+        var period = LimitPeriodHelper.GetDefinitionOfYear(matches);
+
+        Assert.NotNull(period);
+        Assert.Equal("1 Apirl", period.StartDate);
+        Assert.Equal(1, period.Start?.Day);
+        Assert.Null(period.Start?.Month);
+        Assert.True(period.IsStartDateFlagged);
+        Assert.False(period.IsEndDateFlagged);
     }
 
     [Fact]

@@ -19,6 +19,10 @@ public class TimePeriodAndCutoffTests
         Assert.Equal("31 March", period.EndDate);
         Assert.Equal(AbstractionPeriodType.SetPeriod, period.PeriodType);
         Assert.True(period.Inclusive);
+        Assert.Equal((1, 4), (period.Start?.Day, period.Start?.Month));
+        Assert.Equal((31, 3), (period.End?.Day, period.End?.Month));
+        Assert.False(period.IsStartDateFlagged);
+        Assert.False(period.IsEndDateFlagged);
     }
 
     [Theory]
@@ -119,6 +123,10 @@ public class TimePeriodAndCutoffTests
         Assert.NotNull(period);
         Assert.Equal("April", period.StartDate);
         Assert.Equal("October", period.EndDate);
+        Assert.Null(period.Start?.Day);
+        Assert.Equal(4, period.Start?.Month);
+        Assert.Equal(10, period.End?.Month);
+        Assert.Null(period.DateFlagReason);
     }
 
     [Fact]
@@ -264,6 +272,40 @@ public class TimePeriodAndCutoffTests
         Assert.NotNull(period);
         Assert.Equal(expectedStart, period.StartDate);
         Assert.Equal(expectedEnd, period.EndDate);
+        Assert.Null(period.DateFlagReason);
+    }
+
+    [Fact]
+    public void AnAbbreviatedMonthWithoutADayIsStillADate()
+    {
+        var period = LimitPeriodHelper.GetTimePeriod(Match("From Apr to Oct inclusive"));
+
+        Assert.NotNull(period);
+        Assert.Equal(4, period.Start?.Month);
+        Assert.Equal(10, period.End?.Month);
+        Assert.Null(period.DateFlagReason);
+    }
+
+    [Fact]
+    public void AnAbbreviatedDateDoesNotRunOnIntoTheRestOfTheClause()
+    {
+        var period = LimitPeriodHelper.GetTimePeriod(
+            Match("1 Apr to 30 Sept. the maximum quantities of water the"));
+
+        Assert.NotNull(period);
+        Assert.Equal("1 Apr", period.StartDate);
+        Assert.Equal("30 Sept", period.EndDate);
+        Assert.Equal((30, 9), (period.End?.Day, period.End?.Month));
+    }
+
+    [Fact]
+    public void AYearInAPeriodIsKept()
+    {
+        var period = LimitPeriodHelper.GetTimePeriod(
+            Match("01 April 2016 to 31 March 2028 the maximum quantities of water the"));
+
+        Assert.Equal(2016, period!.Start?.Year);
+        Assert.Equal(2028, period.End?.Year);
     }
 
     [Theory]

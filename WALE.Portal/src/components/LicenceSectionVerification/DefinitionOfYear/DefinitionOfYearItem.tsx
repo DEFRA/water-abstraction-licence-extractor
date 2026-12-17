@@ -5,8 +5,10 @@ import {
     InformationSource,
     LicenceSectionVerification,
     NullableOfAbstractionPeriodType,
-    OutputListDataItem
+    OutputListDataItem,
+    PartialDate
 } from "../../../api/generated/apiClient.ts";
+import {daysInMonth, formatPartialDate, isValidDayForMonth, MONTH_NAMES} from "../../../utils/partialDate.ts";
 import {ValidationError} from "../ValidationError.tsx";
 import {ContainedInList} from "../ContainedInList.tsx";
 import {ContainedInEdit} from "../ContainedInEdit.tsx";
@@ -40,6 +42,57 @@ const inputStyle: React.CSSProperties = {width: '100%', height: '30px', padding:
 const rowStyle: React.CSSProperties = {display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px', alignItems: 'end'};
 const cardStyle: React.CSSProperties = {marginBottom: '10px', padding: '10px', border: '1px solid #eee', borderRadius: '4px', backgroundColor: 'white'};
 const addButtonStyle: React.CSSProperties = {padding: '4px 12px', fontSize: '0.8rem', backgroundColor: '#52c41a', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'};
+const rawTextStyle: React.CSSProperties = {fontSize: '0.75rem', color: '#888', marginTop: '4px'};
+
+type DateField = 'start' | 'end';
+
+interface DayMonthSelectProps {
+    label: string;
+    date?: PartialDate;
+    rawText?: string;
+    error?: string;
+    onChange: (date: PartialDate) => void;
+}
+
+const DayMonthSelect = ({label, date, rawText, error, onChange}: DayMonthSelectProps) => {
+    const month = date?.month != null && date.month >= 1 && date.month <= 12 ? date.month : undefined;
+    const dayCount = daysInMonth(month);
+    const day = date?.day != null && date.day >= 1 && date.day <= dayCount ? date.day : undefined;
+    const borderColor = error ? '#ff4d4f' : '#d9d9d9';
+
+    const change = (nextDay?: number, nextMonth?: number) => {
+        const maxDay = daysInMonth(nextMonth);
+        onChange(new PartialDate({day: nextDay != null && nextDay <= maxDay ? nextDay : undefined, month: nextMonth}));
+    };
+
+    return (
+        <div>
+            <label style={labelStyle}>{label}:</label>
+            <div style={{display: 'flex', gap: '6px'}}>
+                <select value={day ?? ''} aria-label={`${label} day`}
+                        onChange={(e) => change(e.target.value === '' ? undefined : Number(e.target.value), month)}
+                        style={{...inputStyle, width: '70px', borderColor}}>
+                    <option value="">Day</option>
+                    {Array.from({length: dayCount}, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <select value={month ?? ''} aria-label={`${label} month`}
+                        onChange={(e) => change(day, e.target.value === '' ? undefined : Number(e.target.value))}
+                        style={{...inputStyle, borderColor}}>
+                    <option value="">Month</option>
+                    {MONTH_NAMES.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+                </select>
+            </div>
+            {rawText && <div style={rawTextStyle}>Licence text: '{rawText}'</div>}
+            <ValidationError message={error}/>
+        </div>
+    );
+};
+
+const describeDate = (date?: PartialDate, rawText?: string): string => {
+    const formatted = formatPartialDate(date);
+    if (!formatted) return rawText || 'N/A';
+    return rawText && rawText.trim().toLowerCase() !== formatted.toLowerCase() ? `${formatted} ('${rawText}')` : formatted;
+};
 
 export const DefinitionOfYearItem = ({
                                          definitionOfYear,
@@ -77,6 +130,11 @@ export const DefinitionOfYearItem = ({
     const handleChange = <K extends keyof DefinitionOfYear>(field: K, value: DefinitionOfYear[K]) =>
         update({[field]: value} as Partial<DefinitionOfYear>);
 
+    const handleDateChange = (field: DateField, date: PartialDate) => handleChange(field, date);
+
+    const asDayAndMonth = (date?: PartialDate) =>
+        date ? new PartialDate({day: date.day, month: date.month}) : undefined;
+
     // --- ContainedIn ---
     const handleAddContainedIn = () => {
         setErrors({});
@@ -102,8 +160,10 @@ export const DefinitionOfYearItem = ({
             newErrors.periodType = 'Period Type is required';
         }
         if (isSetPeriod) {
-            if (!definitionOfYear.startDate?.trim()) newErrors.startDate = 'Start Date is required';
-            if (!definitionOfYear.endDate?.trim()) newErrors.endDate = 'End Date is required';
+            const start = definitionOfYear.start;
+            const end = definitionOfYear.end;
+            if (!isValidDayForMonth(start?.day, start?.month)) newErrors.start = 'Start Date needs a day and month';
+            if (!isValidDayForMonth(end?.day, end?.month)) newErrors.end = 'End Date needs a day and month';
         }
         containedIn.forEach((section, idx) => {
             if (!section.sectionName || !section.sectionName.trim()) {
@@ -116,6 +176,7 @@ export const DefinitionOfYearItem = ({
             return;
         }
 
+        update({start: asDayAndMonth(definitionOfYear.start), end: asDayAndMonth(definitionOfYear.end)});
         onOverride?.();
     };
 
@@ -140,20 +201,12 @@ export const DefinitionOfYearItem = ({
                             </select>
                             <ValidationError message={errors.periodType}/>
                         </div>
-                        <div>
-                            <label style={labelStyle}>Start Date:</label>
-                            <input type="text" value={definitionOfYear.startDate || ''}
-                                   onChange={(e) => handleChange('startDate', e.target.value)}
-                                   style={{...inputStyle, borderColor: errors.startDate ? '#ff4d4f' : '#d9d9d9'}}/>
-                            <ValidationError message={errors.startDate}/>
-                        </div>
-                        <div>
-                            <label style={labelStyle}>End Date:</label>
-                            <input type="text" value={definitionOfYear.endDate || ''}
-                                   onChange={(e) => handleChange('endDate', e.target.value)}
-                                   style={{...inputStyle, borderColor: errors.endDate ? '#ff4d4f' : '#d9d9d9'}}/>
-                            <ValidationError message={errors.endDate}/>
-                        </div>
+                        <DayMonthSelect label="Start Date" date={definitionOfYear.start}
+                                        rawText={definitionOfYear.startDate} error={errors.start}
+                                        onChange={(date) => handleDateChange('start', date)}/>
+                        <DayMonthSelect label="End Date" date={definitionOfYear.end}
+                                        rawText={definitionOfYear.endDate} error={errors.end}
+                                        onChange={(date) => handleDateChange('end', date)}/>
                         <div>
                             <label style={{fontSize: '0.75rem', height: '30px', display: 'flex', alignItems: 'center', cursor: 'pointer'}}>
                                 <input type="checkbox" checked={!!definitionOfYear.inclusive}
@@ -201,11 +254,19 @@ export const DefinitionOfYearItem = ({
 
     const flaggedItem = getFlaggedItem(outputListDataItem, DEFINITION_OF_YEAR_SECTION_NAME, DEFINITION_OF_YEAR_ITEM_ID);
 
+    const startText = describeDate(definitionOfYear.start, definitionOfYear.startDate);
+    const endText = describeDate(definitionOfYear.end, definitionOfYear.endDate);
+    const isDateFlagged = definitionOfYear.isStartDateFlagged || definitionOfYear.isEndDateFlagged;
+
+    // The verification flag already carries the date reason once the item has been verified
+    const showDateFlag = isDateFlagged && !flaggedItem?.flagReason?.includes(definitionOfYear.dateFlagReason ?? '');
+
     const summary = (
         <div style={{fontSize: '0.9rem'}}>
-            <strong>{definitionOfYear.startDate || 'N/A'} to {definitionOfYear.endDate || 'N/A'}</strong>
+            <strong>{startText} to {endText}</strong>
             {flaggedItem && ' 🚩'}
             {flaggedItem?.flagReason && <span> {flaggedItem.flagReason}</span>}
+            {showDateFlag && <span> 🚩 {definitionOfYear.dateFlagReason}</span>}
         </div>
     );
 
@@ -214,7 +275,7 @@ export const DefinitionOfYearItem = ({
             <div style={{marginBottom: '8px', fontSize: '0.9rem'}}>
                 <p style={{margin: '0 0 8px 0'}}><strong>Period Type:</strong> {definitionOfYear.periodType || 'N/A'}</p>
                 <p style={{margin: '0 0 8px 0'}}>
-                    <strong>Period:</strong> {definitionOfYear.startDate || 'N/A'} to {definitionOfYear.endDate || 'N/A'}
+                    <strong>Period:</strong> {startText} to {endText}
                     {definitionOfYear.inclusive ? ' (Inclusive)' : ' (Exclusive)'}
                 </p>
             </div>

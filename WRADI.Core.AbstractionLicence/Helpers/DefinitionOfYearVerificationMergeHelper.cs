@@ -97,6 +97,13 @@ public static class DefinitionOfYearVerificationMergeHelper
             }
         }
 
+        if (merged?.DateFlagReason is { } dateFlagReason
+            && summaries.Any(summary => summary.LicenceSectionItemId == ItemId))
+        {
+            VerificationMergeHelper.AppendItemSummaryFlag(summaries, ItemId, dateFlagReason,
+                nameof(DefinitionOfYearVerificationMergeHelper));
+        }
+
         return (merged, summaries);
     }
 
@@ -140,6 +147,8 @@ public static class DefinitionOfYearVerificationMergeHelper
         => a.PeriodType == b.PeriodType
            && a.StartDate == b.StartDate
            && a.EndDate == b.EndDate
+           && PartialDate.AreSame(a.Start, b.Start)
+           && PartialDate.AreSame(a.End, b.End)
            && a.Inclusive == b.Inclusive;
 
     private static void FlagItemSummary(List<LicenceSectionItemSummary> sectionSummaries, string? itemId, string flagReason)

@@ -33,7 +33,7 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
             $"var licenceSets = {licenceSetsJson}");
     }
 
-    public Task SaveLicenceSetAsync(LicenceSet licenceSet, Guid? fileId, int processRunId)
+    public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
     {
         throw new NotImplementedException();
     }

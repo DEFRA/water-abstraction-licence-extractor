@@ -1,7 +1,7 @@
 import {compareAlphanumeric} from "./formatting.ts";
 import type {OutputListDataItem} from "../api/generated/apiClient.ts";
 
-export const VERIFICATION_SECTIONS: readonly string[] = ['Linked Licences', 'Aggregates'];
+export const VERIFICATION_SECTIONS: readonly string[] = ['Linked Licences', 'Aggregates', 'Definition of Year'];
 
 export const isVerificationSectionEmpty = (item: OutputListDataItem, sectionName: string): boolean =>
     !(item.licenceSectionVerifications ?? [])

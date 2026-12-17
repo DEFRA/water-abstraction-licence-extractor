@@ -82,7 +82,7 @@ public class Aggregate : AbstractionLimitGroup
     
     public string? SourceLicenceVersionId { get; set; }
     
-    public bool? IsAsIssued { get; set; }
+    public DateTime? IssuedDate { get; set; }
     
     public bool? IsExplicitlyAggregate { get; set; }
     
@@ -96,7 +96,13 @@ public class Aggregate : AbstractionLimitGroup
     
     public string[]? LinkedLicences { get; set; } = [];
 
-    public AggregateVariation[]? Variations { get; set; }
+    public bool? IsAsIssued { get; set; }
+    
+    public AggregateView? IssuedDocumentView { get; set; }
+    
+    public AggregateView[]? OtherLicenceViews { get; set; }
+    
+    public AggregateView[]? HistoricalViews { get; set; }
 
     public AggregateDiscrepancies? Discrepancies { get; set; }
     
@@ -119,13 +125,16 @@ public class Aggregate : AbstractionLimitGroup
         destinationAggregate.SourceLicenceNumber = sourceAggregate.SourceLicenceNumber;
         destinationAggregate.SourceLicenceVersionId = sourceAggregate.SourceLicenceVersionId;
         destinationAggregate.IsExplicitlyAggregate = sourceAggregate.IsExplicitlyAggregate;
+        destinationAggregate.IssuedDate = sourceAggregate.IssuedDate;
         destinationAggregate.PrimaryType = sourceAggregate.PrimaryType;
         destinationAggregate.SubType = sourceAggregate.SubType;
         destinationAggregate.NaldType = sourceAggregate.NaldType;
         destinationAggregate.LinkedLicences = sourceAggregate.LinkedLicences?.ToArray();
-        destinationAggregate.Variations = sourceAggregate.Variations?.ToArray();
-        destinationAggregate.Description = sourceAggregate.Description;
         destinationAggregate.IsAsIssued = sourceAggregate.IsAsIssued;
+        destinationAggregate.IssuedDocumentView = sourceAggregate.IssuedDocumentView?.Clone();
+        destinationAggregate.OtherLicenceViews = sourceAggregate.OtherLicenceViews?.Select(view => view.Clone()).ToArray();
+        destinationAggregate.HistoricalViews = sourceAggregate.HistoricalViews?.Select(view => view.Clone()).ToArray();
+        destinationAggregate.Description = sourceAggregate.Description;
         
         AbstractionLimitGroup.CloneProperties(
             sourceAggregate,

@@ -2,6 +2,7 @@ import {LicenceSectionVerification} from "../../api/generated/apiClient.ts";
 import {LicenceSectionVerificationHistory} from "./LicenceSectionVerificationHistory.tsx";
 import {LinkedLicenceItem} from "./LinkedLicences/LinkedLicenceItem.tsx";
 import {AggregateItem} from "./Aggregates/AggregateItem.tsx";
+import {DefinitionOfYearItem} from "./DefinitionOfYear/DefinitionOfYearItem.tsx";
 import {CollapsibleItem} from "./CollapsibleItem.tsx";
 import {ItemVerificationHistoryGroup} from "./ItemVerificationHistoryGroup.tsx";
 import type {ComponentType} from "react";
@@ -17,7 +18,8 @@ interface LicenceVerificationHistoryProps {
 // Order matches the section order on the Verification tabs
 const SECTION_COMPONENTS: Record<string, ComponentType<any>> = {
     "Linked Licences": LinkedLicenceItem,
-    "Aggregates": AggregateItem
+    "Aggregates": AggregateItem,
+    "Definition of Year": DefinitionOfYearItem
 };
 
 const UNGROUPED_ITEM_KEYS = new Set(['Linked Licences|None Outgoing', 'Aggregates|None']);
@@ -106,7 +108,7 @@ export function LicenceVerificationHistory({verifications, isLoading, onJumpToPa
             if (Component) {
                 try {
                     const data = JSON.parse(value);
-                    content = <Component linkedLicence={data} aggregate={data} isEditing={false} onJumpToPage={onJumpToPage}/>;
+                    content = <Component linkedLicence={data} aggregate={data} definitionOfYear={data} isEditing={false} onJumpToPage={onJumpToPage}/>;
                 } catch (e) {
                     console.error("Error parsing verification value", e);
                     content = <div>{value}</div>;
@@ -130,6 +132,11 @@ export function LicenceVerificationHistory({verifications, isLoading, onJumpToPa
                 )}
                 {verification.licenceSectionName === 'Aggregates' && verification.licenceSectionItemId === 'None' && (
                     <label>No aggregates</label>
+                )}
+                {verification.licenceSectionName === 'Definition of Year'
+                    && (verificationType === 'Confirmed' || verificationType === 'AutoConfirm')
+                    && !verification.licenceSectionSnapshotValue && !verification.licenceSectionOverrideValue && (
+                    <label>No definition of year</label>
                 )}
                 {renderValue(verification.licenceSectionScrapedValue, `Original value (scraped on process run ${verification.processRunId})`)}
                 {renderValue(verification.licenceSectionSnapshotValue, getSnapshotLabel(verificationType))}

@@ -3,10 +3,10 @@ using WRADI.Core.AbstractionLicence.Enums;
 
 namespace WRADI.Core.AbstractionLicence.Models;
 
-public class AggregateDifferenceReason
+public class AggregateDifference
 {
     [JsonConverter(typeof(JsonStringEnumConverter))]
-    public AggregateDifferenceReasonName Name { get; set; }
+    public AggregateDifferenceName Name { get; set; }
 
     public string[] Detail { get; set; } = [];
 }

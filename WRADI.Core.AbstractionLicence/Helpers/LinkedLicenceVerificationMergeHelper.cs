@@ -32,7 +32,7 @@ public static class LinkedLicenceVerificationMergeHelper
 
             // Ignore review and auto-warn/fail - we just want the tags to appear to flag them for review
             if (verification.LicenceSectionItemId == Review
-                || IsAutoOrRequestBusinessReview(verification.VerificationType))
+                || VerificationMergeHelper.IsAutoOrRequestBusinessReview(verification.VerificationType))
             {
                 continue;
             }
@@ -220,7 +220,7 @@ public static class LinkedLicenceVerificationMergeHelper
             }
 
             // Ignore auto-warn/fail - it has no effect on incoming LLs
-            if (IsAutoOrRequestBusinessReview(verification.VerificationType)
+            if (VerificationMergeHelper.IsAutoOrRequestBusinessReview(verification.VerificationType)
                 || VerificationMergeHelper.IsCompleteBusinessReviewMissingJson(verification))
             {
                 continue;
@@ -374,79 +374,11 @@ public static class LinkedLicenceVerificationMergeHelper
             }
         }
 
-        var existingSummary =
-            sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == verification.LicenceSectionItemId);
-
-        if (existingSummary == null)
-        {
-            sectionSummaries.Add(new LicenceSectionItemSummary
-            {
-                LicenceSectionItemId = verification.LicenceSectionItemId!,
-                VerificationTypes = [verification.VerificationType!],
-                CurrentVerificationType = verification.VerificationType!,
-                VerificationTypesWithNotes = [VerificationMergeHelper.GetVerificationWithNotes(verification)]
-            });
-        }
-        else
-        {
-            // New business review tags should override previous ones - clear the previous ones first
-            if (VerificationMergeHelper.IsBusinessReview(verification.VerificationType))
-            {
-                existingSummary.VerificationTypes = existingSummary.VerificationTypes
-                    .Where(x => !VerificationMergeHelper.IsBusinessReview(x))
-                    .ToArray();
-                
-                existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
-                    .Where(x => !VerificationMergeHelper.IsBusinessReviewWithNotes(x))
-                    .ToArray();
-            }
-
-            existingSummary.CurrentVerificationType = verification.VerificationType!;
-            if (!existingSummary.VerificationTypes.Contains(verification.VerificationType!))
-            {
-                VerificationMergeHelper.AddNewVerificationType(verification, existingSummary);
-            }
-            else
-            {
-                // remove existing and re add
-                existingSummary.VerificationTypes = existingSummary.VerificationTypes
-                    .Where(x => x != verification.VerificationType!)
-                    .ToArray();
-                
-                existingSummary.VerificationTypesWithNotes = existingSummary.VerificationTypesWithNotes
-                    .Where(x => !VerificationMergeHelper.IsExistingVerificationType(x, verification.VerificationType!))
-                    .ToArray();
-                
-                VerificationMergeHelper.AddNewVerificationType(verification, existingSummary);
-            }
-
-            if (!IsAutoOrRequestBusinessReview(verification.VerificationType))
-            {
-                // Clear the flag, it'll be re-calculated for this verification later
-                existingSummary.IsFlagged = false;
-                existingSummary.FlagReason = null;
-            }
-        }
+        VerificationMergeHelper.UpdateSectionSummaries(sectionSummaries, verification);
     }
 
     private static void FlagItemSummary(List<LicenceSectionItemSummary> sectionSummaries, string? itemId, string flagReason)
-    {
-        var summary = sectionSummaries.FirstOrDefault(s => s.LicenceSectionItemId == itemId);
-
-        if (summary != null)
-        {
-            summary.IsFlagged = true;
-            summary.FlagReason = flagReason;
-            return;
-        }
-
-        ConsoleHelper.WriteLine(
-            $"ERROR - {nameof(LinkedLicenceVerificationMergeHelper)} - Flag was not set - no summary found for {itemId}");
-    }
-
-    private static bool IsAutoOrRequestBusinessReview(string? verificationType)
-        => verificationType is "AutoWarn" or "AutoFail"
-           or "RequestBusinessReview";
+        => VerificationMergeHelper.FlagItemSummary(sectionSummaries, itemId, flagReason, nameof(LinkedLicenceVerificationMergeHelper));
 
     // Properties that a verification from an earlier run must not overwrite
     private static void ApplyCurrentRunValues(LinkedLicence verificationLicence, LinkedLicence? currentRunLinkedLicence)

@@ -26,11 +26,11 @@ public class DatabaseAbstractionLicenceOutputService(
     {
         foreach (var licenceSetKvp in licenceSets)
         {
-            await SaveLicenceSetAsync(licenceSetKvp.Value, fileId, processRunId);
+            await SaveLicenceSetAsync(licenceSetKvp.Value, processRunId);
         }
     }
 
-    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, Guid? fileId, int processRunId)
+    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
     {
         var existingList = await databaseReadService.GetLicenceSetsSimpleAsync(processRunId);
 
@@ -248,7 +248,8 @@ public class DatabaseAbstractionLicenceOutputService(
             new List<IVerificationLicenceMergeStrategy>
             {
                 new LinkedLicencesVerificationLicenceMergeStrategy(),
-                new AggregatesVerificationLicenceMergeStrategy()
+                new AggregatesVerificationLicenceMergeStrategy(),
+                new DefinitionOfYearVerificationLicenceMergeStrategy()
             }.ToDictionary(s => s.SectionName);
 
         var verificationsBySection = await GetVerificationLookupsBySectionNameAsync(processRunId);

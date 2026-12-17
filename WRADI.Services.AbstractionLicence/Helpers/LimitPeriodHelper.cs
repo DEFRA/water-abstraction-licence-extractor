@@ -5,6 +5,7 @@ using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
+using PartialDateParser = WRADI.Core.AbstractionLicence.Helpers.PartialDateParser;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
@@ -32,13 +33,18 @@ public static class LimitPeriodHelper
                 return returnList.ToArray();
             }
 
+            var monthsStart = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text;
+            var monthsEnd = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text;
+
             returnList.Add(new PeriodOfAbstraction
             {
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Description = periodResults.Text?.FirstOrDefault()?.Text,
                 Inclusive = true,
-                StartDate = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text,
-                EndDate = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text,
+                StartDate = monthsStart,
+                EndDate = monthsEnd,
+                Start = PartialDateParser.Parse(monthsStart),
+                End = PartialDateParser.Parse(monthsEnd),
                 NaldPeriodStart = GetNaldPeriodStartDate(naldDataLine,
                     periodResults.Text?.FirstOrDefault()?.Text),
                 NaldPeriodEnd = GetNaldPeriodEndDate(naldDataLine,
@@ -92,6 +98,10 @@ public static class LimitPeriodHelper
                 ? string.Join('\n', textWithoutNumber)
                 : null;
 
+            // Not text: splitting the cutoff line as well reads it as a period of its own, the
+            // fault PeriodShape describes. The description still carries every line.
+            var datesText = string.Join('\n', allTextWithoutNumber);
+
             var number = periodPeriodNumber?.Text?.FirstOrDefault()?.Text;
 
             var inclusive = text?.Contains("inclusive",
@@ -100,13 +110,13 @@ public static class LimitPeriodHelper
             var allYear = text == "All year";
 
             // TODO next bit should be done in config
-            var dateParts = text?
+            var dateParts = datesText
                 .Replace("From", string.Empty)
                 .Replace("inclusive", string.Empty)
                 .Split(" to ");
 
-            var startDate = dateParts?[0].Trim();
-            var endDate = dateParts?.Length >= 2 ? dateParts[1].Trim() : null;
+            var startDate = OnlyTheDate(dateParts[0]);
+            var endDate = dateParts.Length >= 2 ? OnlyTheDate(dateParts[1]) : null;
 
             returnList.Add(new PeriodOfAbstraction
             {
@@ -116,6 +126,8 @@ public static class LimitPeriodHelper
                 Inclusive = inclusive,
                 StartDate = startDate,
                 EndDate = endDate,
+                Start = PartialDateParser.Parse(startDate),
+                End = PartialDateParser.Parse(endDate),
                 TimeCutoff = timeCutoff,
                 PointIds = null, // TODO set purpose ids and point ids
                 PurposeIds = null, // TODO set purpose ids and point ids
@@ -150,31 +162,37 @@ public static class LimitPeriodHelper
             .ToArray();
     }
 
-    private static string? AfterFirst(string text, string marker)
+    private static string? AfterFirst(string text, string marker) =>
+        AfterFirstRaw(text, marker) is { } rest ? OnlyTheDate(rest) : null;
+
+    /// Untruncated, for a phrase that names both ends after one marker: "Between 1 June and 31
+    /// July" has to be split on " and " before either end is cut back to its date.
+    private static string? AfterFirstRaw(string text, string marker)
     {
         var at = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
 
-        return at < 0 ? null : OnlyTheDate(text[(at + marker.Length)..]);
+        return at < 0 ? null : text[(at + marker.Length)..];
     }
 
-    // The date ends where the clause does, or the value runs on into the rest of the
-    // sentence: "31 July, abstraction shall not exceed 60,000". Not every continuation has a
-    // comma to cut at - "31 March 2028 for the purpose of trickle irrigation".
+    // "1 st November" is one date: OCR splits the ordinal off.
+    private static readonly Regex DateAtStart = new(
+        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?"
+        + @"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:\s+\d{4})?",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// The label match does not stop at the date, so the text runs on into the next section's
+    /// heading, the page footer, or the clause below. Everything past the date is dropped.
     private static string OnlyTheDate(string text)
     {
+        if (DateAtStart.Match(text) is { Success: true } date)
+        {
+            return date.Value.Trim(' ', ',', '.', ':', ';');
+        }
+
         var comma = text.IndexOf(',');
-        var purpose = text.IndexOf(" for the purpose", StringComparison.OrdinalIgnoreCase);
 
-        var ends = new[] { comma, purpose }.Where(at => at >= 0).ToList();
-
-        return (ends.Count == 0 ? text : text[..ends.Min()]).Trim(' ', ',', '.', ':', ';');
+        return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
     }
-
-    private static readonly string[] MonthNames =
-    [
-        "january", "february", "march", "april", "may", "june",
-        "july", "august", "september", "october", "november", "december"
-    ];
 
     // One end of a range is often left open - "to the end of the season", "and such date as the
     // Agency may specify". The bound that does read is still worth keeping, as the boundary it is.
@@ -324,22 +342,21 @@ public static class LimitPeriodHelper
                 : new PeriodPhrase(shape, date, null)
             : new PeriodPhrase(PeriodShape.None, null, null);
 
-    /// Searching for a month anywhere in the value instead would read "such date as the Agency may
-    /// specify" as May, and testing only for a digit lets "within 28 calendar days of 31 March"
-    /// through. A date opens the value, give or take an article.
+    /// Testing only for a digit lets "within 28 calendar days of 31 March" through, and searching
+    /// for a month anywhere reads "such date as the Agency may specify" as May. A date opens the
+    /// value, give or take an article.
     private static string? BareDate(string value)
     {
-        var date = OnlyTheDate(value);
+        var text = value.TrimStart();
 
-        if (date.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+        if (text.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
         {
-            date = date[4..].TrimStart();
+            text = text[4..].TrimStart();
         }
 
-        return date.Length > 0
-               && (char.IsDigit(date[0])
-                   || MonthNames.Any(month =>
-                       date.StartsWith(month, StringComparison.OrdinalIgnoreCase)))
+        var date = OnlyTheDate(text);
+
+        return DateAtStart.IsMatch(text) || PartialDateParser.MonthNumber(date) != null
             ? date
             : null;
     }
@@ -376,7 +393,7 @@ public static class LimitPeriodHelper
         }
 
         // The one range wording joined by "and" rather than "to".
-        if (AfterFirst(work, "Between ") is { Length: > 0 } between)
+        if (AfterFirstRaw(work, "Between ") is { Length: > 0 } between)
         {
             var ends = SplitOn(between, " and ");
 
@@ -394,7 +411,9 @@ public static class LimitPeriodHelper
 
         if (parts.Length >= 2)
         {
-            return Range(AfterFirst(parts[0], "From ") ?? OnlyTheDate(parts[0]), OnlyTheDate(parts[1]));
+            return Range(
+                OnlyTheDate(AfterFirst(parts[0], "From ") ?? parts[0]),
+                OnlyTheDate(parts[1]));
         }
 
         return AfterFirst(work, "From ") is { Length: > 0 } onlyStart
@@ -412,6 +431,8 @@ public static class LimitPeriodHelper
             {
                 StartDate = phrase.Start,
                 EndDate = phrase.End,
+                Start = PartialDateParser.Parse(phrase.Start),
+                End = PartialDateParser.Parse(phrase.End),
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Inclusive = true
             };
@@ -495,13 +516,17 @@ public static class LimitPeriodHelper
         var dates = definition.SubResults;
         var text = JoinLines(definition);
         var inclusive = text.Contains("beginning on") || text.Contains("ending on");
+        var startDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text;
+        var endDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text;
 
         return new DefinitionOfYear
         {
             PeriodType = AbstractionPeriodType.SetPeriod,
             Inclusive = inclusive,
-            StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
-            EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text,
+            StartDate = startDate,
+            EndDate = endDate,
+            Start = PartialDateParser.Parse(startDate),
+            End = PartialDateParser.Parse(endDate),
             ContainedIn =
             [
                 new ContainedInInformation

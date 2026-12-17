@@ -154,7 +154,7 @@ public static class AggregateTraceHelper
     /// an individual condition can end up inside the aggregate's own figures.
     public static void Result(
         string? licenceNumber,
-        IEnumerable<(string? Id, string? Kind, IEnumerable<string> Limits)> aggregates)
+        IEnumerable<(string? Id, string? Kind, IEnumerable<string> Limits, string? Period)> aggregates)
     {
         if (!IsEnabledFor(licenceNumber))
         {
@@ -166,7 +166,7 @@ public static class AggregateTraceHelper
             Write(
                 licenceNumber,
                 $"result  {aggregate.Id ?? "-"} {aggregate.Kind} "
-                + $"[{string.Join(", ", aggregate.Limits)}]");
+                + $"[{string.Join(", ", aggregate.Limits)}] period={aggregate.Period ?? "-"}");
         }
     }
 

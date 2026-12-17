@@ -295,9 +295,9 @@ public static class LinkedLicenceAssertions
                     continue;
                 }
 
-                var wasNotAllLicencesAvailableMatches = aggregate.Discrepancies.DiscrepancyReasons
+                var wasNotAllLicencesAvailableMatches = aggregate.Discrepancies.Reasons
                     .Where(dr =>
-                        dr.Name == AggregateDifferenceReasonName.NoIncomingVersionOfAggregateNotAllLicencesAvailable)
+                        dr.Name == AggregateDifferenceName.NoIncomingVersionOfAggregateNotAllLicencesAvailable)
                     .ToList();
 
                 var wasNotAllLicencesAvailable = wasNotAllLicencesAvailableMatches.Count >= 1;
@@ -315,10 +315,10 @@ public static class LinkedLicenceAssertions
                     continue;
                 }
 
-                aggregate.Discrepancies.DiscrepancyReasons = aggregate.Discrepancies.DiscrepancyReasons
+                aggregate.Discrepancies.Reasons = aggregate.Discrepancies.Reasons
                     .Except(wasNotAllLicencesAvailableMatches).ToArray();
 
-                if (aggregate.Discrepancies.DiscrepancyReasons.Length == 0)
+                if (aggregate.Discrepancies.Reasons.Length == 0)
                 {
                     aggregate.Discrepancies = null;
                 }

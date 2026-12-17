@@ -1,6 +1,7 @@
 using System.Text.Json;
 using WALE.ProcessFile.Core.Helpers;
 using WRADI.Core.AbstractionLicence.Enums;
+using PartialDateBackfillHelper = WRADI.Core.AbstractionLicence.Helpers.PartialDateBackfillHelper;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Strategies;
 
@@ -106,6 +107,31 @@ public class AggregatesVerificationOutputStrategyTests
         var merged = Assert.Single(listRow.aggregates!);
         Assert.Equal("Hello, world!", merged.Description);
         Assert.Equal([scraped.Id], listRow.aggregateIds);
+    }
+
+    [Fact]
+    public void WhenVerificationJsonPredatesTheTypedDates_ThenTheCurrentRunDatesAreUsed()
+    {
+        // Arrange
+        var scraped = CreateAggregate(PrimaryType.InLicence);
+        scraped.TimePeriod = new TimePeriod { StartDate = "1 April", EndDate = "31 October" };
+        PartialDateBackfillHelper.Backfill(scraped.TimePeriod);
+
+        // Stored before TimePeriod had Start and End: the JSON has the text only
+        var edited = CreateAggregate(PrimaryType.InLicence);
+        edited.TimePeriod = new TimePeriod { StartDate = "1 April", EndDate = "31 October" };
+        edited.Description = "Edited";
+        var listRow = CreateListRow(scraped);
+
+        // Act
+        HandleVerifications(listRow, CreateVerification("Edited", scraped.Id, edited, scraped));
+
+        // Assert
+        var merged = Assert.Single(listRow.aggregates!);
+        Assert.Equal("Edited", merged.Description);
+        Assert.Equal((1, 4), (merged.TimePeriod?.Start?.Day, merged.TimePeriod?.Start?.Month));
+        Assert.Equal((31, 10), (merged.TimePeriod?.End?.Day, merged.TimePeriod?.End?.Month));
+        Assert.False(merged.TimePeriod!.IsStartDateFlagged);
     }
 
     private static Aggregate CreateAggregate(PrimaryType primaryType)

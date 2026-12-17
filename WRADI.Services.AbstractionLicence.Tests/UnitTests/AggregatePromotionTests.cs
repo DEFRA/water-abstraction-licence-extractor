@@ -1,5 +1,6 @@
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Core.AbstractionLicence.Helpers;
+using WRADI.Core.AbstractionLicence.Enums;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
@@ -317,5 +318,99 @@ public class AggregatePromotionTests
         var (_, aggregates) = Promote(individuals, OnePoint, TwoPurposes);
 
         Assert.Null(Assert.Single(aggregates).DocumentIdentifier);
+    }
+
+    private static ContainedInInformation SeenIn(InformationSource source) =>
+        new() { Source = source };
+
+    // A candidate has to state an empty purpose list, not a null one: promotion builds its
+    // comparison counts from the groups that state a count, so a null list is left out of them
+    // and the candidate is never eligible.
+    private static AbstractionLimitGroup GroupSeenIn(
+        string? documentIdentifier,
+        ContainedInInformation[]? groupSources,
+        ContainedInInformation[]? limitSources,
+        Point[]? points = null,
+        Purpose[]? purposes = null) =>
+        new()
+        {
+            DocumentIdentifier = documentIdentifier,
+            Points = points,
+            Purposes = purposes,
+            ContainedIn = groupSources,
+            Limits = [new AbstractionLimit
+            {
+                Value = 100, Units = "cubic metres", ContainedIn = limitSources
+            }]
+        };
+
+    // AddNaldLimits puts provenance on the limit rather than the group, so the production shape
+    // of an unmatched NALD limit is this one.
+    [Fact]
+    public void WhenALimitStatesOnlyNaldProvenance_ThenItIsNotPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                GroupSeenIn(null, null, [SeenIn(InformationSource.Nald)], purposes: [])
+            ],
+            OnePoint,
+            TwoPurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Equal(2, individuals.Length);
+    }
+
+    [Fact]
+    public void WhenAGroupStatesOnlyNaldProvenance_ThenItIsNotPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                GroupSeenIn(null, [SeenIn(InformationSource.Nald)], null, purposes: [])
+            ],
+            OnePoint,
+            TwoPurposes);
+
+        Assert.Empty(aggregates);
+    }
+
+    [Fact]
+    public void WhenAGroupStatesBothDocumentAndNald_ThenItIsStillPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [
+                Group("6.1", purposes: [U("4.1")]),
+                GroupSeenIn("6.2", [SeenIn(InformationSource.Document), SeenIn(InformationSource.Nald)], null, purposes: [])
+            ],
+            OnePoint,
+            TwoPurposes);
+
+        Assert.Equal(["6.2"], aggregates.Select(a => a.DocumentIdentifier));
+    }
+
+    [Fact]
+    public void WhenAGroupStatesNoProvenanceAtAll_ThenItIsStillPromoted()
+    {
+        var (_, aggregates) = Promote(
+            [Group("6.1", purposes: [U("4.1")]), Group("6.2", purposes: [])],
+            OnePoint,
+            TwoPurposes);
+
+        Assert.Equal(["6.2"], aggregates.Select(a => a.DocumentIdentifier));
+    }
+
+    // The lone-group route promotes without comparing against a sibling, so it needs the same
+    // guard as the loop.
+    [Fact]
+    public void WhenTheOnlyGroupStatesOnlyNaldProvenance_ThenItIsNotPromoted()
+    {
+        var (individuals, aggregates) = Promote(
+            [GroupSeenIn(null, null, [SeenIn(InformationSource.Nald)])],
+            ThreePoints,
+            TwoPurposes);
+
+        Assert.Empty(aggregates);
+        Assert.Single(individuals);
     }
 }

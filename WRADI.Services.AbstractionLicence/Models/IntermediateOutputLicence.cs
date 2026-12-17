@@ -29,6 +29,8 @@ public class IntermediateOutputLicence
     public Aggregate[]? Aggregates;
     
     public bool? NaldHasAggregateCondition;
+
+    public DefinitionOfYear? DefinitionOfYear;
     
     public string? IssueDate;
     

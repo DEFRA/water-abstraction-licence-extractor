@@ -8,6 +8,34 @@ const stringifyVerificationValue = (data: any): string | undefined => data === u
     ? undefined
     : JSON.stringify(data, (_key, value) => value === undefined ? null : value);
 
+// Null/undefined mean "absent" — a stored "null" string would read as present on the backend.
+const stringifyIfPresent = (data: any): string | undefined => data == null
+    ? undefined
+    : stringifyVerificationValue(data);
+
+interface VerificationContext {
+    licenceFileId: string;
+    sourceLicenceNumber: string;
+    processRunId: number;
+    title: string;
+    notes: string;
+}
+
+// Single place that maps a request to the persisted verification, shared by the default and override save paths.
+const buildVerification = (req: VerificationRequestPayload, context: VerificationContext): LicenceSectionVerification =>
+    new LicenceSectionVerification({
+        licenceFileId: context.licenceFileId,
+        sourceLicenceNumber: context.sourceLicenceNumber,
+        processRunId: context.processRunId,
+        licenceSectionName: context.title,
+        licenceSectionScrapedValue: stringifyIfPresent(req.scrapedData),
+        licenceSectionSnapshotValue: req.verificationType === 'Added' ? undefined : stringifyIfPresent(req.snapshotData),
+        licenceSectionOverrideValue: (req.verificationType === 'Edited' || req.verificationType === 'Added') ? stringifyVerificationValue(req.data) : undefined,
+        verificationType: req.verificationType,
+        licenceSectionItemId: req.itemId,
+        notes: context.notes
+    });
+
 /**
  * Interface that all licence section body components must implement.
  * This allows the parent LicenceSection to control view/edit mode and get edited data.
@@ -156,39 +184,18 @@ export function LicenceSection({ title, itemType, singleItem = false, children, 
 
             try {
                 const overrideRequests = await bodyRef.current.getVerificationRequests?.(verificationType, pendingVerificationItemId);
+                const defaultRequest: VerificationRequestPayload = {
+                    verificationType,
+                    itemId: pendingVerificationItemId,
+                    data,
+                    scrapedData,
+                    snapshotData
+                };
+                const requests = overrideRequests && overrideRequests.length > 0 ? overrideRequests : [defaultRequest];
+                const context: VerificationContext = {licenceFileId, sourceLicenceNumber, processRunId, title, notes: verificationNotes};
 
-                if (overrideRequests && overrideRequests.length > 0) {
-                    for (const req of overrideRequests) {
-                        const verification = new LicenceSectionVerification({
-                            licenceFileId: licenceFileId,
-                            sourceLicenceNumber: sourceLicenceNumber,
-                            processRunId: processRunId,
-                            licenceSectionName: title,
-                            licenceSectionScrapedValue: req.scrapedData ? stringifyVerificationValue(req.scrapedData) : undefined,
-                            licenceSectionSnapshotValue: req.verificationType === 'Added' ? undefined : (req.snapshotData ? stringifyVerificationValue(req.snapshotData) : undefined),
-                            licenceSectionOverrideValue: (req.verificationType === 'Edited' || req.verificationType === 'Added') ? stringifyVerificationValue(req.data) : undefined,
-                            verificationType: req.verificationType,
-                            licenceSectionItemId: req.itemId,
-                            notes: verificationNotes
-                        });
-
-                        await waleApiClient.uiCreateLicenceSectionVerification(verification);
-                    }
-                } else {
-                    const verification = new LicenceSectionVerification({
-                        licenceFileId: licenceFileId,
-                        sourceLicenceNumber: sourceLicenceNumber,
-                        processRunId: processRunId,
-                        licenceSectionName: title,
-                        licenceSectionScrapedValue: scrapedData ? stringifyVerificationValue(scrapedData) : undefined,
-                        licenceSectionSnapshotValue: (verificationType === 'Added' || isConfirmNone || isRequestBusinessReview) ? undefined : stringifyVerificationValue(snapshotData),
-                        licenceSectionOverrideValue: ((verificationType === 'Edited' || verificationType === 'Added') && !isConfirmNone && !isRequestBusinessReview) ? stringifyVerificationValue(data) : undefined,
-                        verificationType: verificationType,
-                        licenceSectionItemId: pendingVerificationItemId,
-                        notes: verificationNotes
-                    });
-
-                    await waleApiClient.uiCreateLicenceSectionVerification(verification);
+                for (const req of requests) {
+                    await waleApiClient.uiCreateLicenceSectionVerification(buildVerification(req, context));
                 }
 
                 setResetKey(prev => prev + 1);

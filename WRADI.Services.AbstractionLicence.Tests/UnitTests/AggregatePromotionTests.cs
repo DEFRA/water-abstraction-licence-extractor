@@ -413,4 +413,62 @@ public class AggregatePromotionTests
         Assert.Empty(aggregates);
         Assert.Single(individuals);
     }
+
+    private static Aggregate AggregateOf(
+        PrimaryType primaryType,
+        params LimitPeriodType[] periods) =>
+        new()
+        {
+            DocumentIdentifier = "6.1",
+            PrimaryType = primaryType,
+            Limits = periods
+                .Select(period => new AbstractionLimit
+                {
+                    Value = 100,
+                    Units = "cubic metres",
+                    PeriodType = period
+                })
+                .ToList()
+        };
+
+    /// 2/27/21/355/R01 and 2/27/21/260, whose only limit the document itself calls an aggregate.
+    [Fact]
+    public void WhenAnInLicenceAggregateIsTheOnlyLimit_ThenItBecomesIndividual()
+    {
+        var (individuals, aggregates) = Promote(
+            [],
+            ThreePoints,
+            ThreePurposes,
+            [AggregateOf(PrimaryType.InLicence, LimitPeriodType.PerDay, LimitPeriodType.PerYear)]);
+
+        Assert.Empty(aggregates);
+        Assert.Single(individuals);
+    }
+
+    /// Two PerDay limits stand for a merged group: 13/43/021/G/162 carries five.
+    [Fact]
+    public void WhenTheOnlyAggregateRepeatsAPeriod_ThenItStaysAnAggregate()
+    {
+        var (individuals, aggregates) = Promote(
+            [],
+            ThreePoints,
+            ThreePurposes,
+            [AggregateOf(PrimaryType.InLicence, LimitPeriodType.PerDay, LimitPeriodType.PerDay)]);
+
+        Assert.Single(aggregates);
+        Assert.Empty(individuals);
+    }
+
+    [Fact]
+    public void WhenTheOnlyAggregateIsLicenceToLicence_ThenItStaysAnAggregate()
+    {
+        var (individuals, aggregates) = Promote(
+            [],
+            ThreePoints,
+            ThreePurposes,
+            [AggregateOf(PrimaryType.LicenceToLicence, LimitPeriodType.PerDay)]);
+
+        Assert.Single(aggregates);
+        Assert.Empty(individuals);
+    }
 }

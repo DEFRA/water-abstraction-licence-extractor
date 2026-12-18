@@ -37,23 +37,43 @@ public static class SharedHelper
         return nameWithoutExtension.Replace(" ", string.Empty);
     }
     
+    /// Ordered by each set's position in the run, because the caller saves them in the order
+    /// this returns them.
     public static Dictionary<string, LicenceSet> GetLicenceSetsForLicenceSetIds(
         IReadOnlyList<LicenceSetReference> licenceSetIds,
-        IReadOnlyList<LicenceSet> licenceSets)
+        IReadOnlyDictionary<string, (LicenceSet Set, int Order)> licenceSetsById)
     {
+        var found = new List<(LicenceSet Set, int Order)>();
+
+        foreach (var licenceSetId in licenceSetIds)
+        {
+            if (licenceSetsById.TryGetValue(licenceSetId.LicenceSetId, out var match))
+            {
+                found.Add(match);
+            }
+        }
+
         var returnDict = new Dictionary<string, LicenceSet>();
 
-        foreach (var licenceSet in licenceSets)
+        foreach (var (licenceSet, _) in found.OrderBy(f => f.Order))
         {
-            if (licenceSetIds.All(lsi => lsi.LicenceSetId != licenceSet.LicenceSetId))
-            {
-                continue;
-            }
-
             returnDict.TryAdd(licenceSet.LicenceSetId, licenceSet);
         }
 
         return returnDict;
+    }
+
+    public static Dictionary<string, (LicenceSet Set, int Order)> IndexLicenceSets(
+        IReadOnlyList<LicenceSet> licenceSets)
+    {
+        var index = new Dictionary<string, (LicenceSet, int)>();
+
+        for (var order = 0; order < licenceSets.Count; order++)
+        {
+            index.TryAdd(licenceSets[order].LicenceSetId, (licenceSets[order], order));
+        }
+
+        return index;
     }
     
     public static async Task<NaldDataCollection> GetNaldDataAsync(
@@ -116,6 +136,7 @@ public static class SharedHelper
         
         var failedGroups = 0;
         var savedLicenceSetIds = new HashSet<string>();
+        var licenceSetsById = IndexLicenceSets(allLicenceSets);
         var loggingPrefix = $"{nameof(SharedHelper)} - {nameof(UpdateAndSaveLicenceSetsAsync)}";
 
         ConsoleHelper.WriteLine($"INFO - {loggingPrefix} " +
@@ -221,7 +242,7 @@ public static class SharedHelper
                     
                         var licenceSetsLoop = GetLicenceSetsForLicenceSetIds(
                             licenceLoop.LicenceSets,
-                            allLicenceSets);
+                            licenceSetsById);
 
                         var newLicenceSetsLoop = new Dictionary<string, LicenceSet>();
 

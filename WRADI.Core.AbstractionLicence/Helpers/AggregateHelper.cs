@@ -1029,18 +1029,23 @@ public static class AggregateHelper
 
                         if (!isForLicence)
                         {
+                            newAggregate.IsAsIssued = false;
+                            
                             int? percentageLikeness = null;
                             AggregateDifference[] reasons = [];
+
+                            var allOtherAggregates = otherAggregates.ToList();
+                            allOtherAggregates.AddRange(licenceSetLicence.AbstractionLimits.Aggregates);
                             
-                            var origAggregate = licenceSetLicence.AbstractionLimits.Aggregates.FirstOrDefault(
-                                agg => AreAggregatesSimilarEnoughToGroup(
-                                    newAggregate,
-                                    agg,
-                                    ReasonPerspective.View,
-                                    out percentageLikeness,
-                                    out reasons));
-                            
-                            newAggregate.IsAsIssued = false;
+                            var origAggregate = allOtherAggregates.FirstOrDefault(
+                                agg => 
+                                    agg.IsAsIssued != newAggregate.IsAsIssued
+                                    && AreAggregatesSimilarEnoughToGroup(
+                                        newAggregate,
+                                        agg,
+                                        ReasonPerspective.View,
+                                        out percentageLikeness,
+                                        out reasons));
 
                             if (origAggregate != null)
                             {

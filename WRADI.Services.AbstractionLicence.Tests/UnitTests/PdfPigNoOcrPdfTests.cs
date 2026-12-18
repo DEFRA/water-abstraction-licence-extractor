@@ -2296,7 +2296,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Null(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].IssuedDocumentView);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[1]);
         Assert.Equal("10101004-LVUNKNOWN-LL-10101001-10101005-C60", licence1.AbstractionLimits.Aggregates[1].Id);
-        Assert.Null(licence1.AbstractionLimits.Aggregates[1].IsAsIssued); // TODO should be false
+        Assert.False(licence1.AbstractionLimits.Aggregates[1].IsAsIssued);
         Assert.Null(licence1.AbstractionLimits.Aggregates[1].IssuedDocumentView);
         Assert.Null(licence1.AbstractionLimits.Aggregates[1].Discrepancies);
         Assert.Equal("1/01/01/004", licence1.AbstractionLimits.Aggregates[1].SourceLicenceNumber);

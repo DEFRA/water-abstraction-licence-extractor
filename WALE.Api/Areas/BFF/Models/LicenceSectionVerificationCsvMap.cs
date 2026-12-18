@@ -12,5 +12,8 @@ public sealed class LicenceSectionVerificationCsvMap : ClassMap<LicenceSectionVe
 
         Map(m => m.ImportedDateTimeUtc).Optional();
         Map(m => m.ImportedFromProcessRunId).Optional();
+
+        // Import notes describe a single import, so they are never exported or read back in.
+        Map(m => m.ImportNotes).Ignore();
     }
 }

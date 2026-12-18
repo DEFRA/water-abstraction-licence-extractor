@@ -111,6 +111,7 @@ export default function LicenceLookupPanel({licenceNumber, onClear, onLookUp}: L
                                                         <>
                                                             {formatDate(verification.importedDateTimeUtc)}
                                                             {verification.importedFromProcessRunId && <> from PR {verification.importedFromProcessRunId}</>}
+                                                            {verification.importNotes && <><br/>{verification.importNotes}</>}
                                                         </>
                                                     )}
                                                 </td>

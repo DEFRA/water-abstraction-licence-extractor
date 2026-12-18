@@ -17,6 +17,7 @@ public class LicenceSectionVerification
     public DateTime? DeletedDateTimeUtc { get; set; }
     public DateTime? ImportedDateTimeUtc { get; set; }
     public int? ImportedFromProcessRunId { get; set; }
+    public string? ImportNotes { get; set; }
 }
 
 public record LicenceSectionVerificationSummary

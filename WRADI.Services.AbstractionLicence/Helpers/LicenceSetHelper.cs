@@ -67,20 +67,78 @@ public static class LicenceSetHelper
         var returnLicenceSets = new List<LicenceSet>();
         returnLicenceSets.AddRange(licenceSets
             .Where(ls => ls.LicenceSetType != licenceSetType));
-        
+
         var lineageLicenceSets = licenceSets
             .Where(ls => ls.LicenceSetType == licenceSetType)
             .ToList();
-        
-        foreach (var licenceSet in lineageLicenceSets)
-        {
-            var (hasLargerEncompassingSet, _) = EncompassingLicenceSetExists(
-                lineageLicenceSets,
-                licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
 
-            var encompassesOtherSet = EncompassesAnotherLicenceSet(
-                lineageLicenceSets,
-                licenceSet);
+        var numbers = lineageLicenceSets
+            .Select(ls => ls.Licences.Select(l => l.LicenceNumber?.Value).ToArray())
+            .ToList();
+
+        var held = numbers.Select(n => new HashSet<string?>(n)).ToList();
+
+        var setsHolding = new Dictionary<string, List<int>>();
+        var setsHoldingNothingNamed = new List<int>();
+
+        for (var i = 0; i < lineageLicenceSets.Count; i++)
+        {
+            foreach (var number in held[i])
+            {
+                if (number == null)
+                {
+                    setsHoldingNothingNamed.Add(i);
+                    continue;
+                }
+
+                if (!setsHolding.TryGetValue(number, out var holders))
+                {
+                    holders = [];
+                    setsHolding[number] = holders;
+                }
+
+                holders.Add(i);
+            }
+        }
+
+        var encompassedBy = new string?[lineageLicenceSets.Count];
+        var encompassesSomething = new HashSet<string>();
+
+        for (var i = 0; i < lineageLicenceSets.Count; i++)
+        {
+            // A set containing all of these numbers contains the first of them, so only that
+            // number's holders are candidates. A set naming nothing has no such narrowing.
+            var candidates = numbers[i].Length == 0
+                ? Enumerable.Range(0, lineageLicenceSets.Count)
+                : numbers[i][0] == null
+                    ? setsHoldingNothingNamed
+                    : setsHolding.TryGetValue(numbers[i][0]!, out var holders)
+                        ? holders
+                        : (IEnumerable<int>)[];
+
+            foreach (var candidate in candidates)
+            {
+                if (numbers[candidate].Length <= numbers[i].Length)
+                {
+                    continue;
+                }
+
+                if (numbers[i].Any(number => !held[candidate].Contains(number)))
+                {
+                    continue;
+                }
+
+                encompassedBy[i] = lineageLicenceSets[candidate].LicenceSetId;
+                encompassesSomething.Add(lineageLicenceSets[candidate].LicenceSetId);
+                break;
+            }
+        }
+
+        for (var i = 0; i < lineageLicenceSets.Count; i++)
+        {
+            var licenceSet = lineageLicenceSets[i];
+            var hasLargerEncompassingSet = encompassedBy[i] != null;
+            var encompassesOtherSet = encompassesSomething.Contains(licenceSet.LicenceSetId);
 
             if (encompassesOtherSet)
             {
@@ -92,7 +150,7 @@ public static class LicenceSetHelper
                         .ToArray();
                 }
             }
-            
+
             if (hasLargerEncompassingSet)
             {
                 foreach (var licence in licenceSet.Licences)
@@ -101,65 +159,16 @@ public static class LicenceSetHelper
                         .Where(ls => ls.LicenceSetId != licenceSet.LicenceSetId)
                         .ToArray();
                 }
-            }
-            
-            if (hasLargerEncompassingSet)
-            {
+
                 continue;
             }
-            
+
             returnLicenceSets.Add(licenceSet);
         }
-        
+
         return returnLicenceSets;
     }
 
-    private static (bool Exists, string? SetId) EncompassingLicenceSetExists(
-        List<LicenceSet> lineageLicenceSets,
-        string[] mustContainLicenceNumbers)
-    {
-        string? matchId = null;
-        
-        var exists = lineageLicenceSets.Any(ls =>
-        {
-            var biggerGroup = ls.Licences.Length > mustContainLicenceNumbers.Length;
-
-            if (!biggerGroup)
-            {
-                return false;
-            }
-
-            foreach (var mustContainLicenceNumber in mustContainLicenceNumbers)
-            {
-                if (ls.Licences.All(l => l.LicenceNumber?.Value != mustContainLicenceNumber))
-                {
-                    return false;
-                }
-            }
-
-            matchId = ls.LicenceSetId;
-            return true;
-        });
-
-        return (exists, matchId);
-    }
-
-    private static bool EncompassesAnotherLicenceSet(
-        List<LicenceSet> lineageLicenceSets,
-        LicenceSet licenceSet)
-    {
-        var encompassesAny = lineageLicenceSets.Any(ls =>
-        {
-            var (exists, setId) = EncompassingLicenceSetExists(
-                lineageLicenceSets,
-                ls.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
-
-            return exists && setId == licenceSet.LicenceSetId;
-        });
-
-        return encompassesAny;
-    }
-    
     public static bool AreLicenceSetsSimilarEnoughToGroup(
         LicenceSet sourceLicenceSet,
         LicenceSet otherLicenceSet,

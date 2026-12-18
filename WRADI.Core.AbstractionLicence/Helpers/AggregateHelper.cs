@@ -906,10 +906,10 @@ public static class AggregateHelper
                 var aggregateLicences = aggregate.LinkedLicences!.ToList();
                 aggregateLicences.Add(aggregate.SourceLicenceNumber!);
 
-                foreach (var linkedLicence in aggregateLicences)
+                foreach (var aggregateLicence in aggregateLicences)
                 {
                     var licenceSetLicence = licenceSet.Licences
-                        .FirstOrDefault(l => l.LicenceNumber?.Value == linkedLicence);
+                        .FirstOrDefault(l => l.LicenceNumber?.Value == aggregateLicence);
 
                     if (licenceSetLicence == null)
                     {
@@ -931,7 +931,7 @@ public static class AggregateHelper
 
                     var newAggregates = new List<Aggregate>();
 
-                    var licenceAlreadyHasAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
+                    var licenceAlreadyHasVersionOfAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
                         .Any(agg => AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
@@ -942,7 +942,7 @@ public static class AggregateHelper
 
                         if (matchingViews.Count == 0)
                         {
-                            newAggregates.Add(licenceAggregate);
+                            newAggregates.Add(licenceAggregate.Clone());
                         }
 
                         var missingLinkedLicences = aggregate.LinkedLicences
@@ -952,22 +952,22 @@ public static class AggregateHelper
 
                         if (missingLinkedLicences.Count == 0)
                         {
-                            if (!newAggregates.Contains(licenceAggregate))
+                            if (newAggregates.All(newAgg => newAgg.Id != licenceAggregate.Id))
                             {
-                                newAggregates.Add(licenceAggregate);
+                                newAggregates.Add(licenceAggregate.Clone());
                             }
 
-                            if (!licenceAlreadyHasAggregate && !newAggregates.Contains(aggregate))
+                            if (!licenceAlreadyHasVersionOfAggregate && newAggregates.All(newAgg => newAgg.Id != aggregate.Id))
                             {
-                                newAggregates.Add(aggregate);
+                                newAggregates.Add(aggregate.Clone());
                             }
 
                             continue;
                         }
 
-                        if (!newAggregates.Contains(aggregate))
+                        if (newAggregates.All(newAgg => newAgg.Id != aggregate.Id))
                         {
-                            newAggregates.Add(aggregate);
+                            newAggregates.Add(aggregate);//.Clone());
                         }
 
                         var newLinkedLicences = new List<LinkedLicence>();

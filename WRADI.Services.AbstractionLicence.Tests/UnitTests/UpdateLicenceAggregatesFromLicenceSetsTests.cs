@@ -26,7 +26,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
         Assert.Equal(2, licence.AbstractionLimits.Aggregates!.Length);
-        Assert.Contains(setAggregate, licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![1].Id);
     }
 
     [Fact]
@@ -44,7 +44,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
-        Assert.Same(ownAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(ownAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
     }
 
     [Fact]
@@ -67,7 +68,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
-        Assert.Same(setAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
     }
 
     [Fact]
@@ -125,8 +127,11 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             LicenceSetBuilder.A().Containing(licence, donor).WithAggregateSets(setAggregate).Build()
         ]);
 
-        Assert.Same(setAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
-        Assert.Equal(ownAggregate.Id, Assert.Single(setAggregate.OtherLicenceViews!).Id);
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
+
+        Assert.Single(setAggregate.OtherLicenceViews!);
+        Assert.Equal(ownAggregate.Id, setAggregate.OtherLicenceViews![0].Id);
     }
 
     [Fact]

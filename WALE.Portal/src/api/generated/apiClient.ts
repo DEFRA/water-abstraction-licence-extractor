@@ -9887,6 +9887,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
     regionId?: number;
     processRunId?: number;
     skipFileWhenMoreThenPages?: number;
+    skipFileWhenMoreThenImages?: number;
 
     [key: string]: any;
 
@@ -9910,6 +9911,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
             this.regionId = _data["regionId"];
             this.processRunId = _data["processRunId"];
             this.skipFileWhenMoreThenPages = _data["skipFileWhenMoreThenPages"];
+            this.skipFileWhenMoreThenImages = _data["skipFileWhenMoreThenImages"];
         }
     }
 
@@ -9931,6 +9933,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
         data["regionId"] = this.regionId;
         data["processRunId"] = this.processRunId;
         data["skipFileWhenMoreThenPages"] = this.skipFileWhenMoreThenPages;
+        data["skipFileWhenMoreThenImages"] = this.skipFileWhenMoreThenImages;
         return data;
     }
 }
@@ -9941,6 +9944,7 @@ export interface IFilletDocumentRequest {
     regionId?: number;
     processRunId?: number;
     skipFileWhenMoreThenPages?: number;
+    skipFileWhenMoreThenImages?: number;
 
     [key: string]: any;
 }

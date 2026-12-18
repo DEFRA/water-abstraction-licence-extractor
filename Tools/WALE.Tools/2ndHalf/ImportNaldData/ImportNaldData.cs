@@ -98,7 +98,7 @@ public static class ImportNaldData
             Directory.CreateDirectory("Temp");
             
             // There will actually only be one
-            foreach (var s3Object in response.S3Objects)
+            foreach (var s3Object in response.S3Objects ?? [])
             {
                 var file = await client.GetObjectAsync(
                     new GetObjectRequest

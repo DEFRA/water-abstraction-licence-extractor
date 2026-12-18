@@ -251,6 +251,23 @@ public class TimePeriodAndCutoffTests
         Assert.Equal("31 March 2027", cutoff?.Date);
     }
 
+    [Theory]
+    [InlineData("summary data from it to the Agency within 28 calendar days of 31 March in each year")]
+    [InlineData("From the lined amenity pond")]
+    [InlineData("Up to and including the sum of yearly abstraction totals")]
+    public void ProseQuotingADateIsNotACutoff(string text)
+    {
+        Assert.Null(LimitPeriodHelper.GetTimeCutoff(Match(text)));
+    }
+
+    [Fact]
+    public void ADateKeepsItsValueWhereTheArticlePrecedesIt()
+    {
+        var cutoff = LimitPeriodHelper.GetTimeCutoff(Match("Up to and including the 31 March 2031"));
+
+        Assert.Equal("31 March 2031", cutoff?.Date);
+    }
+
     private static LabelGroupResult Match(string text)
     {
         return LabelGroupResultBuilder.A().Saying(text).Build();

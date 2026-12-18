@@ -708,7 +708,8 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                 fileId,
                 lookupConfiguration.RegionId,
                 processRunId,
-                lookupConfiguration.SkipFileWhenMoreThenPages
+                lookupConfiguration.SkipFileWhenMoreThenPages,
+                lookupConfiguration.SkipFileWhenMoreThenImages
             },
             JsonHelper.GetSerializerOptions());
 

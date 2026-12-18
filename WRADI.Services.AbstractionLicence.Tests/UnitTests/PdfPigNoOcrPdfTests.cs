@@ -1320,7 +1320,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
         Assert.Equal(4, licenceSets[0].Licences.Length);
         
-        var licence1 = licenceSets[0].Licences[1];
+        var licence1 = licenceSets[0].Licences[0];
         Assert.Equal("1/01/01/001", licence1.LicenceNumber!.Value);            
         
         Assert.Equal(3, licence1.LinkedLicences.Length);
@@ -1379,7 +1379,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(expectedLicenceSetId, licence1.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence1.LicenceSets[0].LicenceSetType);
         
-        var licence2 = licenceSets[0].Licences[2];
+        var licence2 = licenceSets[0].Licences[1];
         Assert.Equal("1/01/01/002", licence2.LicenceNumber!.Value);            
         
         Assert.Equal(3, licence2.LinkedLicences.Length);
@@ -1432,7 +1432,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);
         
-        var licence3 = licenceSets[0].Licences[0];
+        var licence3 = licenceSets[0].Licences[2];
         Assert.Equal("1/01/01/003", licence3.LicenceNumber!.Value);            
         
         Assert.Equal(3, licence3.LinkedLicences.Length);
@@ -1614,7 +1614,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
         Assert.Equal(5, licenceSets[0].Licences.Length);
         
-        var licence1 = licenceSets[0].Licences[1];
+        var licence1 = licenceSets[0].Licences[0];
         Assert.Equal("1/01/01/001", licence1.LicenceNumber!.Value);            
         
         Assert.Equal(4, licence1.LinkedLicences.Length);
@@ -1668,7 +1668,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(expectedLicenceSetId, licence1.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence1.LicenceSets[0].LicenceSetType);
         
-        var licence2 = licenceSets[0].Licences[2];
+        var licence2 = licenceSets[0].Licences[1];
         Assert.Equal("1/01/01/002", licence2.LicenceNumber!.Value);            
         
         Assert.Equal(4, licence2.LinkedLicences.Length);
@@ -1719,7 +1719,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(expectedLicenceSetId, licence2.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);
         
-        var licence3 = licenceSets[0].Licences[3];
+        var licence3 = licenceSets[0].Licences[2];
         Assert.Equal("1/01/01/003", licence3.LicenceNumber!.Value);            
         
         Assert.Equal(4, licence3.LinkedLicences.Length);

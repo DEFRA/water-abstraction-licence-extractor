@@ -435,7 +435,7 @@ public class PdfPigNoOcrPdfTests
         
         Assert.Equal(4, licenceSets[2].Licences.Length);
         
-        var licence =  licenceSets[2].Licences[2];
+        var licence =  licenceSets[2].Licences[0];
         Assert.Equal("NE/026/0034/067", licence.LicenceNumber!.Value);
 
         Assert.NotNull(licence.AbstractionLimits.Individual);

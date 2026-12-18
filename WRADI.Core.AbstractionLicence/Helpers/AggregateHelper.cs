@@ -123,20 +123,16 @@ public static class AggregateHelper
                 
                 var additionalStr = string.Join(", ", additional);
                 var isMultiple = diff != 1;
-                
-                reasons.Add(new AggregateDifference
-                {
-                    Name = isFromAggregatePerspective
+
+                reasons.Add(AggregateDifference.Create(
+                    isFromAggregatePerspective
                         ? AggregateDifferenceName.AdditionalLinkedLicences
                         : AggregateDifferenceName.MissingLinkedLicences,
-                    Detail = [
-                        isMultiple
-                            ? AggregateDifferenceDetailLine.Create($"There are {diff} more licences ({additionalStr}) in aggregate {{0}} than " +
-                                "in view {1}", sourceAggregate, otherAggregate)
-                            : AggregateDifferenceDetailLine.Create($"There is {diff} more licence ({additionalStr}) in aggregate {{0}} than " +
-                                "in view {1}", sourceAggregate, otherAggregate)
-                    ]
-                });    
+                    isMultiple
+                        ? $"There are {diff} more licences ({additionalStr}) in aggregate {{0}} than in view {{1}}"
+                        : $"There is {diff} more licence ({additionalStr}) in aggregate {{0}} than in view {{1}}",
+                    sourceAggregate,
+                    otherAggregate));
             }
             else
             {
@@ -146,18 +142,15 @@ public static class AggregateHelper
                 
                 var missingStr = string.Join(", ", missing);
                 var isMultiple = Math.Abs(diff) != 1;
-                
-                reasons.Add(new AggregateDifference
-                {
-                    Name = AggregateDifferenceName.MissingLinkedLicences,
-                    Detail = [
-                        isMultiple
-                        ? AggregateDifferenceDetailLine.Create($"{sourceAggregate.Id} is missing {Math.Abs(diff)} licences ({missingStr}) that are in " +
-                            $"in {otherAggregate.Id}")
-                        : AggregateDifferenceDetailLine.Create($"{sourceAggregate.Id} is missing {Math.Abs(diff)} licence ({missingStr}) that is " +
-                          $"in {otherAggregate.Id}")
-                    ]
-                });
+
+                reasons.Add(AggregateDifference.Create(
+                    AggregateDifferenceName.MissingLinkedLicences,
+                    isMultiple
+                        ? $"{{0}} is missing {Math.Abs(diff)} licences ({missingStr}) that are in in {{1}}"
+                        : $"{{0}} is missing {Math.Abs(diff)} licence ({missingStr}) that is in {{1}}",
+                    sourceAggregate,
+                    otherAggregate
+                ));
             }
         }
 
@@ -646,9 +639,9 @@ public static class AggregateHelper
             
             if (additionalLinkedLicencesGroups.Count >= 1 && !supersetReasonExists)
             {
-                groupedNewReasons.Insert(0, AggregateDifference.Create(
+                /*groupedNewReasons.Insert(0, AggregateDifference.Create(
                     AggregateDifferenceName.IsSuperset,
-                    $"{aggregate.Id} is a superset of its views"));
+                    $"{aggregate.Id} is a superset of its views"));*/
             }
             
             returnDiscrepancy.Reasons = groupedNewReasons.ToArray();

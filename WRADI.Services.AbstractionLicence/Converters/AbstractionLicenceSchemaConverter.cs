@@ -1240,7 +1240,7 @@ public static class AbstractionLicenceSchemaConverter
                 
                 if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(ls, licenceSet, out _, out _)))
                 {
-                    LicenceSetDifferenceReason[] licenceSetReasons = [];
+                    LicenceSetDifference[] licenceSetReasons = [];
                     
                     var matchingLicenceSet = returnLimitsLicenceSets.First(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
                         ls,
@@ -1287,10 +1287,13 @@ public static class AbstractionLicenceSchemaConverter
                                 .Any(r => r.Name is AggregateDifferenceName.IsNewer
                                     or AggregateDifferenceName.IsNewerButOtherwiseIdentical);
 
+                            var issueDatesSame = primary.IssueDate == aggregate.IssueDate;
+                            
                             var hasAdditionalLinkedLicences = differenceReasons
                                 .Any(r => r.Name == AggregateDifferenceName.AdditionalLinkedLicences);
 
-                            aggregateNeedsUpdating = sourceIsNewer || hasAdditionalLinkedLicences;
+                            aggregateNeedsUpdating = sourceIsNewer
+                                || (issueDatesSame && hasAdditionalLinkedLicences);
                         }
                         
                         allViews = AggregateHelper.ExtractExistingViews(primary);

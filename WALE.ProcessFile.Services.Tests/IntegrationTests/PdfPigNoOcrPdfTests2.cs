@@ -2835,14 +2835,12 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Equal(2020, licence2.AbstractionLimits.Aggregates[0].IssueDate!.Value.Year);
         Assert.False(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
         Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView);
-        Assert.Equal("12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
-        Assert.Equal("1/25/04/008", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
-        Assert.Equal(2020, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssueDate!.Value.Year);
+        Assert.Equal("12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
+        Assert.Equal("1/25/05/044", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
+        Assert.Equal(2015, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssueDate!.Value.Year);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IsAsIssued);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssuedDocumentView);
-        Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews);
-        Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
-        Assert.Equal("12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000", licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+        Assert.Null(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews);
     }
     
     [Fact]

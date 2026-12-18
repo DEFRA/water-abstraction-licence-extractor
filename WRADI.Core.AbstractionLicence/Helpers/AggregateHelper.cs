@@ -55,8 +55,7 @@ public static class AggregateHelper
         var (percentageLikeness, _) = CalculateAggregatesSimilarity(
             sourceAggregate,
             otherAggregate,
-            ReasonPerspective.Aggregate
-            );
+            ReasonPerspective.Aggregate);
         
         const int equalityCutoff = 100;
         
@@ -903,13 +902,13 @@ public static class AggregateHelper
                     continue;
                 }
 
-                var aggregateLicences = aggregate.LinkedLicences!.ToList();
-                aggregateLicences.Add(aggregate.SourceLicenceNumber!);
+                var aggregateLicenceNumbers = aggregate.LinkedLicences!.ToList();
+                aggregateLicenceNumbers.Add(aggregate.SourceLicenceNumber!);
 
-                foreach (var aggregateLicence in aggregateLicences)
+                foreach (var aggregateLicenceNumber in aggregateLicenceNumbers)
                 {
                     var licenceSetLicence = licenceSet.Licences
-                        .FirstOrDefault(l => l.LicenceNumber?.Value == aggregateLicence);
+                        .FirstOrDefault(l => l.LicenceNumber?.Value == aggregateLicenceNumber);
 
                     if (licenceSetLicence == null)
                     {
@@ -967,7 +966,7 @@ public static class AggregateHelper
 
                         if (newAggregates.All(newAgg => newAgg.Id != aggregate.Id))
                         {
-                            newAggregates.Add(aggregate);//.Clone());
+                            newAggregates.Add(aggregate.Clone());
                         }
 
                         var newLinkedLicences = new List<LinkedLicence>();
@@ -1026,6 +1025,44 @@ public static class AggregateHelper
 
                         var supersets = GetSupersets(newAggregate, otherAggregates);
 
+                        var isForLicence = newAggregate.SourceLicenceNumber == aggregateLicenceNumber;
+
+                        if (!isForLicence)
+                        {
+                            int? percentageLikeness = null;
+                            AggregateDifference[] reasons = [];
+                            
+                            var origAggregate = licenceSetLicence.AbstractionLimits.Aggregates.FirstOrDefault(
+                                agg => AreAggregatesSimilarEnoughToGroup(
+                                    newAggregate,
+                                    agg,
+                                    ReasonPerspective.View,
+                                    out percentageLikeness,
+                                    out reasons));
+                            
+                            newAggregate.IsAsIssued = false;
+
+                            if (origAggregate != null)
+                            {
+                                newAggregate.IssuedDocumentView = AggregateView.FromAggregate(
+                                    origAggregate,
+                                    reasons,
+                                    percentageLikeness);
+                                newAggregate.IssuedDocumentView.IsAsIssued = null;
+
+                                var othersWithIssuedRemoved = newAggregate.OtherLicenceViews!
+                                    .Where(v => v.Id != origAggregate.Id)
+                                    .ToArray();
+
+                                newAggregate.OtherLicenceViews = othersWithIssuedRemoved.Length > 0
+                                    ? othersWithIssuedRemoved
+                                    : null;
+                            }
+                            
+                            newNewAggregates.Add(newAggregate);
+                            continue;
+                        }
+                        
                         if (supersets.Count == 0)
                         {
                             newNewAggregates.Add(newAggregate);

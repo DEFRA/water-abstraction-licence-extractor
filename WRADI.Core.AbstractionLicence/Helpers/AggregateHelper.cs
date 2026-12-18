@@ -1179,8 +1179,7 @@ public static class AggregateHelper
 
         // An aggregate restricts some other limit, so a lone limit is not one however the document
         // words it - 2/27/21/355/R01 calls itself an aggregate and is still the only limit in it.
-        // A group repeating a period holds a limit per point that extraction merged into one, so
-        // it is not lone: demoting those loses five hand-labelled documents their aggregate.
+        // A group repeating a period holds a limit per point that extraction merged into one.
         if (!Array.Exists(individuals, individual => individual.Limits.Count > 0)
             && Array.TrueForAll(aggregates, IsOneLimitPerPeriod)
             && Array.Exists(aggregates, aggregate => aggregate.PrimaryType == PrimaryType.InLicence))

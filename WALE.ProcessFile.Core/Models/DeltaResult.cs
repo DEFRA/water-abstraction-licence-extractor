@@ -14,4 +14,9 @@ public class DeltaResult
     /// The URL of the matched file from DMS extract
     /// </summary>
     public string? FileUrl { get; set; }
+
+    /// <summary>
+    /// The ingress key is the permit number and this id, so an uploader needs both to name the file.
+    /// </summary>
+    public string? FileId { get; set; }
 }

@@ -99,7 +99,8 @@ public class LicenceFileFinder : ILicenceFileFinder
     private static readonly Dictionary<string, string> DeltaMapping = new()
     {
         { "PermitNumber", "Permit Number" },
-        { "FileUrl", "File URL" }
+        { "FileUrl", "File URL" },
+        { "FileId", "File Id" }
     };
     
     /// <summary>
@@ -1065,7 +1066,8 @@ public class LicenceFileFinder : ILicenceFileFinder
                 .Select(r => new DeltaResult
                 {
                     PermitNumber = r.PermitNumber,
-                    FileUrl = r.FileUrl
+                    FileUrl = r.FileUrl,
+                    FileId = r.FileId
                 })
                 .ToList();
 
@@ -2064,7 +2066,8 @@ public class LicenceFileFinder : ILicenceFileFinder
                         deltaResults.Add(new DeltaResult
                         {
                             PermitNumber = licenceMatchResult.PermitNumber,
-                            FileUrl = licenceMatchResult.FileUrl
+                            FileUrl = licenceMatchResult.FileUrl,
+                            FileId = licenceMatchResult.FileId
                         });
                     }
                     

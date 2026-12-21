@@ -252,9 +252,15 @@
         {
           "id": "5.1",
           "description": "All year",
-          "periodType": "perYear",
+          "periodType": "PerYear",
           "startDate": "All year",
-          "inclusive": false
+          "start": {
+            "unparsedText": "All year"
+          },
+          "inclusive": false,
+          "isStartDateFlagged": true,
+          "isEndDateFlagged": false,
+          "dateFlagReason": "Start date \u0027All year\u0027: no month recognised; Start date \u0027All year\u0027: unrecognised text \u0027All year\u0027"
         }
       ],
       "meansOfAbstraction": [
@@ -669,9 +675,15 @@
         {
           "id": "5.1",
           "description": "All year",
-          "periodType": "perYear",
+          "periodType": "PerYear",
           "startDate": "All year",
-          "inclusive": false
+          "start": {
+            "unparsedText": "All year"
+          },
+          "inclusive": false,
+          "isStartDateFlagged": true,
+          "isEndDateFlagged": false,
+          "dateFlagReason": "Start date \u0027All year\u0027: no month recognised; Start date \u0027All year\u0027: unrecognised text \u0027All year\u0027"
         }
       ],
       "meansOfAbstraction": [
@@ -1086,9 +1098,15 @@
         {
           "id": "5.1",
           "description": "All year",
-          "periodType": "perYear",
+          "periodType": "PerYear",
           "startDate": "All year",
-          "inclusive": false
+          "start": {
+            "unparsedText": "All year"
+          },
+          "inclusive": false,
+          "isStartDateFlagged": true,
+          "isEndDateFlagged": false,
+          "dateFlagReason": "Start date \u0027All year\u0027: no month recognised; Start date \u0027All year\u0027: unrecognised text \u0027All year\u0027"
         }
       ],
       "meansOfAbstraction": [

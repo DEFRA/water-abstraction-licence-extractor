@@ -1823,11 +1823,11 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         var agreedSchemaLicenceGroup = licenceGroups[1];
         Assert.Equal(13, agreedSchemaLicenceGroup.Licences.Length);
         
-        Assert.Equal("NE/026/0034/052", agreedSchemaLicenceGroup.Licences[0].LicenceNumber?.Value);
-        Assert.Equal("NE/026/0034/018", agreedSchemaLicenceGroup.Licences[1].LicenceNumber?.Value);
+        Assert.Equal("NE/026/0034/052", agreedSchemaLicenceGroup.Licences[10].LicenceNumber?.Value);
+        Assert.Equal("NE/026/0034/018", agreedSchemaLicenceGroup.Licences[9].LicenceNumber?.Value);
         // TODO put more in
 
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences[9];
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences[10];
         Assert.Equal("NE/026/0034/052", agreedSchemaLicence.LicenceNumber?.Value);
         
         Assert.Equal(5, agreedSchemaLicence.Purposes.Length);

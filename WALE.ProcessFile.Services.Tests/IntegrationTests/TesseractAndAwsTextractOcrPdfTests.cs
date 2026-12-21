@@ -277,7 +277,7 @@ public class TesseractAndAwsTextractOcrPdfTests(SingletonAwsTextractFixture text
         Assert.Single(licenceSets);
         Assert.Equal(4, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
@@ -366,7 +366,7 @@ public class TesseractAndAwsTextractOcrPdfTests(SingletonAwsTextractFixture text
         Assert.Single(licenceSets);
         Assert.Equal(2, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Single(agreedSchemaLicence.LinkedLicences);
         Assert.Equal("11/42/28.2/49", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
     }
@@ -539,7 +539,7 @@ public class TesseractAndAwsTextractOcrPdfTests(SingletonAwsTextractFixture text
         
         Assert.Equal(11, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.First().Licences.First();
+        var agreedSchemaLicence = licenceSets.First().Licences[2];
         Assert.Equal("1/24/05/035", agreedSchemaLicence.LicenceNumber?.Value);     
         
         Assert.Equal(10, agreedSchemaLicence.LinkedLicences.Length);

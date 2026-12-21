@@ -1523,9 +1523,12 @@ public static class AggregateHelper
         return licenceSets.OrderBy(licenceSet => licenceSet.LicenceSetId).ToList();
     }
     
-    public static List<LicenceSet> SortLicencesInLicenceSetsAlphabetically(List<LicenceSet> licenceSets)
+    public static void SortLicencesInLicenceSetsAlphabetically(List<LicenceSet> licenceSets)
     {
-        throw new NotImplementedException();
+        foreach (var licenceSet in licenceSets)
+        {
+            licenceSet.Licences = licenceSet.Licences.OrderBy(licence => licence.LicenceNumber?.Value).ToArray();
+        }
     }
     
     private static void SortViewsAlphabetically(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)

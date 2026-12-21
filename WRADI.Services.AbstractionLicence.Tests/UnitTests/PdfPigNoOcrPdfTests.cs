@@ -2430,7 +2430,7 @@ public class PdfPigNoOcrPdfTests
 
         Assert.Equal(3, allLicenceSets[1].Licences.Length);
         
-        var licence4 = allLicenceSets[1].Licences[0];
+        var licence4 = allLicenceSets[1].Licences[1];
         Assert.Equal("1/01/01/004", licence4.LicenceNumber!.Value);
         Assert.NotNull(licence4.AbstractionLimits.Aggregates);
         Assert.Single(licence4.AbstractionLimits.Aggregates);
@@ -2440,7 +2440,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Null(licence4.AbstractionLimits.Aggregates[0].IssuedDocumentView);
         Assert.Null(licence4.AbstractionLimits.Aggregates[0].Discrepancies);
         
-        var licence5 = allLicenceSets[1].Licences[1];
+        var licence5 = allLicenceSets[1].Licences[0];
         Assert.Equal("1/01/01/001", licence5.LicenceNumber!.Value);
         Assert.NotNull(licence5.AbstractionLimits.Aggregates);
         Assert.Equal(2, licence5.AbstractionLimits.Aggregates.Length);

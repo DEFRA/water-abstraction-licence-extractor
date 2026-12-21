@@ -216,13 +216,13 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         
         // Quick check of the linked ones
         Assert.Equal(2, licenceSets.Last().Licences.Length);
-        Assert.Equal("SW/047/0051/003", licenceSets.Last().Licences[0].LicenceNumber!.Value);
-        Assert.Equal("15/47/052/I/001", licenceSets.Last().Licences[1].LicenceNumber!.Value); // TODO suspect this is wrong and it should be another licence set or something
+        Assert.Equal("SW/047/0051/003", licenceSets.Last().Licences[1].LicenceNumber!.Value);
+        Assert.Equal("15/47/052/I/001", licenceSets.Last().Licences[0].LicenceNumber!.Value); // TODO suspect this is wrong and it should be another licence set or something
         
-        var licence =  licenceSets.First().Licences[0];
+        var licence =  licenceSets.First().Licences[1];
         Assert.Equal("SW/047/0051/003", licence.LicenceNumber!.Value);
         
-        Assert.Equal("15/47/013/S/020", licenceSets.First().Licences[1].LicenceNumber!.Value);
+        Assert.Equal("15/47/013/S/020", licenceSets.First().Licences[0].LicenceNumber!.Value);
         
         Assert.NotNull(licence.Points);
         Assert.Single(licence.Points);
@@ -307,7 +307,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         
         Assert.Equal(2, licenceSets.First().Licences.Length);
         
-        var licence = licenceSets.First().Licences[0];
+        var licence = licenceSets.First().Licences[1];
         Assert.Equal("2/27/19/129/R01", licence.LicenceNumber!.Value);
         
         Assert.NotNull(licence.Points);
@@ -467,7 +467,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
 
         Assert.Equal(2, licenceSets.First().Licences.Length);
         
-        var licence =  licenceSets.First().Licences[0];
+        var licence =  licenceSets.First().Licences[1];
         Assert.Equal("SW/045/0002/028", licence.LicenceNumber!.Value);
         
         Assert.NotNull(licence.Points);
@@ -676,7 +676,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         Assert.Equal(LicenceSetType.LicencesGroupedByLineage, licenceSets.First().LicenceSetType);        
         Assert.Equal(2, licenceSets.First().Licences.Length);
         
-        var licence =  licenceSets.First().Licences[0];
+        var licence =  licenceSets.First().Licences[1];
         Assert.Equal("NE/027/0027/041/R01", licence.LicenceNumber!.Value);
         
         Assert.NotNull(licence.Points);
@@ -780,7 +780,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         Assert.Single(abstractionLicence);
         Assert.Equal(2, abstractionLicence.First().Licences.Length);
         
-        var licence =  abstractionLicence.First().Licences[0];
+        var licence =  abstractionLicence.First().Licences[1];
         Assert.Equal("NE/026/0032/074", licence.LicenceNumber!.Value);
         
         Assert.NotNull(licence.Points);

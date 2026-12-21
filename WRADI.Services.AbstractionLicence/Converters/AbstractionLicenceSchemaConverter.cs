@@ -2272,6 +2272,8 @@ public static class AbstractionLicenceSchemaConverter
                     linkedLicenceNumber.MatchedLabelName == "AbstractionLimitPointSub")
                 .ToList();
 
+            var cutoffMatches = LimitPeriodHelper.CutoffMatchByClause(abstractionLimitPointSubs);
+
             foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
             {
                 await GetAbstractionLimitsFromSectionAsync(
@@ -2292,7 +2294,8 @@ public static class AbstractionLicenceSchemaConverter
                     naldDataLookupService,
                     previouslyFoundIndividualLimits,
                     issueDate,
-                    effectiveDate);
+                    effectiveDate,
+                    cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2776,6 +2779,7 @@ public static class AbstractionLicenceSchemaConverter
         var allIndividualGroups = new List<AbstractionLimitGroup>();
 
         var headingQualifiers = LimitQualifierHelper.HeadingQualifierTextByClause(abstractionLimitPointSubs);
+        var cutoffMatches = LimitPeriodHelper.CutoffMatchByClause(abstractionLimitPointSubs);
 
         foreach (var abstractionLimitPointSub in abstractionLimitPointSubs)
         {
@@ -2797,7 +2801,8 @@ public static class AbstractionLicenceSchemaConverter
                 naldDataLookupService,
                 [],
                 issueDate,
-                effectiveDate);
+                effectiveDate,
+                cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -2889,7 +2894,8 @@ public static class AbstractionLicenceSchemaConverter
         INaldDataLookupService naldDataLookupService,
         AbstractionLimitGroup[] previouslyFoundIndividualLimits,
         DateTime? issueDate,
-        DateTime? effectiveDate)
+        DateTime? effectiveDate,
+        LabelGroupResult? cutoffMatch)
     {
         var individualGroups = new List<AbstractionLimitGroup>();
 
@@ -3361,13 +3367,44 @@ public static class AbstractionLicenceSchemaConverter
             .Where(sibling => sibling.MatchedLabelName == "DatePurposeRough")
             .ToList(); // E.g. Jan, Feb etc..
 
-        var dateOnly = siblings.FirstOrDefault(s => s.MatchedLabelName == "DateOnly");
-        var timeCutoff = LimitPeriodHelper.GetTimeCutoff(dateOnly);
+        var timeCutoff = LimitPeriodHelper.GetTimeCutoff(cutoffMatch);
 
         // A DateOnly naming both ends is a range, which GetTimeCutoff declines. Periods otherwise
         // come only from DatePurposeRough (month names), so without this the phrase reaches
         // neither field: NE/023/0001/019 condition 9.2 is "Between 01 June and 31 July inclusive".
-        var dateOnlyPeriod = LimitPeriodHelper.GetTimePeriod(dateOnly);
+        var dateOnlyPeriod = LimitPeriodHelper.GetTimePeriod(cutoffMatch);
+
+        if (AggregateTraceHelper.IsEnabledFor(licenceNumber))
+        {
+            var clauseLineSpan = abstractionLimitPointSub.Text is { Count: > 0 } traceLines
+                ? $"p{traceLines[0].PageNumber}l{traceLines[0].LineNumber}"
+                  + $"..p{traceLines[^1].PageNumber}l{traceLines[^1].LineNumber}"
+                : null;
+
+            AggregateTraceHelper.Cutoff(
+                licenceNumber,
+                abstractionLimitPointSub.SubResults
+                    .FirstOrDefault(sr => sr.MatchedLabelName == "DocumentIdentifier")?
+                    .Text?
+                    .FirstOrDefault()?
+                    .Text,
+                clauseLineSpan,
+                nextClauseStart,
+                abstractionLimitPointSub.SubResults
+                    .Where(sr => sr.MatchedLabelName == "DateOnly")
+                    .Select(sr => (
+                        sr.LabelStartPageNumber,
+                        sr.LabelStartLineNumber,
+                        (string?)string.Join(" ", (sr.Text ?? []).Select(l => l.Text)),
+                        nextClauseStart == null
+                        || AggregateHelper.IsBefore(
+                            sr.LabelStartPageNumber,
+                            sr.LabelStartLineNumber,
+                            nextClauseStart.Value))),
+                timeCutoff == null
+                    ? null
+                    : $"{timeCutoff.CutoffType}/{timeCutoff.Date}");
+        }
 
         var valueResults = siblings
             .Where(sibling => !string.IsNullOrEmpty(sibling.MatchedLabelRelatedName))

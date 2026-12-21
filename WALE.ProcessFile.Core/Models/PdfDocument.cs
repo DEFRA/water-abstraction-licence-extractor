@@ -42,7 +42,7 @@ public class PdfDocument(
     
     int SkipFileIfMoreThenPages { get; set; } = configuration.SkipFileWhenMoreThenPages;
 
-    public static int SkipFileIfMoreThenImages { get; set; } = 50;
+    int SkipFileIfMoreThenImages { get; set; } = configuration.SkipFileWhenMoreThenImages;
 
     public async Task<IInternalPdfDocument?> OpenInternalDocumentAsync()
     {

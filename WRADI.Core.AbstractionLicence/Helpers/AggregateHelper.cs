@@ -1132,6 +1132,13 @@ public static class AggregateHelper
     }
 
 
+    private static bool IsOneLimitPerPeriod(AbstractionLimitGroup group)
+    {
+        return group.Limits
+            .GroupBy(limit => limit.PeriodType)
+            .All(period => period.Count() == 1);
+    }
+
     public static (AbstractionLimitGroup[] individuals, Aggregate[] aggregates)
         PromoteAnyIndividualLimitsThatShouldBeAggregates(
             AbstractionLimitGroup[] individuals,
@@ -1150,6 +1157,20 @@ public static class AggregateHelper
         if (!multiplePointsInDocument && !multiplePurposesInDocument)
         {
             return (individuals, aggregates);
+        }
+
+        // An aggregate restricts some other limit, so a lone limit is not one however the document
+        // words it - 2/27/21/355/R01 calls itself an aggregate and is still the only limit in it.
+        // A group repeating a period holds a limit per point that extraction merged into one.
+        if (!Array.Exists(individuals, individual => individual.Limits.Count > 0)
+            && Array.TrueForAll(aggregates, IsOneLimitPerPeriod)
+            && Array.Exists(aggregates, aggregate => aggregate.PrimaryType == PrimaryType.InLicence))
+        {
+            return (
+                individuals
+                    .Concat(aggregates.Where(a => a.PrimaryType == PrimaryType.InLicence))
+                    .ToArray(),
+                aggregates.Where(a => a.PrimaryType != PrimaryType.InLicence).ToArray());
         }
 
         var countsOfPoints = aggregates
@@ -1193,18 +1214,6 @@ public static class AggregateHelper
             return sources.Count > 0 && sources.TrueForAll(source => source == InformationSource.Nald);
         }
 
-        // A licence whose only limit names neither a point nor a purpose covers every one of both,
-        // so it aggregates them. The business labelled 9/40/03/0511/S and 2/27/22/395A that way,
-        // each counting a purpose that exists to serve another. The comparisons below
-        // need a narrower sibling to measure against and there is none.
-        if (individuals.Length == 1
-            && aggregates.Length == 0
-            && !IsNaldOnly(individuals[0])
-            && individuals[0].Points?.Any(x => x.IsImplicit != true) != true
-            && individuals[0].Purposes?.Any(x => x.IsImplicit != true) != true)
-        {
-            return ([], [BuildInLicenceAggregate(individuals[0], licenceNumber, licenceVersionId, naldDataLine)]);
-        }
 
         if (!mixedPointsCounts && !mixedPurposesCounts)
         {
@@ -1478,26 +1487,6 @@ public static class AggregateHelper
 
     public static bool IsBefore(int page, int line, (int Page, int Line) limit) =>
         page < limit.Page || (page == limit.Page && line < limit.Line);
-
-    private static Aggregate BuildInLicenceAggregate(
-        AbstractionLimitGroup group,
-        string? licenceNumber,
-        string? licenceVersionId,
-        NaldAbstractionData? naldDataLine) =>
-        new()
-        {
-            Points = group.Points,
-            Purposes = group.Purposes,
-            TimePeriod = group.TimePeriod,
-            TimeCutoff = group.TimeCutoff,
-            DocumentIdentifier = group.DocumentIdentifier,
-            Limits = group.Limits,
-            SourceLicenceNumber = licenceNumber,
-            SourceLicenceVersionId = licenceVersionId,
-            PrimaryType = PrimaryType.InLicence,
-            NaldType = GetNaldType(naldDataLine),
-            ContainsLegalText = group.ContainsLegalText
-        };
 
     private static int EffectiveCount(int? explicitCount, int allCount) =>
         explicitCount is > 0 ? explicitCount.Value : allCount;

@@ -62,7 +62,7 @@ public class Licence
 
     public AbstractionLimits AbstractionLimits { get; init; } = new();    
     
-    public DefinitionOfYear? DefinitionOfYear { get; init; }
+    public DefinitionOfYear? DefinitionOfYear { get; set; }
     
     public LinkedLicence[] LinkedLicences { get; set; } = [];
     

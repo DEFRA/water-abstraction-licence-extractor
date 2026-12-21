@@ -1,9 +1,11 @@
 using System.Text.RegularExpressions;
 using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Enums;
+using PartialDateParser = WRADI.Core.AbstractionLicence.Helpers.PartialDateParser;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
@@ -31,13 +33,18 @@ public static class LimitPeriodHelper
                 return returnList.ToArray();
             }
 
+            var monthsStart = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text;
+            var monthsEnd = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text;
+
             returnList.Add(new PeriodOfAbstraction
             {
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Description = periodResults.Text?.FirstOrDefault()?.Text,
                 Inclusive = true,
-                StartDate = periodResults.SubResults[0].Text?.FirstOrDefault()?.Text,
-                EndDate = periodResults.SubResults[1].Text?.FirstOrDefault()?.Text,
+                StartDate = monthsStart,
+                EndDate = monthsEnd,
+                Start = PartialDateParser.Parse(monthsStart),
+                End = PartialDateParser.Parse(monthsEnd),
                 NaldPeriodStart = GetNaldPeriodStartDate(naldDataLine,
                     periodResults.Text?.FirstOrDefault()?.Text),
                 NaldPeriodEnd = GetNaldPeriodEndDate(naldDataLine,
@@ -119,6 +126,8 @@ public static class LimitPeriodHelper
                 Inclusive = inclusive,
                 StartDate = startDate,
                 EndDate = endDate,
+                Start = PartialDateParser.Parse(startDate),
+                End = PartialDateParser.Parse(endDate),
                 TimeCutoff = timeCutoff,
                 PointIds = null, // TODO set purpose ids and point ids
                 PurposeIds = null, // TODO set purpose ids and point ids
@@ -167,8 +176,8 @@ public static class LimitPeriodHelper
 
     // "1 st November" is one date: OCR splits the ordinal off.
     private static readonly Regex DateAtStart = new(
-        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august"
-        + @"|september|october|november|december)(?:\s+\d{4})?",
+        @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?"
+        + @"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:\s+\d{4})?",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// The label match does not stop at the date, so the text runs on into the next section's
@@ -185,39 +194,168 @@ public static class LimitPeriodHelper
         return (comma < 0 ? text : text[..comma]).Trim(' ', ',', '.', ':', ';');
     }
 
-    private static readonly string[] MonthNames =
-    [
-        "january", "february", "march", "april", "may", "june",
-        "july", "august", "september", "october", "november", "december"
-    ];
-
-    // "as varied from time to time" splits on " to " into a perfectly well-formed range of
-    // "time" and "time)". A date carries a day number, or is a bare month name.
-    // Searching for a month anywhere instead reads "such date as the Agency may specify" as May.
-    private static bool LooksLikeADate(string? text)
-    {
-        return !string.IsNullOrWhiteSpace(text)
-               && (text.Any(char.IsDigit)
-                   || MonthNames.Contains(text.Trim(), StringComparer.OrdinalIgnoreCase));
-    }
-
     // One end of a range is often left open - "to the end of the season", "and such date as the
     // Agency may specify". The bound that does read is still worth keeping, as the boundary it is.
     private static PeriodPhrase Range(string? start, string? end)
     {
-        if (LooksLikeADate(start) && LooksLikeADate(end))
+        var from = start == null ? null : BareDate(start);
+        var to = end == null ? null : BareDate(end);
+
+        if (from != null && to != null)
         {
-            return new PeriodPhrase(PeriodShape.Range, start, end);
+            return new PeriodPhrase(PeriodShape.Range, from, to);
         }
 
-        if (LooksLikeADate(start))
+        if (from != null)
         {
-            return new PeriodPhrase(PeriodShape.LowerBound, start, null);
+            return new PeriodPhrase(PeriodShape.LowerBound, from, null);
         }
 
-        return LooksLikeADate(end)
-            ? new PeriodPhrase(PeriodShape.UpperBound, null, end)
+        return to != null
+            ? new PeriodPhrase(PeriodShape.UpperBound, null, to)
             : new PeriodPhrase(PeriodShape.None, null, null);
+    }
+
+    /// A clause cannot reach the heading that governs it: the heading is matched under whichever
+    /// clause it sits beside, never the ones further down the block. The clause's own first line
+    /// wins over it, because some carry the cutoff in their own wording.
+    public static Dictionary<LabelGroupResult, LabelGroupResult> CutoffMatchByClause(
+        List<LabelGroupResult> clauses)
+    {
+        var spans = clauses
+            .Select(clause => new
+            {
+                Clause = clause,
+                Identifier = LimitQualifierHelper.ClauseIdentifier(clause),
+                Start = clause.Text is { Count: > 0 } start
+                    ? (start[0].PageNumber, start[0].LineNumber)
+                    : ((int, int)?)null,
+                End = clause.Text is { Count: > 0 } end
+                    ? (end[^1].PageNumber, end[^1].LineNumber)
+                    : ((int, int)?)null
+            })
+            .OrderBy(span => span.Start?.Item1).ThenBy(span => span.Start?.Item2)
+            .ToList();
+
+        var ownWording = new Dictionary<LabelGroupResult, LabelGroupResult>();
+        var headings = new List<((int Page, int Line) Position, LabelGroupResult Match)>();
+
+        foreach (var span in spans)
+        {
+            foreach (var match in span.Clause.SubResults
+                         .Where(subResult => subResult.MatchedLabelName == "DateOnly"))
+            {
+                var position = (match.LabelStartPageNumber, match.LabelStartLineNumber);
+
+                if (span.Start == null || span.End == null)
+                {
+                    ownWording.TryAdd(span.Clause, match);
+                    continue;
+                }
+
+                // A parent clause's span runs over its sub-clauses and their headings: 6.1.1 of
+                // 7/34/11/0G03/80 spans both halves of its own condition.
+                if (position == span.Start.Value)
+                {
+                    ownWording.TryAdd(span.Clause, match);
+                    continue;
+                }
+
+                if (IsCutoffHeading(match))
+                {
+                    headings.Add((position, match));
+                }
+            }
+        }
+
+        var chosen = new Dictionary<LabelGroupResult, LabelGroupResult>(ownWording);
+
+        foreach (var span in spans)
+        {
+            if (chosen.ContainsKey(span.Clause) || span.Start == null)
+            {
+                continue;
+            }
+
+            var governing = headings
+                .Where(heading => !AggregateHelper.IsBefore(
+                    span.Start.Value.Item1, span.Start.Value.Item2, heading.Position))
+                .Where(heading => Governs(
+                    GovernedIdentifier(heading.Position, spans
+                        .Select(other => (other.Start, other.Identifier))),
+                    span.Identifier))
+                .OrderBy(heading => heading.Position.Page).ThenBy(heading => heading.Position.Line)
+                .LastOrDefault();
+
+            if (governing.Match != null)
+            {
+                chosen[span.Clause] = governing.Match;
+            }
+        }
+
+        return chosen;
+    }
+
+    /// A date reading on past its own clause is still a date, but is not clean enough to copy
+    /// onto the other clauses in the block.
+    private static bool IsCutoffHeading(LabelGroupResult match) =>
+        GetTimeCutoff(match) is { Date.Length: > 0 and <= 25 };
+
+    private static string? GovernedIdentifier(
+        (int Page, int Line) heading,
+        IEnumerable<((int, int)? Start, string? Identifier)> spans) =>
+        spans
+            .Where(span => span.Start != null
+                           && !AggregateHelper.IsBefore(
+                               span.Start.Value.Item1, span.Start.Value.Item2, heading))
+            .Select(span => span.Identifier)
+            .FirstOrDefault(identifier => !string.IsNullOrWhiteSpace(identifier));
+
+    /// Both forms occur: 7/34/11/0G03/80 heads 6.1.1 and 6.1.2 separately and 6.2 is a different
+    /// abstraction point that neither heading reaches, while 2/27/28/177 carries the cutoff as the
+    /// text of 6.1 itself, whose limits are 6.1.1 to 6.1.3.
+    private static bool Governs(string? scope, string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(scope) || string.IsNullOrWhiteSpace(identifier))
+        {
+            return false;
+        }
+
+        return Siblings(scope) == Siblings(identifier)
+               || identifier.StartsWith(scope + ".", StringComparison.Ordinal);
+    }
+
+    private static string? Siblings(string identifier)
+    {
+        var lastDot = identifier.LastIndexOf('.');
+
+        return lastDot <= 0 ? identifier : identifier[..lastDot];
+    }
+
+    private static PeriodPhrase Bound(PeriodShape shape, string value) =>
+        BareDate(value) is { } date
+            ? shape == PeriodShape.UpperBound
+                ? new PeriodPhrase(shape, null, date)
+                : new PeriodPhrase(shape, date, null)
+            : new PeriodPhrase(PeriodShape.None, null, null);
+
+    /// Testing only for a digit lets "within 28 calendar days of 31 March" through, and searching
+    /// for a month anywhere reads "such date as the Agency may specify" as May. A date opens the
+    /// value, give or take an article.
+    private static string? BareDate(string value)
+    {
+        var text = value.TrimStart();
+
+        if (text.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+        {
+            text = text[4..].TrimStart();
+        }
+
+        var date = OnlyTheDate(text);
+
+        return DateAtStart.IsMatch(text) || PartialDateParser.MonthNumber(date) != null
+            ? date
+            : null;
     }
 
     private static PeriodPhrase Classify(LabelGroupResult? match)
@@ -236,19 +374,19 @@ public static class LimitPeriodHelper
         // Tested before the range split, which would otherwise read this as a range starting at "Up".
         if (AfterFirst(work, "Up to and including") is { Length: > 0 } upTo)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, upTo);
+            return Bound(PeriodShape.UpperBound, upTo);
         }
 
         if (AfterFirst(work, "Until ") is { Length: > 0 } until)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, until);
+            return Bound(PeriodShape.UpperBound, until);
         }
 
         // "Up to 31 March" without the "and including", a smaller share of the same fault.
         if (work.StartsWith("Up to ", StringComparison.OrdinalIgnoreCase)
             && AfterFirst(work, "Up to ") is { Length: > 0 } upToOnly)
         {
-            return new PeriodPhrase(PeriodShape.UpperBound, null, upToOnly);
+            return Bound(PeriodShape.UpperBound, upToOnly);
         }
 
         // The one range wording joined by "and" rather than "to".
@@ -276,7 +414,7 @@ public static class LimitPeriodHelper
         }
 
         return AfterFirst(work, "From ") is { Length: > 0 } onlyStart
-            ? new PeriodPhrase(PeriodShape.LowerBound, onlyStart, null)
+            ? Bound(PeriodShape.LowerBound, onlyStart)
             : new PeriodPhrase(PeriodShape.None, null, null);
     }
 
@@ -290,6 +428,8 @@ public static class LimitPeriodHelper
             {
                 StartDate = phrase.Start,
                 EndDate = phrase.End,
+                Start = PartialDateParser.Parse(phrase.Start),
+                End = PartialDateParser.Parse(phrase.End),
                 PeriodType = AbstractionPeriodType.SetPeriod,
                 Inclusive = true
             };
@@ -373,13 +513,17 @@ public static class LimitPeriodHelper
         var dates = definition.SubResults;
         var text = JoinLines(definition);
         var inclusive = text.Contains("beginning on") || text.Contains("ending on");
+        var startDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text;
+        var endDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text;
 
         return new DefinitionOfYear
         {
             PeriodType = AbstractionPeriodType.SetPeriod,
             Inclusive = inclusive,
-            StartDate = dates.FirstOrDefault()?.Text?.FirstOrDefault()?.Text,
-            EndDate = dates.LastOrDefault()?.Text?.FirstOrDefault()?.Text,
+            StartDate = startDate,
+            EndDate = endDate,
+            Start = PartialDateParser.Parse(startDate),
+            End = PartialDateParser.Parse(endDate),
             ContainedIn =
             [
                 new ContainedInInformation

@@ -9203,10 +9203,15 @@ export interface ICumulativeFilterCounts {
 
 export class DefinitionOfYear implements IDefinitionOfYear {
     containedIn?: any[] | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 
@@ -9233,7 +9238,12 @@ export class DefinitionOfYear implements IDefinitionOfYear {
             this.periodType = _data["periodType"];
             this.startDate = _data["startDate"];
             this.endDate = _data["endDate"];
+            this.start = _data["start"] ? PartialDate.fromJS(_data["start"]) : undefined as any;
+            this.end = _data["end"] ? PartialDate.fromJS(_data["end"]) : undefined as any;
             this.inclusive = _data["inclusive"];
+            this.isStartDateFlagged = _data["isStartDateFlagged"];
+            this.isEndDateFlagged = _data["isEndDateFlagged"];
+            this.dateFlagReason = _data["dateFlagReason"];
         }
     }
 
@@ -9258,17 +9268,27 @@ export class DefinitionOfYear implements IDefinitionOfYear {
         data["periodType"] = this.periodType;
         data["startDate"] = this.startDate;
         data["endDate"] = this.endDate;
+        data["start"] = this.start ? this.start.toJSON() : undefined as any;
+        data["end"] = this.end ? this.end.toJSON() : undefined as any;
         data["inclusive"] = this.inclusive;
+        data["isStartDateFlagged"] = this.isStartDateFlagged;
+        data["isEndDateFlagged"] = this.isEndDateFlagged;
+        data["dateFlagReason"] = this.dateFlagReason;
         return data;
     }
 }
 
 export interface IDefinitionOfYear {
     containedIn?: any[] | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 }
@@ -9867,6 +9887,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
     regionId?: number;
     processRunId?: number;
     skipFileWhenMoreThenPages?: number;
+    skipFileWhenMoreThenImages?: number;
 
     [key: string]: any;
 
@@ -9890,6 +9911,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
             this.regionId = _data["regionId"];
             this.processRunId = _data["processRunId"];
             this.skipFileWhenMoreThenPages = _data["skipFileWhenMoreThenPages"];
+            this.skipFileWhenMoreThenImages = _data["skipFileWhenMoreThenImages"];
         }
     }
 
@@ -9911,6 +9933,7 @@ export class FilletDocumentRequest implements IFilletDocumentRequest {
         data["regionId"] = this.regionId;
         data["processRunId"] = this.processRunId;
         data["skipFileWhenMoreThenPages"] = this.skipFileWhenMoreThenPages;
+        data["skipFileWhenMoreThenImages"] = this.skipFileWhenMoreThenImages;
         return data;
     }
 }
@@ -9921,6 +9944,7 @@ export interface IFilletDocumentRequest {
     regionId?: number;
     processRunId?: number;
     skipFileWhenMoreThenPages?: number;
+    skipFileWhenMoreThenImages?: number;
 
     [key: string]: any;
 }
@@ -12867,6 +12891,13 @@ export interface INationalGridReference {
     [key: string]: any;
 }
 
+export enum NullableOfAbstractionPeriodType {
+    Unknown = "Unknown",
+    NotApplicable = "NotApplicable",
+    SetPeriod = "SetPeriod",
+    PerYear = "PerYear",
+}
+
 export enum NullableOfCutoffType {
     Unknown = "Unknown",
     NotApplicable = "NotApplicable",
@@ -12985,6 +13016,7 @@ export class OutputListDataItem implements IOutputListDataItem {
     aggregatesCount?: number;
     aggregates?: Aggregate[] | undefined;
     naldHasAggregateCondition?: boolean | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     ocr?: boolean;
     issueDate?: string | undefined;
     naldOrigSignatureDate?: string | undefined;
@@ -13052,6 +13084,7 @@ export class OutputListDataItem implements IOutputListDataItem {
                     this.aggregates!.push(Aggregate.fromJS(item));
             }
             this.naldHasAggregateCondition = _data["naldHasAggregateCondition"];
+            this.definitionOfYear = _data["definitionOfYear"] ? DefinitionOfYear.fromJS(_data["definitionOfYear"]) : undefined as any;
             this.ocr = _data["ocr"];
             this.issueDate = _data["issueDate"];
             this.naldOrigSignatureDate = _data["naldOrigSignatureDate"];
@@ -13129,6 +13162,7 @@ export class OutputListDataItem implements IOutputListDataItem {
                 data["aggregates"].push(item ? item.toJSON() : undefined as any);
         }
         data["naldHasAggregateCondition"] = this.naldHasAggregateCondition;
+        data["definitionOfYear"] = this.definitionOfYear ? this.definitionOfYear.toJSON() : undefined as any;
         data["ocr"] = this.ocr;
         data["issueDate"] = this.issueDate;
         data["naldOrigSignatureDate"] = this.naldOrigSignatureDate;
@@ -13179,6 +13213,7 @@ export interface IOutputListDataItem {
     aggregatesCount?: number;
     aggregates?: Aggregate[] | undefined;
     naldHasAggregateCondition?: boolean | undefined;
+    definitionOfYear?: DefinitionOfYear | undefined;
     ocr?: boolean;
     issueDate?: string | undefined;
     naldOrigSignatureDate?: string | undefined;
@@ -13334,6 +13369,66 @@ export interface IPageImage {
     imageNumber: number;
     width: number;
     height: number;
+
+    [key: string]: any;
+}
+
+export class PartialDate implements IPartialDate {
+    day?: number | undefined;
+    month?: number | undefined;
+    year?: number | undefined;
+    unparsedText?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IPartialDate) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.day = _data["day"];
+            this.month = _data["month"];
+            this.year = _data["year"];
+            this.unparsedText = _data["unparsedText"];
+        }
+    }
+
+    static fromJS(data: any): PartialDate {
+        data = typeof data === 'object' ? data : {};
+        let result = new PartialDate();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["day"] = this.day;
+        data["month"] = this.month;
+        data["year"] = this.year;
+        data["unparsedText"] = this.unparsedText;
+        return data;
+    }
+}
+
+export interface IPartialDate {
+    day?: number | undefined;
+    month?: number | undefined;
+    year?: number | undefined;
+    unparsedText?: string | undefined;
 
     [key: string]: any;
 }
@@ -13494,10 +13589,15 @@ export class PeriodOfAbstraction implements IPeriodOfAbstraction {
     pointIds?: string[] | undefined;
     purposeIds?: string[] | undefined;
     timeCutoff?: TimeCutoff | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 
@@ -13534,7 +13634,12 @@ export class PeriodOfAbstraction implements IPeriodOfAbstraction {
             this.periodType = _data["periodType"];
             this.startDate = _data["startDate"];
             this.endDate = _data["endDate"];
+            this.start = _data["start"] ? PartialDate.fromJS(_data["start"]) : undefined as any;
+            this.end = _data["end"] ? PartialDate.fromJS(_data["end"]) : undefined as any;
             this.inclusive = _data["inclusive"];
+            this.isStartDateFlagged = _data["isStartDateFlagged"];
+            this.isEndDateFlagged = _data["isEndDateFlagged"];
+            this.dateFlagReason = _data["dateFlagReason"];
         }
     }
 
@@ -13569,7 +13674,12 @@ export class PeriodOfAbstraction implements IPeriodOfAbstraction {
         data["periodType"] = this.periodType;
         data["startDate"] = this.startDate;
         data["endDate"] = this.endDate;
+        data["start"] = this.start ? this.start.toJSON() : undefined as any;
+        data["end"] = this.end ? this.end.toJSON() : undefined as any;
         data["inclusive"] = this.inclusive;
+        data["isStartDateFlagged"] = this.isStartDateFlagged;
+        data["isEndDateFlagged"] = this.isEndDateFlagged;
+        data["dateFlagReason"] = this.dateFlagReason;
         return data;
     }
 }
@@ -13582,10 +13692,15 @@ export interface IPeriodOfAbstraction {
     pointIds?: string[] | undefined;
     purposeIds?: string[] | undefined;
     timeCutoff?: TimeCutoff | undefined;
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 }
@@ -15743,10 +15858,15 @@ export interface ITimeCutoff {
 }
 
 export class TimePeriod implements ITimePeriod {
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 
@@ -15768,7 +15888,12 @@ export class TimePeriod implements ITimePeriod {
             this.periodType = _data["periodType"];
             this.startDate = _data["startDate"];
             this.endDate = _data["endDate"];
+            this.start = _data["start"] ? PartialDate.fromJS(_data["start"]) : undefined as any;
+            this.end = _data["end"] ? PartialDate.fromJS(_data["end"]) : undefined as any;
             this.inclusive = _data["inclusive"];
+            this.isStartDateFlagged = _data["isStartDateFlagged"];
+            this.isEndDateFlagged = _data["isEndDateFlagged"];
+            this.dateFlagReason = _data["dateFlagReason"];
         }
     }
 
@@ -15788,16 +15913,26 @@ export class TimePeriod implements ITimePeriod {
         data["periodType"] = this.periodType;
         data["startDate"] = this.startDate;
         data["endDate"] = this.endDate;
+        data["start"] = this.start ? this.start.toJSON() : undefined as any;
+        data["end"] = this.end ? this.end.toJSON() : undefined as any;
         data["inclusive"] = this.inclusive;
+        data["isStartDateFlagged"] = this.isStartDateFlagged;
+        data["isEndDateFlagged"] = this.isEndDateFlagged;
+        data["dateFlagReason"] = this.dateFlagReason;
         return data;
     }
 }
 
 export interface ITimePeriod {
-    periodType?: number | undefined;
+    periodType?: NullableOfAbstractionPeriodType | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    start?: PartialDate | undefined;
+    end?: PartialDate | undefined;
     inclusive?: boolean | undefined;
+    isStartDateFlagged?: boolean;
+    isEndDateFlagged?: boolean;
+    dateFlagReason?: string | undefined;
 
     [key: string]: any;
 }

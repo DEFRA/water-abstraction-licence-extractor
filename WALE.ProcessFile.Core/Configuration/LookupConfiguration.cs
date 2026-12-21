@@ -17,8 +17,8 @@ public class LookupConfiguration(
     DateTime requestedAt,
     int currentLockRetryCount = 0,
     int maxPagesToProcessWhenOcrNeeded = 20,
-    int skipFileIfMoreThenPages = 30,
-    int skipFileIfMoreThenImages = 50,
+    int skipFileIfMoreThenPages = LookupConfiguration.DefaultSkipFileIfMoreThenPages,
+    int skipFileIfMoreThenImages = LookupConfiguration.DefaultSkipFileIfMoreThenImages,
     int lineHeight = 9,
     int minimumRowsForDigital = 100,
     object? naldLinkedLicenceHelper = null,
@@ -56,6 +56,10 @@ public class LookupConfiguration(
 
     public readonly int MaxPagesToProcessWhenOcrNeeded = maxPagesToProcessWhenOcrNeeded;
     
+    public const int DefaultSkipFileIfMoreThenPages = 30;
+
+    public const int DefaultSkipFileIfMoreThenImages = 50;
+
     public readonly int SkipFileWhenMoreThenPages = skipFileIfMoreThenPages;
 
     public readonly int SkipFileWhenMoreThenImages = skipFileIfMoreThenImages;

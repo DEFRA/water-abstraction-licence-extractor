@@ -6,7 +6,7 @@ namespace WALE.ProcessFile.Database.PostgreSQL.Helpers;
 
 public static class ReadSqlHelper
 {
-    private static readonly string[] VerificationSections = ["Linked Licences", "Aggregates"];
+    private static readonly string[] VerificationSections = ["Linked Licences", "Aggregates", "Definition of Year"];
 
     public static void AddSearchTermFilter(
         StringBuilder sql,

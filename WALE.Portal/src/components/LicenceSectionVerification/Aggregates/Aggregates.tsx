@@ -70,6 +70,11 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
         const hasIncomingAggregates = aggregates.some(
             aggregate => aggregate.sourceLicenceNumber !== licence?.licenceNumber?.value
         );
+        const findScraped = (id: string) => {
+            const idx = scrapedDataIds.indexOf(id);
+            return idx >= 0 ? scrapedData?.[idx] : undefined;
+        };
+
         // Expose data to parent via ref
         useImperativeHandle(ref, () => ({
             getData: async (itemId?: string) => {
@@ -80,11 +85,7 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                 return aggregates;
             },
             getScrapedData: async (itemId?: string) => {
-                if (itemId) {
-                    const idx = scrapedDataIds.indexOf(itemId);
-                    return idx >= 0 ? scrapedData?.[idx] : undefined;
-                }
-                return scrapedData;
+                return itemId ? findScraped(itemId) : scrapedData;
             },
             getSnapshotData: async (itemId?: string) => {
                 if (itemId) {
@@ -113,8 +114,8 @@ export const Aggregates = forwardRef<ILicenceSectionBody, AggregatesProps>(
                 }
 
                 return [
-                    {verificationType: 'Removed', itemId: oldId, snapshotData: originalItem},
-                    {verificationType: 'Added', itemId: newId, data: currentItem}
+                    {verificationType: 'Removed', itemId: oldId, snapshotData: originalItem, scrapedData: findScraped(oldId)},
+                    {verificationType: 'Added', itemId: newId, data: currentItem, scrapedData: findScraped(newId)}
                 ];
             },
             onVerificationCancelled: () => {

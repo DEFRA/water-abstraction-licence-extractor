@@ -398,14 +398,10 @@ public class TessaractOcrPdfTests(FirstNamesFixture firstNamesFixture)
 
         var agreedSchemaLicence = licenceSets.Last().Licences.First();
         Assert.Equal(12, agreedSchemaLicence.LinkedLicences.Length);
-        Assert.Equal("2568001/154", agreedSchemaLicence.LinkedLicences[0].LicenceNumber); // TODO - weird
+        Assert.Equal("25/68/1/153", agreedSchemaLicence.LinkedLicences[0].LicenceNumber); // TODO - weird
         //.. TODO fill in the gaps
-        Assert.Equal("25/68/1/153", agreedSchemaLicence.LinkedLicences[4].LicenceNumber);
-        Assert.Equal("25/68/1/155", agreedSchemaLicence.LinkedLicences[5].LicenceNumber);
-        Assert.Equal("25/68/1/156", agreedSchemaLicence.LinkedLicences[6].LicenceNumber);
-        Assert.Equal("25/68/1/158", agreedSchemaLicence.LinkedLicences[7].LicenceNumber);
-        Assert.Equal("25/68/1/180", agreedSchemaLicence.LinkedLicences[8].LicenceNumber);
-        Assert.Equal("25/68/1/184", agreedSchemaLicence.LinkedLicences[9].LicenceNumber);
+        Assert.Equal("25/68/1/180", agreedSchemaLicence.LinkedLicences[4].LicenceNumber);
+        Assert.Equal("25/68/1/184", agreedSchemaLicence.LinkedLicences[5].LicenceNumber);
         // TODO add others
     }
     

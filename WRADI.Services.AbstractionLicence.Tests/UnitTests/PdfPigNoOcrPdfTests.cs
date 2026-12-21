@@ -1374,30 +1374,30 @@ public class PdfPigNoOcrPdfTests
 
         Assert.Equal(12, licence1.LinkedLicences.Length);
         
-        Assert.Equal("1/25/04/009", licence1.LinkedLicences[0].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[0].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[0].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[0].ContainedIn![0].LinkReason);
-        
-        Assert.Equal("1/25/05/044", licence1.LinkedLicences[1].LicenceNumber);
-        Assert.Equal(2, licence1.LinkedLicences[1].ContainedIn!.Length);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[1].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[1].ContainedIn![0].LinkReason);
-        
-        Assert.Equal("1/25/04/141", licence1.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("1/25/04/009", licence1.LinkedLicences[2].LicenceNumber);
         Assert.Single(licence1.LinkedLicences[2].ContainedIn!);
         Assert.Equal("AbstractionLimits", licence1.LinkedLicences[2].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", licence1.LinkedLicences[2].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/04/138", licence1.LinkedLicences[3].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[3].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[3].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[3].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/05/044", licence1.LinkedLicences[11].LicenceNumber);
+        Assert.Equal(2, licence1.LinkedLicences[11].ContainedIn!.Length);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[11].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[11].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/04/128", licence1.LinkedLicences[4].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[4].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[4].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[4].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/04/141", licence1.LinkedLicences[9].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[9].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[9].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[9].ContainedIn![0].LinkReason);
+        
+        Assert.Equal("1/25/04/138", licence1.LinkedLicences[8].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[8].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[8].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[8].ContainedIn![0].LinkReason);
+        
+        Assert.Equal("1/25/04/128", licence1.LinkedLicences[7].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[7].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[7].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[7].ContainedIn![0].LinkReason);
         
         Assert.Equal("1/25/04/124", licence1.LinkedLicences[5].LicenceNumber);
         Assert.Single(licence1.LinkedLicences[5].ContainedIn!);
@@ -1409,27 +1409,27 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal("AbstractionLimits", licence1.LinkedLicences[6].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", licence1.LinkedLicences[6].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/04/118", licence1.LinkedLicences[7].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[7].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[7].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[7].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/04/118", licence1.LinkedLicences[4].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[4].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[4].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[4].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/03/031/R02", licence1.LinkedLicences[8].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[8].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[8].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[8].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/03/031/R02", licence1.LinkedLicences[1].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[1].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[1].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[1].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/04/107", licence1.LinkedLicences[9].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[9].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[9].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", licence1.LinkedLicences[9].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/04/107", licence1.LinkedLicences[3].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[3].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[3].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", licence1.LinkedLicences[3].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/03/031/R01", licence1.LinkedLicences[10].LicenceNumber);
-        Assert.Single(licence1.LinkedLicences[10].ContainedIn!);
-        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[10].ContainedIn![0].SectionName);
-        Assert.Equal("ShallNotExceed", licence1.LinkedLicences[10].ContainedIn![0].LinkReason);
+        Assert.Equal("1/25/03/031/R01", licence1.LinkedLicences[0].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[0].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[0].ContainedIn![0].SectionName);
+        Assert.Equal("ShallNotExceed", licence1.LinkedLicences[0].ContainedIn![0].LinkReason);
         
-        Assert.Equal("1/25/05/012", licence1.LinkedLicences[11].LicenceNumber);
+        Assert.Equal("1/25/05/012", licence1.LinkedLicences[10].LicenceNumber);
         Assert.Single(licence1.LinkedLicences[10].ContainedIn!);
         Assert.Equal("AbstractionLimits", licence1.LinkedLicences[10].ContainedIn![0].SectionName);
         Assert.Equal("ShallNotExceed", licence1.LinkedLicences[10].ContainedIn![0].LinkReason);

@@ -365,13 +365,13 @@ public static class AbstractionLicenceSchemaConverter
             var paddedAllDocumentLinkedLicenceNumber =
                 FormattingHelper.FormatLicenceNumber(anywhereInDocumentLinkedLicence.LicenceNumber, regionCode);
 
-            if (LicenceNumberHelper.ContainsOther(licenceNumber, paddedAllDocumentLinkedLicenceNumber, regionCode))
+            if (LicenceHelper.ContainsOther(licenceNumber, paddedAllDocumentLinkedLicenceNumber, regionCode))
             {
                 continue;
             }
 
             var found = linkedLicences
-                .Any(linkedLicence => LicenceNumberHelper.ContainsOther(
+                .Any(linkedLicence => LicenceHelper.ContainsOther(
                     paddedAllDocumentLinkedLicenceNumber,
                     linkedLicence.LicenceNumber,
                     regionCode));
@@ -399,7 +399,7 @@ public static class AbstractionLicenceSchemaConverter
                                 }
                             ) == true;
 
-                        return onlyInLicenceHistory && LicenceNumberHelper.ContainsOther(
+                        return onlyInLicenceHistory && LicenceHelper.ContainsOther(
                             paddedAllDocumentLinkedLicenceNumber,
                             paddedLinkedLicenceNumber,
                             regionCode);
@@ -416,7 +416,7 @@ public static class AbstractionLicenceSchemaConverter
             }
 
             var licenceContainsOther = linkedLicences
-                .Where(linkedLicence2 => LicenceNumberHelper.ContainsOther(
+                .Where(linkedLicence2 => LicenceHelper.ContainsOther(
                     linkedLicence2.LicenceNumber,
                     anywhereInDocumentLinkedLicence.LicenceNumber,
                     regionCode))
@@ -825,7 +825,7 @@ public static class AbstractionLicenceSchemaConverter
 
         uniqueLinkedLicences = uniqueLinkedLicences
             .Where(linkedLicence =>
-                !LicenceNumberHelper.ContainsOther(
+                !LicenceHelper.ContainsOther(
                     licenceNumber,
                     linkedLicence.linkedLicence.LicenceNumber,
                     linkedLicence.regionId))
@@ -836,7 +836,7 @@ public static class AbstractionLicenceSchemaConverter
         foreach (var linkedLicence in uniqueLinkedLicences)
         {
             if (newLinkedLicences.Any(newLinkedLicence =>
-                    LicenceNumberHelper.ContainsOther(
+                    LicenceHelper.ContainsOther(
                         newLinkedLicence.LicenceNumber,
                         linkedLicence.linkedLicence.LicenceNumber,
                         linkedLicence.linkedLicence.RegionId ?? 0)))
@@ -1615,6 +1615,7 @@ public static class AbstractionLicenceSchemaConverter
         AggregateHelper.SortAggregatesAlphabetically(returnLicenceSets, allLicences);
         returnLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(returnLicenceSets);
         AggregateHelper.SortLicencesInLicenceSetsAlphabetically(returnLicenceSets);
+        LicenceHelper.SortLinkedLicencesInLicencesAlphabetically(allLicences);
         
         return returnLicenceSets;
     }
@@ -3496,7 +3497,7 @@ public static class AbstractionLicenceSchemaConverter
                     linkedLicence.LicenceNumber!,
                     regionCode) != false)
             .Where(linkedLicence =>
-                !LicenceNumberHelper.ContainsOther(
+                !LicenceHelper.ContainsOther(
                     licenceNumber,
                     linkedLicence.LicenceNumber,
                     regionCode))
@@ -5416,7 +5417,8 @@ public static class AbstractionLicenceSchemaConverter
         AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
         distinctLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(distinctLicenceSets);
         AggregateHelper.SortLicencesInLicenceSetsAlphabetically(distinctLicenceSets);
-
+        LicenceHelper.SortLinkedLicencesInLicencesAlphabetically(allLicencesIncludingDuplicates);
+        
         return distinctLicenceSets;
     }
 

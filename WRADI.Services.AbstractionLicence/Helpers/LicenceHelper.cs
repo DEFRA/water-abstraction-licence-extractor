@@ -3,9 +3,17 @@ using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
-public static class LicenceNumberHelper
+public static class LicenceHelper
 {
-    public static void SortLinkedLicencesInLicenceAlphabetically(Licence licence)
+    public static void SortLinkedLicencesInLicencesAlphabetically(List<Licence> licences)
+    {
+        foreach (var licence in licences)
+        {
+            SortLinkedLicencesInLicenceAlphabetically(licence);
+        }
+    }
+
+    private static void SortLinkedLicencesInLicenceAlphabetically(Licence licence)
     {
         licence.LinkedLicences = licence.LinkedLicences
             .OrderBy(ll => ll.LicenceNumber)

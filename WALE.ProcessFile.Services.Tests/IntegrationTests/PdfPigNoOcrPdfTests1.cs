@@ -827,22 +827,22 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         
         Assert.Equal(4, primaryLicence.LinkedLicences.Length);
 
-        Assert.Equal("NW/069/0025/006/R01", primaryLicence.LinkedLicences[0].LicenceNumber);
-        Assert.Equal(2, primaryLicence.LinkedLicences[0].ContainedIn!.Length);
-        Assert.Equal("AbstractionLimits", primaryLicence.LinkedLicences[0].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", primaryLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
-        Assert.Equal("Additional", primaryLicence.LinkedLicences[0].ContainedIn![1].SectionName);
-        Assert.Equal("CompensatoryDischargeCondition", primaryLicence.LinkedLicences[0].ContainedIn![1].LinkReason);
-        
-        Assert.Equal("NW/069/0025/007/R01", primaryLicence.LinkedLicences[1].LicenceNumber);
+        Assert.Equal("NW/069/0025/006/R01", primaryLicence.LinkedLicences[1].LicenceNumber);
         Assert.Equal(2, primaryLicence.LinkedLicences[1].ContainedIn!.Length);
         Assert.Equal("AbstractionLimits", primaryLicence.LinkedLicences[1].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", primaryLicence.LinkedLicences[1].ContainedIn![0].LinkReason);
+        Assert.Equal("Additional", primaryLicence.LinkedLicences[1].ContainedIn![1].SectionName);
+        Assert.Equal("CompensatoryDischargeCondition", primaryLicence.LinkedLicences[1].ContainedIn![1].LinkReason);
         
-        Assert.Equal("NW/069/0025/004/R01", primaryLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("NW/069/0025/007/R01", primaryLicence.LinkedLicences[2].LicenceNumber);
         Assert.Equal(2, primaryLicence.LinkedLicences[2].ContainedIn!.Length);
-        Assert.Equal("FurtherConditions", primaryLicence.LinkedLicences[2].ContainedIn![0].SectionName);
-        Assert.Equal("SimultaneousCompensatoryDischargeCondition", primaryLicence.LinkedLicences[2].ContainedIn![0].LinkReason);
+        Assert.Equal("AbstractionLimits", primaryLicence.LinkedLicences[2].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", primaryLicence.LinkedLicences[2].ContainedIn![0].LinkReason);
+        
+        Assert.Equal("NW/069/0025/004/R01", primaryLicence.LinkedLicences[0].LicenceNumber);
+        Assert.Equal(2, primaryLicence.LinkedLicences[0].ContainedIn!.Length);
+        Assert.Equal("FurtherConditions", primaryLicence.LinkedLicences[0].ContainedIn![0].SectionName);
+        Assert.Equal("SimultaneousCompensatoryDischargeCondition", primaryLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
         
         Assert.Equal("NW/069/0025/091", primaryLicence.LinkedLicences[3].LicenceNumber);
         Assert.Single(primaryLicence.LinkedLicences[3].ContainedIn!);
@@ -2097,19 +2097,19 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         
         Assert.Equal(2, primaryLicence.LinkedLicences.Length);
 
-        Assert.Equal("AN/033/0047/018", primaryLicence.LinkedLicences[0].LicenceNumber);
-        Assert.Equal(3, primaryLicence.LinkedLicences[0].ContainedIn!.Length);
-        Assert.Equal("AbstractionLimits", primaryLicence.LinkedLicences[0].ContainedIn![0].SectionName);
-        Assert.Equal("AggregateCondition", primaryLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
-        Assert.Equal("Purposes", primaryLicence.LinkedLicences[0].ContainedIn![1].SectionName);
-        Assert.Equal("DischargeAndReabstractionCondition", primaryLicence.LinkedLicences[0].ContainedIn![1].LinkReason);
-        Assert.Equal("LicenceHistory", primaryLicence.LinkedLicences[0].ContainedIn![2].SectionName);
-        Assert.Equal("LicenceHasBeenSplit", primaryLicence.LinkedLicences[0].ContainedIn![2].LinkReason);
+        Assert.Equal("AN/033/0047/018", primaryLicence.LinkedLicences[1].LicenceNumber);
+        Assert.Equal(3, primaryLicence.LinkedLicences[1].ContainedIn!.Length);
+        Assert.Equal("AbstractionLimits", primaryLicence.LinkedLicences[1].ContainedIn![0].SectionName);
+        Assert.Equal("AggregateCondition", primaryLicence.LinkedLicences[1].ContainedIn![0].LinkReason);
+        Assert.Equal("Purposes", primaryLicence.LinkedLicences[1].ContainedIn![1].SectionName);
+        Assert.Equal("DischargeAndReabstractionCondition", primaryLicence.LinkedLicences[1].ContainedIn![1].LinkReason);
+        Assert.Equal("LicenceHistory", primaryLicence.LinkedLicences[1].ContainedIn![2].SectionName);
+        Assert.Equal("LicenceHasBeenSplit", primaryLicence.LinkedLicences[1].ContainedIn![2].LinkReason);
 
-        Assert.Equal("6/33/47/*S/0172", primaryLicence.LinkedLicences[1].LicenceNumber);
-        Assert.Single(primaryLicence.LinkedLicences[1].ContainedIn!);
-        Assert.Equal("LicenceHistory", primaryLicence.LinkedLicences[1].ContainedIn![0].SectionName);
-        Assert.Equal("LicenceHasBeenSplit", primaryLicence.LinkedLicences[1].ContainedIn![0].LinkReason);
+        Assert.Equal("6/33/47/*S/0172", primaryLicence.LinkedLicences[0].LicenceNumber);
+        Assert.Single(primaryLicence.LinkedLicences[0].ContainedIn!);
+        Assert.Equal("LicenceHistory", primaryLicence.LinkedLicences[0].ContainedIn![0].SectionName);
+        Assert.Equal("LicenceHasBeenSplit", primaryLicence.LinkedLicences[0].ContainedIn![0].LinkReason);
     }
     
     [Fact]

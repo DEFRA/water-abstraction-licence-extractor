@@ -2232,7 +2232,8 @@ public static class AbstractionLicenceSchemaConverter
                     naldDataLookupService,
                     previouslyFoundIndividualLimits,
                     issuedDate,
-                    cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
+                    cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
+                    FutureScheduleStart(matches));
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2737,7 +2738,8 @@ public static class AbstractionLicenceSchemaConverter
                 naldDataLookupService,
                 [],
                 issuedDate,
-                cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
+                cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
+                FutureScheduleStart(matches));
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -2829,8 +2831,14 @@ public static class AbstractionLicenceSchemaConverter
         INaldDataLookupService naldDataLookupService,
         AbstractionLimitGroup[] previouslyFoundIndividualLimits,
         DateTime? issuedDate,
-        LabelGroupResult? cutoffMatch)
+        LabelGroupResult? cutoffMatch,
+        int futureScheduleStart = int.MaxValue)
     {
+        if (IsInFutureSchedule(abstractionLimitPointSub, futureScheduleStart))
+        {
+            return;
+        }
+
         var individualGroups = new List<AbstractionLimitGroup>();
 
         var limitPointTable = abstractionLimitPointSub.SubResults
@@ -5664,6 +5672,24 @@ public static class AbstractionLicenceSchemaConverter
                 }
             }
         }
+    }
+
+    // Schedule B takes effect when Schedule A expires, and its quantity block reads as a clause
+    // in force: naming fewer points than the licence has, it drags the lowest named count down
+    // and the per-purpose clauses are promoted with it.
+    internal static bool IsInFutureSchedule(LabelGroupResult clause, int futureScheduleStart)
+    {
+        return (clause.LabelStartPageNumber * 1000) + clause.LabelStartLineNumber
+               >= futureScheduleStart;
+    }
+
+    internal static int FutureScheduleStart(IReadOnlyList<LabelGroupResult> matches)
+    {
+        return matches
+            .Where(match => match.LabelGroupName == "ScheduleOfConditionsB")
+            .Select(match => (match.LabelStartPageNumber * 1000) + match.LabelStartLineNumber)
+            .DefaultIfEmpty(int.MaxValue)
+            .Min();
     }
 
     private static Aggregate[] TracedAggregates(string? licenceNumber, List<Aggregate> aggregates)

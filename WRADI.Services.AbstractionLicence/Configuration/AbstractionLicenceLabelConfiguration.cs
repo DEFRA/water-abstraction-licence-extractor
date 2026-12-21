@@ -2344,7 +2344,7 @@ public static partial class AbstractionLicenceLabelConfiguration
             .ToList();
     }
 
-    private static List<TextToMatch> GetPointNumberPossibilities()
+    internal static List<TextToMatch> GetPointNumberPossibilities()
     {
         var candidates = new List<string>();
 
@@ -2359,8 +2359,12 @@ public static partial class AbstractionLicenceLabelConfiguration
             }
         }
 
+        // Spaced forms last: "2. 2" is longer than "2.2", so on length alone it is tried first
+        // and matches the section's own number against the start of the next point - which cost
+        // NE/027/0024/056 its point 2.2 and gave it a point numbered "2".
         return candidates
-            .OrderByDescending(c => c.Length)
+            .OrderBy(c => c.Contains(". ", StringComparison.Ordinal) ? 1 : 0)
+            .ThenByDescending(c => c.Length)
             .ThenByDescending(c => c, StringComparer.Ordinal)
             .Select(c => new TextToMatch(c))
             .ToList();

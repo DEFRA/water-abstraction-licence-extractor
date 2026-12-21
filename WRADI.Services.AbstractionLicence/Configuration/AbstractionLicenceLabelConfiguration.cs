@@ -848,6 +848,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                     LicenceNumberInHeaderPattern
                 ],
                 MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues, // Only here for 'IfMultiplePreferLast'
+                // Only works while AbstractionLimits is matched first - it is read from the
+                // sibling matches, and a group not yet matched cannot anchor anything.
+                PreferMatchesNearestLabelGroup = "AbstractionLimits",
                 Position = LabelPosition.TextToFindIsBetweenLabels,
                 IncludeWholeLine = true,
                 MinimumSubMatches = 1,

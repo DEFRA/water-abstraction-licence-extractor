@@ -34,6 +34,9 @@ public class LabelToMatch
     public IReadOnlyList<string>? IgnoreMatchIfContains { get; init; }
     
     public IReadOnlyList<string>? SkipLineWhenContains { get; init; }  
+
+    // Of several copies of a section, keep the one nearest this group's match.
+    public string? PreferMatchesNearestLabelGroup { get; init; }
     
     public IReadOnlyList<TextToMatch>? Remove { get; set; }
     
@@ -163,6 +166,7 @@ public class LabelToMatch
             TextStart = TextStart,
             MatchAllText = MatchAllText,
             IgnoreMatchIfContains = IgnoreMatchIfContains?.ToList(),
+            PreferMatchesNearestLabelGroup = PreferMatchesNearestLabelGroup,
             IgnoreBlockIfContains = IgnoreBlockIfContains?.ToList(),
             SkipLineWhenContains = SkipLineWhenContains?.ToList(),
             Remove = Remove?.ToList(),

@@ -100,7 +100,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifference
             {
                 Name = AggregateDifferenceName.DifferentAggregateType,
-                Detail = [detail]
+                Details = [detail]
             });
         }
         
@@ -432,7 +432,7 @@ public static class AggregateHelper
             reasons.Add(new AggregateDifference
             {
                 Name = name,
-                Detail = [detail]
+                Details = [detail]
             });
         }
 
@@ -581,7 +581,7 @@ public static class AggregateHelper
                 Reasons = [new AggregateDifference
                 {
                     Name =  name,
-                    Detail = [detail]
+                    Details = [detail]
                 }]
             };
             
@@ -625,7 +625,7 @@ public static class AggregateHelper
                 .Select(grp => new AggregateDifference
                 {
                     Name = grp.Key,
-                    Detail = grp.SelectMany(r => r.Detail).ToArray()
+                    Details = grp.SelectMany(r => r.Details).ToArray()
                 })
                 .ToList();
 
@@ -1578,7 +1578,7 @@ public static class AggregateHelper
 
             foreach (var reason in aggregate.Discrepancies.Reasons)
             {
-                reason.Detail = reason.Detail.OrderBy(d => d.Message).ToArray();
+                reason.Details = reason.Details.OrderBy(d => d.Message).ToArray();
             }
         }
         

@@ -1218,7 +1218,7 @@ public static class AbstractionLicenceSchemaConverter
                             new()
                             {
                                 Name = AggregateDifferenceName.AsIssued,
-                                Detail = [detailWithLegalText]
+                                Details = [detailWithLegalText]
                             }
                         };
                         reasonsExpanded.AddRange(reasons);

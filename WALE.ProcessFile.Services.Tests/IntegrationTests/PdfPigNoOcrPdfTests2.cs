@@ -2811,11 +2811,16 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Single(licence1.LinkedLicences[9].ContainedIn!);
         Assert.Equal("AbstractionLimits", licence1.LinkedLicences[9].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", licence1.LinkedLicences[9].ContainedIn![0].LinkReason);
-        
-        Assert.Equal("1/25/05/012", licence1.LinkedLicences[10].LicenceNumber); // TODO write another test to see why it wasn't found before
+
+        Assert.Equal("1/25/05/012", licence1.LinkedLicences[10].LicenceNumber);
         Assert.Single(licence1.LinkedLicences[10].ContainedIn!);
         Assert.Equal("LicenceHistory", licence1.LinkedLicences[10].ContainedIn![0].SectionName);
         Assert.Equal("AggregateCondition", licence1.LinkedLicences[10].ContainedIn![0].LinkReason);
+        
+        Assert.Equal("1/25/03/031/R01", licence1.LinkedLicences[11].LicenceNumber);
+        Assert.Single(licence1.LinkedLicences[11].ContainedIn!);
+        Assert.Equal("AbstractionLimits", licence1.LinkedLicences[11].ContainedIn![0].SectionName);
+        Assert.Equal("ShallNotExceed", licence1.LinkedLicences[11].ContainedIn![0].LinkReason);
         
         var licence2 = licenceGroup1.Licences[12];
         Assert.Equal("1/25/05/044", licence2.LicenceNumber!.Value);

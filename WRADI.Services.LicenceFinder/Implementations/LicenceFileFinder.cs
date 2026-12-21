@@ -257,7 +257,10 @@ public class LicenceFileFinder : ILicenceFileFinder
 
             if (string.IsNullOrEmpty(regionName))
             {
-                await _fileService.UploadFileAsStreamAsync(outputFileName, firstFileMemoryStream, ExcelContentType,
+                await _fileService.UploadFileAsStreamAsync(
+                    outputFileName,
+                    firstFileMemoryStream,
+                    ExcelContentType,
                     StorageFolder.LicenceFinder);
                 
                 Console.WriteLine(

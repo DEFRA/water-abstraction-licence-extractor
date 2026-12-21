@@ -4571,6 +4571,37 @@ public static class AbstractionLicenceSchemaConverter
                 var description = string.Join(' ', allTextWithoutNumber);
                 description = FormattingHelper.TrimFormatting(description, false, true);
 
+                var namedRespectively = PointsNamedRespectively(description);
+
+                if (namedRespectively.Count > 0)
+                {
+                    foreach (var (respectiveName, respectiveGridRef) in namedRespectively)
+                    {
+                        returnList.Add(
+                            new PointOfAbstraction
+                            {
+                                Name = respectiveName,
+                                AltId = respectiveName,
+                                Id = pointNumber,
+                                Description = $"At National Grid Reference {respectiveGridRef} "
+                                              + $"marked '{respectiveName}'",
+                                ContainedIn =
+                                [
+                                    new ContainedInInformation
+                                    {
+                                        Source = InformationSource.Document,
+                                        SectionName = sectionName,
+                                        PageNumber = point.LabelStartPageNumber,
+                                        LineNumber = point.LabelStartLineNumber
+                                    }
+                                ],
+                                NationalGridReferences = [GetGridReference(respectiveGridRef)!]
+                            });
+                    }
+
+                    continue;
+                }
+
                 var (name, gridRef, letterId) = GetPointNameGridRefLetterId(description);
 
                 var knownAs = GetKnownAs(description);
@@ -4734,6 +4765,43 @@ public static class AbstractionLicenceSchemaConverter
             East = east,
             North = north
         };
+    }
+
+    // "At National Grid References X and Y respectively marked 'A' and 'B'" is two points under
+    // one condition number - 2/27/24/496/R01, whose limits then name them rather than numbering
+    // them. "Between X and Y marked 'A' and 'B'" is one transfer and says nothing of respectively.
+    private static readonly Regex PointGridReferencePattern =
+        new(@"[A-Z]{2} ?\d{4,5} ?\d{4,5}", RegexOptions.Compiled);
+
+    internal static List<(string Name, string GridRef)> PointsNamedRespectively(string description)
+    {
+        var text = description.Replace("\"", "'");
+
+        if (!text.Contains(" respectively ", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        var afterMarked = text.Split("marked '");
+
+        if (afterMarked.Length < 2)
+        {
+            return [];
+        }
+
+        var names = afterMarked[1]
+            .Split("' and '")
+            .Select(part => part.Split('\'')[0].Trim())
+            .Where(part => part.Length > 0)
+            .ToList();
+
+        var gridRefs = PointGridReferencePattern.Matches(text)
+            .Select(match => match.Value.Trim())
+            .ToList();
+
+        return names.Count >= 2 && names.Count == gridRefs.Count
+            ? names.Zip(gridRefs).ToList()
+            : [];
     }
 
     private static (string? Name, string? GridRef, string? LetterId) GetPointNameGridRefLetterId(

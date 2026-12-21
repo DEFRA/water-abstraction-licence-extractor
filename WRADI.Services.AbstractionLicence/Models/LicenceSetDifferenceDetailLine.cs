@@ -8,12 +8,12 @@ public class LicenceSetDifferenceDetailLine
 
     public string[] Arguments { get; set; } = [];
     
-    public static LicenceSetDifferenceDetailLine Create(string message, params LicenceSet[] licenceSets)
+    public static LicenceSetDifferenceDetailLine Create(string message, params string[] licenceSetIds)
     {
         return new LicenceSetDifferenceDetailLine
         {
             Message = message,
-            Arguments = licenceSets.Select(ls => ls.LicenceSetId).ToArray()
+            Arguments = licenceSetIds
         };
     }
 }

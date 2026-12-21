@@ -185,7 +185,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         return returnList;
     }
 
-    private async Task<LookupConfiguration> LookupConfigurationAsync(int regionCode, int fileLicenceMapping, string pdfFolder)
+    private async Task<LookupConfiguration> LookupConfigurationAsync(int regionCode, int _, string pdfFolder)
     {
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
@@ -2678,7 +2678,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
     }
     
     [Fact]
-    public async Task LicenceSet_ThatHasDifferentRNumbersEtc()
+    public async Task LicenceSet_ThatHasDifferentRNumbers_FirstIsNewest()
     {
         // TODO (unrelated) write a test for old file "12504008__Application - Minor Variation - Issued Licence PDF Copy 9211405.pdf" as
         // its a difficult one with some mistakes
@@ -2833,6 +2833,130 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IsAsIssued);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssuedDocumentView);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+    }
+    
+    [Fact]
+    public async Task LicenceSet_ThatHasDifferentRNumbersEtc_WithThirdLicence()
+    {
+        // Same as LicenceSet_ThatHasDifferentRNumbersEtc, but also with 1/25/04/009
+        
+        // Arrange
+        
+        // Also relies on 12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf
+        const string filename = "12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf";
+        const string additionalLicenceFilename = "12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf";
+
+        // Note - 1/25/04/008 is dated 27/01/2020 and only references 1/25/05/012 in licence history (and references 1/25/03/031/R02)
+        // Where as 1/25/05/044 is dated 31/03/2015 and references 1/25/05/012 in limits (and references 1/25/03/031/R01)
+        // nd 1/25/04/0009 is dated X and TODO
+        
+        var fileLicenceMapping = FileLicenceMapping;
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/009", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = additionalLicenceFilename,
+                FileId = GuidHelper.GetConsistentFileIdFromFilename(additionalLicenceFilename),
+                DmsPath = "Something to look for"
+            });
+
+        var (cacheService, absLicCacheService, absLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
+            new FileSystemCacheService(TestConfig.CacheFolder),
+            new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder),
+            new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder),
+            NaldData,
+            [],
+            fileLicenceMapping);
+
+        var naldDataLookupService = new NaldDataLookupService(
+            absLicCacheService,
+            absLicOutputService,
+            new MemoryCache(new MemoryCacheOptions()));
+
+        var lookupConfiguration = await LookupConfigurationAsync(3, 3, TestConfig.PdfFolder);
+        lookupConfiguration.CacheService = cacheService;
+
+        // Act
+        var resultFull = await GetMatchesAsync(filename, 3, 3, cacheService: cacheService);
+        Assert.Equal(15, GeneralTestsHelper.ExcludeSomeMatches(resultFull.Matches!).Count);
+        
+        var licenceSets = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+
+        // Assert
+        const string licenceSetId = "LIM12503031R01-12503031R02-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-12505044";
+        const string aggSetId = "12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
+        const string lic9AggSetId = "12504009-LV20160203-LL-12503031R01-12504008-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
+        const string lic44AggSetId = "12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000";
+        
+        Assert.Single(licenceSets);
+        Assert.Equal(licenceSetId, licenceSets[0].LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
+        Assert.Equal(13, licenceSets[0].Licences.Length);
+        Assert.NotNull(licenceSets[0].AggregateSets);
+        Assert.Single(licenceSets[0].AggregateSets!);
+        Assert.Equal(aggSetId, licenceSets[0].AggregateSets![0].Id);
+        Assert.Equal(2020, licenceSets[0].AggregateSets![0].IssueDate!.Value.Year);
+
+        var licenceGroup1 = licenceSets[0];
+
+        var licence1 = licenceGroup1.Licences[2];
+        Assert.Equal("1/25/04/008", licence1.LicenceNumber!.Value);
+        Assert.Single(licence1.LicenceSets);
+        Assert.Equal(licenceSetId, licence1.LicenceSets[0].LicenceSetId);
+        Assert.Single(licence1.AbstractionLimits.Aggregates!);
+        Assert.Equal(aggSetId, licence1.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal("1/25/04/008", licence1.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.True(licence1.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Null(licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal(12, licence1.LinkedLicences.Length);
+        
+        Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Equal(2, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
+        Assert.Contains(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews!, v => v.Id == lic44AggSetId);
+        Assert.Contains(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews!, v => v.SourceLicenceNumber == "1/25/04/009");
+        Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].Discrepancies);
+        // TODO confirm the discrepancy reasons once run - they now compare against two views, not one
+
+        var licence2 = licenceGroup1.Licences[12];
+        Assert.Equal("1/25/05/044", licence2.LicenceNumber!.Value);
+        Assert.Single(licence2.LicenceSets);
+        Assert.Equal(licenceSetId, licence2.LicenceSets[0].LicenceSetId);
+        Assert.Single(licence2.AbstractionLimits.Aggregates!);
+        Assert.Equal(aggSetId, licence2.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal("1/25/04/008", licence2.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.False(licence2.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Equal(lic44AggSetId, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
+        Assert.Equal("1/25/05/044", licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
+        Assert.Equal(2015, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssueDate!.Value.Year);
+        Assert.NotNull(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Single(licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
+        Assert.Equal(lic9AggSetId, licence2.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+
+        var licence3 = licenceGroup1.Licences[3];
+        Assert.Equal("1/25/04/009", licence3.LicenceNumber!.Value);
+        Assert.Single(licence3.LicenceSets);
+        Assert.Equal(licenceSetId, licence3.LicenceSets[0].LicenceSetId);
+        Assert.NotNull(licence3.AbstractionLimits.Aggregates);
+        Assert.Single(licence3.AbstractionLimits.Aggregates);
+        Assert.Equal(aggSetId, licence3.AbstractionLimits.Aggregates[0].Id);
+        Assert.Equal(licenceSetId, licence3.AbstractionLimits.Aggregates[0].LicenceSetId);
+        Assert.Equal("1/25/04/008", licence3.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.Equal(2020, licence3.AbstractionLimits.Aggregates[0].IssueDate!.Value.Year);
+        Assert.False(licence3.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal("1/25/04/009", licence3.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
+        Assert.Equal(lic9AggSetId, licence3.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
+        Assert.Null(licence3.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IsAsIssued);
+        Assert.Null(licence3.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssuedDocumentView);
+        Assert.NotNull(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Single(licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
+        Assert.Equal(lic44AggSetId, licence3.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
     }
     
     [Fact]

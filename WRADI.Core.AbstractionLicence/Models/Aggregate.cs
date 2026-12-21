@@ -58,7 +58,7 @@ public class Aggregate : AbstractionLimitGroup
         }
     }
 
-    // Only is set when inside a Licence rather then inside a LicenceSet
+    // Only is set when inside a Licence rather than inside a LicenceSet
     public string? LicenceSetId { get; set; }
 
     public double GetCombinedLimitValue()

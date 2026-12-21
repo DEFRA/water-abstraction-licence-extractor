@@ -16,10 +16,18 @@ public class LicenceSetDifference
         string message,
         params LicenceSet[] licenceSets)
     {
+        return Create(name, message, licenceSets.Select(ls => ls.LicenceSetId).ToArray());
+    }
+    
+    public static LicenceSetDifference Create(
+        LicenceSetDifferenceReasonName name,
+        string message,
+        params string[] licenceSetIds)
+    {
         return new LicenceSetDifference
         {
             Name = name,
-            Detail = [LicenceSetDifferenceDetailLine.Create(message, licenceSets)],
+            Detail = [LicenceSetDifferenceDetailLine.Create(message, licenceSetIds)],
         };
     }
 }

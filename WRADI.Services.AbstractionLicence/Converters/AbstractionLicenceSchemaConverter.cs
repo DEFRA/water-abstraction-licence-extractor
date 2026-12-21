@@ -1240,20 +1240,16 @@ public static class AbstractionLicenceSchemaConverter
                 
                 if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(licenceSet, ls, out _, out _)))
                 {
-                    LicenceSetDifference[] licenceSetReasons = [];
-                    
                     var matchingLicenceSet = returnLimitsLicenceSets.First(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
                         licenceSet,
                         ls,
                         out _,
-                        out licenceSetReasons));
+                        out _));
                     
                     if (matchingLicenceSet.AggregateSets == null)
                     {
                         continue;
                     }
-
-                    var shouldSwitchToNewLicenceSet = false;
                     
                     if (matchingLicenceSet.AggregateSets.Any(
                         agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
@@ -1339,38 +1335,9 @@ public static class AbstractionLicenceSchemaConverter
                         }
 
                         AggregateViewHelper.SetViewProperties(primary, allViews);
-                        
-                        var licenceSetMissingLicences = matchingLicenceSet.AggregateSets!
-                            .SelectMany(agg =>
-                            {
-                                var licenceNumbers = new List<string> { agg.SourceLicenceNumber! };
-                                licenceNumbers.AddRange(agg.LinkedLicences ?? []);
-
-                                return licenceNumbers;
-                            })
-                            .Where(licenceNumber => matchingLicenceSet.Licences
-                                .All(lsLicence => lsLicence.LicenceNumber?.Value != licenceNumber))
-                            .ToList();
-
-                        if (licenceSetMissingLicences.Any())
-                        {
-                            var newLicenceSetLicences = matchingLicenceSet.Licences.ToList();
-
-                            foreach (var licenceSetMissingLicence in licenceSetMissingLicences)
-                            {
-                                var missingLicence = allLicences
-                                    .FirstOrDefault(al => al.LicenceNumber?.Value == licenceSetMissingLicence);
-
-                                if (missingLicence == null)
-                                {
-                                    continue;
-                                }
-                                
-                                newLicenceSetLicences.Add(missingLicence);
-                            }
-                            
-                            matchingLicenceSet.Licences = newLicenceSetLicences.ToArray();
-                        }
+                        LicenceSetHelper.AddMissingLicencesReferencedInLicenceSetAggregates(
+                            matchingLicenceSet,
+                            allLicences);
                         
                         continue;
                     }

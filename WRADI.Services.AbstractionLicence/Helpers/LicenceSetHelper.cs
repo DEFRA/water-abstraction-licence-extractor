@@ -7,6 +7,87 @@ namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
 public static class LicenceSetHelper
 {
+    public static void AddMissingLicencesReferencedInLicenceSetAggregates(
+        LicenceSet licenceSet,
+        IList<Licence> licences)
+    {
+        var originalLicenceSetId = licenceSet.LicenceSetId;
+        
+        var initialAggregateSets = licenceSet.AggregateSets!;
+        var allAggregateSets = initialAggregateSets.ToList();
+
+        foreach (var aggregateSet in initialAggregateSets)
+        {
+            if (aggregateSet.IssuedDocumentView != null)
+            {
+                allAggregateSets.Add(aggregateSet.IssuedDocumentView);
+            }
+
+            if (aggregateSet.OtherLicenceViews != null)
+            {
+                allAggregateSets.AddRange(aggregateSet.OtherLicenceViews!);
+            }
+        }
+
+        allAggregateSets = allAggregateSets
+            .GroupBy(aggregateSet => aggregateSet.Id)
+            .Select(grp => grp.First())
+            .ToList();
+        
+        var licenceSetMissingLicences = allAggregateSets
+            .SelectMany(agg =>
+            {
+                var licenceNumbers = new List<string> { agg.SourceLicenceNumber! };
+                licenceNumbers.AddRange(agg.LinkedLicences ?? []);
+
+                return licenceNumbers;
+            })
+            .Where(licenceNumber => licenceSet.Licences
+                .All(lsLicence => lsLicence.LicenceNumber?.Value != licenceNumber))
+            .GroupBy(licenceNumber => licenceNumber)
+            .Select(grp => grp.First())
+            .ToList();
+
+        if (licenceSetMissingLicences.Count == 0)
+        {
+            return;
+        }
+        
+        var newLicenceSetLicences = licenceSet.Licences.ToList();
+
+        foreach (var licenceSetMissingLicence in licenceSetMissingLicences)
+        {
+            var missingLicence = licences
+                .FirstOrDefault(al => al.LicenceNumber?.Value == licenceSetMissingLicence);
+
+            if (missingLicence == null)
+            {
+                continue;
+            }
+                                
+            newLicenceSetLicences.Add(missingLicence);
+        }
+        
+        licenceSet.Licences = newLicenceSetLicences.ToArray();
+        var updatedLicenceSetId = licenceSet.LicenceSetId;
+
+        foreach (var licence in newLicenceSetLicences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+            
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates!)
+            {
+                if (aggregate.LicenceSetId == originalLicenceSetId)
+                {
+                    aggregate.LicenceSetId =  updatedLicenceSetId;
+                }
+            }
+        }
+    }
+    
     public static List<LicenceSet> WithRedundantSingleSetsRemoved(
         List<LicenceSet> licenceSets,
         string? keepSingleSetForLicenceNumber)

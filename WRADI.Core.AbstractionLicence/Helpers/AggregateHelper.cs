@@ -1518,6 +1518,16 @@ public static class AggregateHelper
         SortViewsAlphabetically(licenceSets, allLicences);
     }
     
+    public static List<LicenceSet> SortLicenceSetsAlphabetically(List<LicenceSet> licenceSets)
+    {
+        return licenceSets.OrderBy(licenceSet => licenceSet.LicenceSetId).ToList();
+    }
+    
+    public static List<LicenceSet> SortLicencesInLicenceSetsAlphabetically(List<LicenceSet> licenceSets)
+    {
+        throw new NotImplementedException();
+    }
+    
     private static void SortViewsAlphabetically(List<LicenceSet> licenceSets, IEnumerable<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)

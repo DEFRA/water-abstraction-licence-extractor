@@ -1645,6 +1645,8 @@ public static class AbstractionLicenceSchemaConverter
 
         AggregateHelper.SetDiscrepancyInfo(returnLicenceSets, allLicences);
         AggregateHelper.SortAggregatesAlphabetically(returnLicenceSets, allLicences);
+
+        returnLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(returnLicenceSets);
         
         return returnLicenceSets;
     }
@@ -5405,7 +5407,9 @@ public static class AbstractionLicenceSchemaConverter
             LicenceSetType.LicencesGroupedByLineage);
         
         LogStep($"prefer larger sets, {distinctLicenceSets.Count} sets out");
+        
         AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
+        distinctLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(distinctLicenceSets);
 
         return distinctLicenceSets;
     }

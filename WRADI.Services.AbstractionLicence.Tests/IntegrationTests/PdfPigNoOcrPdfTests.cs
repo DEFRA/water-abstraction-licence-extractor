@@ -158,12 +158,12 @@ public class PdfPigNoOcrPdfTests
             NaldDataLookupService);
         
         Assert.Equal(2, licenceSets.Count);
-        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[0].LicenceSetType);
-        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[1].LicenceSetType);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
+        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[1].LicenceSetType);
         
-        Assert.Equal(3, licenceSets.Last().Licences.Length);
+        Assert.Equal(3, licenceSets.First().Licences.Length);
         
-        var licence =  licenceSets.First().Licences[0];
+        var licence =  licenceSets.Last().Licences[0];
         Assert.Equal("NE/027/0023/036", licence.LicenceNumber!.Value);
 
         Assert.NotNull(licence.AbstractionLimits.Individual);
@@ -426,16 +426,15 @@ public class PdfPigNoOcrPdfTests
             NaldDataLookupService);
         
         Assert.Equal(3, licenceSets.Count);
-        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[0].LicenceSetType);
-        Assert.Equal("OTH22634095-NE0260034067", licenceSets[0].LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
+        Assert.Equal("LIMNE0260034065-NE0260034066-NE0260034067-NE0260034068", licenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[1].LicenceSetType);
         Assert.Equal("OTH22634095-NE0260034065", licenceSets[1].LicenceSetId);
-        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[2].LicenceSetType);
-        Assert.Equal("LIMNE0260034065-NE0260034066-NE0260034067-NE0260034068", licenceSets[2].LicenceSetId);
-        
-        Assert.Equal(4, licenceSets[2].Licences.Length);
-        
-        var licence =  licenceSets[2].Licences[0];
+        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[2].LicenceSetType);
+        Assert.Equal("OTH22634095-NE0260034067", licenceSets[2].LicenceSetId);
+
+        Assert.Equal(4, licenceSets[0].Licences.Length);
+        var licence =  licenceSets[0].Licences[0];
         Assert.Equal("NE/026/0034/067", licence.LicenceNumber!.Value);
 
         Assert.NotNull(licence.AbstractionLimits.Individual);
@@ -529,12 +528,11 @@ public class PdfPigNoOcrPdfTests
             NaldDataLookupService);
         
         Assert.Equal(2, licenceSets.Count);
-        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[0].LicenceSetType);
-        Assert.Equal(LicenceSetType.LicencesGroupedByLineage, licenceSets[1].LicenceSetType);
+        Assert.Equal(LicenceSetType.LicencesGroupedByLineage, licenceSets[0].LicenceSetType);
+        Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[1].LicenceSetType);
         
-        Assert.Equal(2, licenceSets.First().Licences.Length);
-        
-        var licence =  licenceSets.First().Licences[0];
+        Assert.Equal(2, licenceSets.Last().Licences.Length);
+        var licence =  licenceSets.Last().Licences[0];
         Assert.Equal("NE/027/0028/068", licence.LicenceNumber!.Value);
 
         // 6.2 and 6.3 name their purpose, 4.1 and 4.2, so each is that purpose's own limit.

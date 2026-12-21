@@ -673,7 +673,7 @@ public class RealNaldDataPdfPigNoOcrPdfTests1
         
         Assert.Equal(2, licenceSets.Count);
         
-        Assert.Equal(LicenceSetType.LicencesGroupedByLineage, licenceSets.Last().LicenceSetType);        
+        Assert.Equal(LicenceSetType.LicencesGroupedByLineage, licenceSets.First().LicenceSetType);        
         Assert.Equal(2, licenceSets.First().Licences.Length);
         
         var licence =  licenceSets.First().Licences[0];

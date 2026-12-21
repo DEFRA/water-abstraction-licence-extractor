@@ -2361,7 +2361,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licence2.LicenceSets[0].LicenceSetType);
         
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets2[0].LicenceSetType);
-        Assert.Equal("LIM10101001-10101004-10101005", licenceSets2[0].LicenceSetId);
+        Assert.Equal("LIM10101001-10101004-10101005", licenceSets2[1].LicenceSetId);
         Assert.Equal(3, licenceSets2[0].Licences.Length);
         
         var licence3 = licenceSets1[0].Licences[2];

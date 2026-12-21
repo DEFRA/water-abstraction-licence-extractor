@@ -26,7 +26,7 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
         Assert.Equal(2, licence.AbstractionLimits.Aggregates!.Length);
-        Assert.Contains(setAggregate, licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![1].Id);
     }
 
     [Fact]
@@ -44,7 +44,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
-        Assert.Same(ownAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(ownAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
     }
 
     [Fact]
@@ -67,7 +68,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
             [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
 
-        Assert.Same(setAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
     }
 
     [Fact]
@@ -125,8 +127,17 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             LicenceSetBuilder.A().Containing(licence, donor).WithAggregateSets(setAggregate).Build()
         ]);
 
-        Assert.Same(setAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
-        Assert.Equal(ownAggregate.Id, Assert.Single(setAggregate.OtherLicenceViews!).Id);
+        Assert.Single(licence.AbstractionLimits.Aggregates!);
+        Assert.Equal("123--LLPO-456-C100", licence.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
+        Assert.NotNull(licence.AbstractionLimits.Aggregates![0].OtherLicenceViews);
+        Assert.Single(licence.AbstractionLimits.Aggregates![0].OtherLicenceViews!);
+        Assert.Equal("123--LLPO-C100", licence.AbstractionLimits.Aggregates![0].OtherLicenceViews![0].Id);
+        Assert.Equal(ownAggregate.Id, licence.AbstractionLimits.Aggregates![0].OtherLicenceViews![0].Id);
+
+        // NOTE - This function is just updating the licences aggregates, NOT the licence sets aggregates,
+        // so the following property is not set
+        Assert.Null(setAggregate.OtherLicenceViews);
     }
 
     [Fact]

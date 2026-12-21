@@ -237,11 +237,11 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
     }
     
     [Theory]
-    [InlineData("12100004__Application Transfer Issued Licence - [1982] - (1982).pdf", "7 DAY OF OCTOBER 19 82", "07/10/1982", 4, 0)] // Works in Tesseract+AI too
-    [InlineData("22630110__Issued licence- 2-26-30-110 6075592.PDF", "29/10/02", "29/10/2002", 14, 1)] // Does better then Azure AI Vison - that skips word 'issue'
-    [InlineData("12201021__Application New Licence Issued - [1966] - (1966).pdf", "28th day of JULY, 19 65", "28/07/1965", 6, 0)] // Does better then Azure AI Vison - that skips word 'JULY'
+    [InlineData("12100004__Application Transfer Issued Licence - [1982] - (1982).pdf", "7 DAY OF OCTOBER 19 82", "07/10/1982", 4, 0, 0)] // Works in Tesseract+AI too
+    [InlineData("22630110__Issued licence- 2-26-30-110 6075592.PDF", "29/10/02", "29/10/2002", 14, 1, 1)] // Does better then Azure AI Vison - that skips word 'issue'
+    [InlineData("12201021__Application New Licence Issued - [1966] - (1966).pdf", "28th day of JULY, 19 65", "28/07/1965", 6, 0, 0)] // Does better then Azure AI Vison - that skips word 'JULY'
     // EXAMPLE OF IMPOSSIBLE ONE "12504178R01__Application type unknown Licence Issued (01.05.2007).pdf", "299 July'03", "", 10 // Stamp is incredibly faint, Tesseract doesnt read - Azure AI reads it wrong
-    public async Task When1_ThenIssueDateCorrectly(string filename, string expectedIssueDate, string expectedIssueDate2, int expectedResults, int expectedLinkedLicenceLength)
+    public async Task When1_ThenIssueDateCorrectly(string filename, string expectedIssueDate, string expectedIssueDate2, int expectedResults, int expectedLinkedLicenceLength, int licencePosition)
     {
         // Act
         var resultFull = await GetMatchesAsync(filename, 3, 3);
@@ -262,7 +262,7 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
             await LookupConfigurationAsync(3, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
 
-        var licence = schemaData[0].Licences[0];
+        var licence = schemaData[0].Licences[licencePosition];
         Assert.Equal(expectedLinkedLicenceLength, licence.LinkedLicences.Length);
 
         Assert.NotNull(licence.LicenceVersion.IssueDate);
@@ -286,8 +286,8 @@ public class AwsTextractOcrPdfTests(SingletonAwsTextractFixture textractFixture)
             await LookupConfigurationAsync(2, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
         
-        Assert.Equal(1, agreedSchemaLicenceGroup.Count);
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.First().Licences.First();
+        Assert.Single(agreedSchemaLicenceGroup);
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.First().Licences[1];
 
         Assert.Equal("2/27/12/254", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.NotEmpty(agreedSchemaLicence.LinkedLicences);

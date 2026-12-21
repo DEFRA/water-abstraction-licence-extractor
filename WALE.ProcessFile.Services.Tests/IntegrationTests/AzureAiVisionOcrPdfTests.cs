@@ -399,7 +399,7 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences.First();
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Single(agreedSchemaLicence.LinkedLicences);
         Assert.Equal("11/42/28.2/49", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
     }
@@ -509,7 +509,7 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences.First();
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Licences[3];
         Assert.NotEmpty(agreedSchemaLicence.LinkedLicences);
     }
 
@@ -737,7 +737,7 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
         
         Assert.Equal(2, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Equal(new DateTime(2014, 08, 20), agreedSchemaLicence.LicenceVersion.IssueDate);
         Assert.Single(agreedSchemaLicence.LinkedLicences);
     }
@@ -947,8 +947,8 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
         
         Assert.Single(licenceSets);
         Assert.Equal(4, licenceSets.Last().Licences.Length);
-        
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal("25/68/3/76", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
@@ -1711,8 +1711,8 @@ public class AzureAiVisionOcrPdfTests(FirstNamesFixture firstNamesFixture)
             AbsLicCacheService,
             NaldDataLookupService);
         
-        Assert.Equal(1, agreedSchemaLicenceGroup.Count);
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.First().Licences.First();
+        Assert.Single(agreedSchemaLicenceGroup);
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.First().Licences[1];
 
         Assert.Equal("2/27/12/254", agreedSchemaLicence.LicenceNumber?.Value);
         Assert.NotEmpty(agreedSchemaLicence.LinkedLicences);

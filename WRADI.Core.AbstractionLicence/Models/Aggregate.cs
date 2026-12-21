@@ -58,7 +58,7 @@ public class Aggregate : AbstractionLimitGroup
         }
     }
 
-    // Only is set when inside a Licence rather then inside a LicenceSet
+    // Only is set when inside a Licence rather than inside a LicenceSet
     public string? LicenceSetId { get; set; }
 
     public double GetCombinedLimitValue()
@@ -82,7 +82,9 @@ public class Aggregate : AbstractionLimitGroup
     
     public string? SourceLicenceVersionId { get; set; }
     
-    public DateTime? IssuedDate { get; set; }
+    public DateTime? IssueDate { get; set; }
+    
+    public DateTime? EffectiveDate { get; set; }
     
     public bool? IsExplicitlyAggregate { get; set; }
     
@@ -125,7 +127,8 @@ public class Aggregate : AbstractionLimitGroup
         destinationAggregate.SourceLicenceNumber = sourceAggregate.SourceLicenceNumber;
         destinationAggregate.SourceLicenceVersionId = sourceAggregate.SourceLicenceVersionId;
         destinationAggregate.IsExplicitlyAggregate = sourceAggregate.IsExplicitlyAggregate;
-        destinationAggregate.IssuedDate = sourceAggregate.IssuedDate;
+        destinationAggregate.IssueDate = sourceAggregate.IssueDate;
+        destinationAggregate.EffectiveDate = sourceAggregate.EffectiveDate;
         destinationAggregate.PrimaryType = sourceAggregate.PrimaryType;
         destinationAggregate.SubType = sourceAggregate.SubType;
         destinationAggregate.NaldType = sourceAggregate.NaldType;
@@ -140,7 +143,7 @@ public class Aggregate : AbstractionLimitGroup
             sourceAggregate,
             destinationAggregate);
     }
-    
+
     public new static Aggregate Template => new()
     {
         NaldType = null,

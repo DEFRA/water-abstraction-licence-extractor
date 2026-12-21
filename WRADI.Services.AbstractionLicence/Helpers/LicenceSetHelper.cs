@@ -7,6 +7,107 @@ namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
 public static class LicenceSetHelper
 {
+    public static void AddMissingLicencesReferencedInLicenceSetAggregates(
+        LicenceSet licenceSet,
+        IList<Licence> licences)
+    {
+        var originalLicenceSetId = licenceSet.LicenceSetId;
+        
+        var initialAggregateSets = licenceSet.AggregateSets!;
+        var allAggregateSets = initialAggregateSets.ToList();
+
+        foreach (var aggregateSet in initialAggregateSets)
+        {
+            if (aggregateSet.IssuedDocumentView != null)
+            {
+                allAggregateSets.Add(aggregateSet.IssuedDocumentView);
+            }
+
+            if (aggregateSet.OtherLicenceViews != null)
+            {
+                allAggregateSets.AddRange(aggregateSet.OtherLicenceViews!);
+            }
+        }
+
+        allAggregateSets = allAggregateSets
+            .GroupBy(aggregateSet => aggregateSet.Id)
+            .Select(grp => grp.First())
+            .ToList();
+        
+        var licenceSetMissingLicences = allAggregateSets
+            .SelectMany(agg =>
+            {
+                var licenceNumbers = new List<string> { agg.SourceLicenceNumber! };
+                licenceNumbers.AddRange(agg.LinkedLicences ?? []);
+
+                return licenceNumbers;
+            })
+            .Where(licenceNumber => licenceSet.Licences
+                .All(lsLicence => lsLicence.LicenceNumber?.Value != licenceNumber))
+            .GroupBy(licenceNumber => licenceNumber)
+            .Select(grp => grp.First())
+            .ToList();
+
+        if (licenceSetMissingLicences.Count == 0)
+        {
+            return;
+        }
+        
+        var newLicenceSetLicences = licenceSet.Licences.ToList();
+
+        foreach (var licenceSetMissingLicence in licenceSetMissingLicences)
+        {
+            var missingLicence = licences
+                .FirstOrDefault(al => al.LicenceNumber?.Value == licenceSetMissingLicence);
+
+            if (missingLicence == null)
+            {
+                continue;
+            }
+                                
+            newLicenceSetLicences.Add(missingLicence);
+        }
+        
+        licenceSet.Licences = newLicenceSetLicences.ToArray();
+        var updatedLicenceSetId = licenceSet.LicenceSetId;
+
+        if (licenceSet.AggregateSets != null)
+        {
+            foreach (var aggregateSet in licenceSet.AggregateSets)
+            {
+                if (aggregateSet.LicenceSetId == originalLicenceSetId)
+                {
+                    aggregateSet.LicenceSetId =  updatedLicenceSetId;
+                }
+            }
+        }
+
+        foreach (var licence in newLicenceSetLicences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+            
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates!)
+            {
+                if (aggregate.PrimaryType != PrimaryType.LicenceToLicence)
+                {
+                    continue;
+                }
+                
+                if (AreLicenceSetsSimilarEnoughToGroup(
+                    aggregate.LicenceSetId!,
+                    originalLicenceSetId,
+                    out _,
+                    out _))
+                {
+                    aggregate.LicenceSetId = updatedLicenceSetId;
+                }
+            }
+        }
+    }
+    
     public static List<LicenceSet> WithRedundantSingleSetsRemoved(
         List<LicenceSet> licenceSets,
         string? keepSingleSetForLicenceNumber)
@@ -160,11 +261,23 @@ public static class LicenceSetHelper
         return encompassesAny;
     }
     
+    private static bool AreLicenceSetsSimilarEnoughToGroup(
+        string sourceLicenceSetId,
+        string otherLicenceSetId,
+        out int? percentageLikeness,
+        out LicenceSetDifference[] reasons)
+    {
+        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSetId, otherLicenceSetId);
+        const int similarCutoff = 90;
+        
+        return percentageLikeness >= similarCutoff;
+    }
+    
     public static bool AreLicenceSetsSimilarEnoughToGroup(
         LicenceSet sourceLicenceSet,
         LicenceSet otherLicenceSet,
         out int? percentageLikeness,
-        out LicenceSetDifferenceReason[] reasons)
+        out LicenceSetDifference[] reasons)
     {
         (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSet, otherLicenceSet);
         const int similarCutoff = 90;
@@ -172,6 +285,11 @@ public static class LicenceSetHelper
         return percentageLikeness >= similarCutoff;
     }
 
+    private static bool AreLicenceNumbersEssentiallyEqual(string licence1, string licence2)
+    {
+        return LicenceNumberWithoutRPart(licence1) == LicenceNumberWithoutRPart(licence2); 
+    }
+    
     private static bool AreLicenceNumbersEssentiallyEqual(Licence licence1, Licence licence2)
     {
         if (licence1.LicenceVersion.History == null || licence2.LicenceVersion.History == null)
@@ -197,22 +315,95 @@ public static class LicenceSetHelper
         return parts[0];
     }
 
-    private static (int PercentageLikeness, LicenceSetDifferenceReason[] Reasons) CalculateLicenceSetSimilarity(
+    private static (int PercentageLikeness, LicenceSetDifference[] Reasons) CalculateLicenceSetSimilarity(
+        string sourceLicenceSetId,
+        string otherLicenceSetId)
+    {
+        var sourceLicenceNumbers = sourceLicenceSetId[3..].Split("-");
+        var otherLicenceNumbers = otherLicenceSetId[3..].Split("-");
+        
+        var additional = sourceLicenceNumbers
+            .Where(ln => otherLicenceNumbers.Any(oln => AreLicenceNumbersEssentiallyEqual(ln, oln)) == false)
+            .ToList();
+
+        var missing = otherLicenceNumbers
+            .Where(ln => sourceLicenceNumbers.Any(sln => AreLicenceNumbersEssentiallyEqual(ln, sln)) == false)
+            .ToList();
+
+        if (sourceLicenceNumbers.Length == 1 && additional.Count == 1 && missing.Count == 1)
+        {
+            return (0, [
+                LicenceSetDifference.Create(
+                    LicenceSetDifferenceReasonName.TotallyDifferent,
+                     "{0} is totally different to {1}",
+                    sourceLicenceSetId,
+                    otherLicenceSetId)]
+                );
+        }
+        
+        var reasons = new List<(LicenceSetDifference Reason, int Instances)>();
+        
+        if (additional.Count > 0)
+        {
+            var additionalStr = string.Join(", ", additional);
+            var isMultiple = additional.Count != 1;
+
+            reasons.Add((LicenceSetDifference.Create(
+                LicenceSetDifferenceReasonName.AdditionalLicences,
+                isMultiple
+                    ? $"There are {additional.Count} additional licences ({additionalStr}) in {{0}} than in {{1}}"
+                    : $"There is {additional.Count} additional licence ({additionalStr}) in {{0}} than in {{1}}",
+                sourceLicenceSetId,
+                otherLicenceSetId),
+                additional.Count));
+        }
+
+        if (missing.Count > 0)
+        {
+            var missingStr = string.Join(", ", missing);
+            var isMultiple = missing.Count != 1;
+
+            reasons.Add((LicenceSetDifference.Create(
+                LicenceSetDifferenceReasonName.MissingLicences,
+                isMultiple
+                    ? $"{{0}} is missing {missing.Count} licences ({missingStr}) that are in {{1}}"
+                    : $"{{0}} is missing {missing.Count} licence ({missingStr}) that is in {1}",
+                sourceLicenceSetId,
+                otherLicenceSetId),
+                missing.Count));
+        }
+        
+        var percentageLikeness = 100;
+        
+        foreach (var reason in reasons)
+        {
+            percentageLikeness -= reason.Reason.Name switch
+            {
+                LicenceSetDifferenceReasonName.MissingLicences
+                    or LicenceSetDifferenceReasonName.AdditionalLicences => 5 * reason.Instances,
+                _ => throw new Exception($"Unknown aggregate type: {reason}")
+            };
+        }
+        
+        var uniqueReasons = reasons
+            .GroupBy(reason => reason.Reason.Name)
+            .Select(group => group.First().Reason)
+            .ToArray();
+        
+        return (percentageLikeness, uniqueReasons);
+    }
+
+    private static (int PercentageLikeness, LicenceSetDifference[] Reasons) CalculateLicenceSetSimilarity(
         LicenceSet sourceLicenceSet,
         LicenceSet otherLicenceSet)
     {
         if (sourceLicenceSet.LicenceSetType != otherLicenceSet.LicenceSetType)
         {
             return (0, [
-                new LicenceSetDifferenceReason
-                {
-                    Name = LicenceSetDifferenceReasonName.DifferentTypes,
-                    Detail =
-                    [
-                       $"{sourceLicenceSet.LicenceSetId} is {sourceLicenceSet.LicenceSetType}, where as "
-                       + $"{otherLicenceSet.LicenceSetId} is {otherLicenceSet.LicenceSetType}"
-                    ]
-                }]);
+                LicenceSetDifference.Create(
+                    LicenceSetDifferenceReasonName.DifferentTypes,
+                    $"{{0}} is {sourceLicenceSet.LicenceSetType}, where as "
+                       + $"{{1}} is {otherLicenceSet.LicenceSetType}", sourceLicenceSet, otherLicenceSet)]);
         }
         
         if (sourceLicenceSet.LicenceSetId == otherLicenceSet.LicenceSetId)
@@ -233,35 +424,29 @@ public static class LicenceSetHelper
         if (sourceLicenceSet.Licences.Length == 1 && additional.Count == 1 && missing.Count == 1)
         {
             return (0, [
-                new LicenceSetDifferenceReason
-                {
-                    Name = LicenceSetDifferenceReasonName.TotallyDifferent,
-                    Detail =
-                    [
-                        $"{sourceLicenceSet.LicenceSetId} is totally different to {otherLicenceSet.LicenceSetId}"
-                    ]
-                }]);
+                LicenceSetDifference.Create(
+                     LicenceSetDifferenceReasonName.TotallyDifferent,
+                     "{0} is totally different to {1}",
+                     sourceLicenceSet,
+                     otherLicenceSet)]
+                );
         }
         
-        var reasons = new List<(LicenceSetDifferenceReason Reason, int Instances)>();
+        var reasons = new List<(LicenceSetDifference Reason, int Instances)>();
         
         if (additional.Count > 0)
         {
             var additionalStr = string.Join(", ", additional);
             var isMultiple = additional.Count != 1;
 
-            reasons.Add((new LicenceSetDifferenceReason
-            {
-                Name = LicenceSetDifferenceReasonName.AdditionalLicences,
-                Detail =
-                [
-                    isMultiple
-                        ? $"There are {additional.Count} additional licences ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                        : $"There is {additional.Count} additional licence ({additionalStr}) in {sourceLicenceSet.LicenceSetId} than " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                ]
-            }, additional.Count));
+            reasons.Add((LicenceSetDifference.Create(
+                LicenceSetDifferenceReasonName.AdditionalLicences,
+                isMultiple
+                    ? $"There are {additional.Count} additional licences ({additionalStr}) in {{0}} than in {{1}}"
+                    : $"There is {additional.Count} additional licence ({additionalStr}) in {{0}} than in {{1}}",
+                sourceLicenceSet,
+                otherLicenceSet),
+                additional.Count));
         }
 
         if (missing.Count > 0)
@@ -269,18 +454,14 @@ public static class LicenceSetHelper
             var missingStr = string.Join(", ", missing);
             var isMultiple = missing.Count != 1;
 
-            reasons.Add((new LicenceSetDifferenceReason
-            {
-                Name = LicenceSetDifferenceReasonName.MissingLicences,
-                Detail =
-                [
-                    isMultiple
-                        ? $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licences ({missingStr}) that are in " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                        : $"{sourceLicenceSet.LicenceSetId} is missing {missing.Count} licence ({missingStr}) that is " +
-                          $"in {otherLicenceSet.LicenceSetId}"
-                ]
-            }, missing.Count));
+            reasons.Add((LicenceSetDifference.Create(
+                LicenceSetDifferenceReasonName.MissingLicences,
+                isMultiple
+                    ? $"{{0}} is missing {missing.Count} licences ({missingStr}) that are in {{1}}"
+                    : $"{{0}} is missing {missing.Count} licence ({missingStr}) that is in {1}",
+                sourceLicenceSet,
+                otherLicenceSet),
+                missing.Count));
         }
         
         var percentageLikeness = 100;

@@ -655,7 +655,7 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
         Assert.Single(licenceSets);
         Assert.Equal(4, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
@@ -746,7 +746,7 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
         Assert.Single(licenceSets);
         Assert.Equal(2, licenceSets.First().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.Last().Licences.First();
+        var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Single(agreedSchemaLicence.LinkedLicences);
         Assert.Equal("11/42/28.2/49", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
     }
@@ -832,25 +832,25 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
     }
     
     [Theory]
-    [InlineData("22702013__2-27-02-013 6999981.PDF", "16 June 2000", "16/06/2000", 13, 0, "2/27/02/013")] // Correct
-    [InlineData("22632370__2-26-32-370 6937616.PDF", "9 February 2004", "09/02/2004", 14, 1, "2/26/32/370")] // Correct
-    [InlineData("22706035__2-27-06-035 6957806.PDF", "9 FEBRUARY 2004", "09/02/2004", 14, 0, "2/27/06/035")] // Correct
-    [InlineData("22707039__Application New Licence Issued - [21.01.2008] - (21.01.2008).PDF", "0 1 OCT 2002", "01/10/2002", 13, 27, "2/27/07/039")] // Correct // TOOD - Fix a bug where it thinks a linked licence number when its actually a 1 and a slash mixed up
-    [InlineData("12506023__Application type unknown Licence Issued (26.01.2006).PDF", "26 JAN 2050", "26/01/2050", 14, 0, "1/25/06/023")] // Year incorrect - faint stamp, can't even read as a human
-    [InlineData("22634080__Non-Application Licence Document (27.03.1997).PDF", "27 MAR 1997", "27/03/1997", 11, 0, "2/26/34/080")] // Correct
-    [InlineData("22709167__Non-Application Licence Document (27.03.1997).PDF", "2.7. MAR.1897", "27/03/1897", 11, 0, "2/27/09/167")] // Incorrect - stamp is not amazing
-    [InlineData("22715238__Non-Application Licence Document (05.03.2004).PDF", "5 MAR 2004", "05/03/2004", 14, 0, "2/27/15/238")] // Correct (I think - there is '-' in the stamp)
+    [InlineData("22702013__2-27-02-013 6999981.PDF", "16 June 2000", "16/06/2000", 13, 0, "2/27/02/013", 0, 0)] // Correct
+    [InlineData("22632370__2-26-32-370 6937616.PDF", "9 February 2004", "09/02/2004", 14, 1, "2/26/32/370", 1, 1)] // Correct
+    [InlineData("22706035__2-27-06-035 6957806.PDF", "9 FEBRUARY 2004", "09/02/2004", 14, 0, "2/27/06/035", 0, 0)] // Correct
+    [InlineData("22707039__Application New Licence Issued - [21.01.2008] - (21.01.2008).PDF", "0 1 OCT 2002", "01/10/2002", 13, 27, "2/27/07/039", 5, 5)] // Correct // TOOD - Fix a bug where it thinks a linked licence number when its actually a 1 and a slash mixed up
+    [InlineData("12506023__Application type unknown Licence Issued (26.01.2006).PDF", "26 JAN 2050", "26/01/2050", 14, 0, "1/25/06/023", 0, 0)] // Year incorrect - faint stamp, can't even read as a human
+    [InlineData("22634080__Non-Application Licence Document (27.03.1997).PDF", "27 MAR 1997", "27/03/1997", 11, 0, "2/26/34/080", 0, 0)] // Correct
+    [InlineData("22709167__Non-Application Licence Document (27.03.1997).PDF", "2.7. MAR.1897", "27/03/1897", 11, 0, "2/27/09/167", 0, 0)] // Incorrect - stamp is not amazing
+    [InlineData("22715238__Non-Application Licence Document (05.03.2004).PDF", "5 MAR 2004", "05/03/2004", 14, 0, "2/27/15/238", 0, 0)] // Correct (I think - there is '-' in the stamp)
     public async Task WhenHarishSpottedNoIssueDateFiles1_ThenIssueDateCorrectly(
         string filename,
         string expectedIssueDate,
         string expectedIssueDate2,
         int expectedResults,
         int expectedLinkedLicenceCount,
-        string? expectedLicenceNumber)
+        string? expectedLicenceNumber,
+        int licencePosition1,
+        int licencePosition2)
     {
         // Act
-
-        
         var resultFull = await GetMatchesAsync(filename, 3);
         var resultList = resultFull.Matches!;
         
@@ -869,7 +869,7 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
             await LookupConfigurationAsync(3, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
 
-        var licence = schemaData[0].Licences[0];
+        var licence = schemaData[0].Licences[licencePosition1];
 
         Assert.NotNull(licence.LicenceVersion.IssueDate);
         Assert.Equal(expectedIssueDate2, licence.LicenceVersion.IssueDate!.Value.ToShortDateString());
@@ -884,7 +884,7 @@ public partial class TesseractAndAzureAiVisionOcrPdfTests(FirstNamesFixture firs
         
         Assert.NotNull(agreedSchemaLicenceGroup.First().Licences);
 
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences[licencePosition2];
         Assert.Equal(expectedLicenceNumber, agreedSchemaLicence.LicenceNumber?.Value);
         
         Assert.Equal(expectedLinkedLicenceCount, agreedSchemaLicence.LinkedLicences.Length);

@@ -27,4 +27,5 @@ public enum AggregateDifferenceName
     IsOlder = 22,
     IsOlderButOtherwiseIdentical = 23,
     MissingIssuedDate = 24,
+    EffectiveDatesAreDifferent = 25,
 }

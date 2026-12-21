@@ -332,7 +332,7 @@ public class PdfPigNoOcrPdfTests3(StandaloneFixture3 fixture)
             config,
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var primaryLicence = licenceSets.Licences.First();
+        var primaryLicence = licenceSets.Licences[1];
 
         Assert.Equal(2, primaryLicence.LinkedLicences.Length);
 

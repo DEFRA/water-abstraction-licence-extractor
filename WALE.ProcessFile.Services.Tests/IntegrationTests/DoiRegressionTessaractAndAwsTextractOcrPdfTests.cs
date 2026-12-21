@@ -497,8 +497,8 @@ public class DoiRegressionTessaractAndAwsTextractOcrPdfTests(SingletonAwsTextrac
             0,
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
-        
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
+
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences[1];
         
         Assert.Equal("2025-06-17", agreedSchemaLicence.LicenceVersion.IssueDate!.Value.ToString("yyyy-MM-dd"));
         Assert.Equal("1/21/00/068", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]);
@@ -526,8 +526,8 @@ public class DoiRegressionTessaractAndAwsTextractOcrPdfTests(SingletonAwsTextrac
             0,
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
-        
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
+
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences[2];
         
         Assert.Equal("1997-06-30", agreedSchemaLicence.LicenceVersion.IssueDate!.Value.ToString("yyyy-MM-dd"));
         Assert.Equal("1/21/0/069", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]);
@@ -555,8 +555,8 @@ public class DoiRegressionTessaractAndAwsTextractOcrPdfTests(SingletonAwsTextrac
             0,
             await LookupConfigurationAsync(1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService);
-        
-        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences.First();
+
+        var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences[1];
         
         Assert.Equal("2018-05-11", agreedSchemaLicence.LicenceVersion.IssueDate!.Value.ToString("yyyy-MM-dd"));
         Assert.Equal("1/21/00/071/R01", agreedSchemaLicence.NoneSchemaData["scrapedLicenceNumber"]);

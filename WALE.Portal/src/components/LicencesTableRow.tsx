@@ -10,7 +10,7 @@ import UnorderedListOfStrings from "./UnorderedListOfStrings";
 import LicenceSetsList from "./LicenceSetsList";
 import LinkedLicencesList from "./LinkedLicencesList";
 import LicenceNumberFlagTag from "./LicenceNumberFlagTag";
-import {getVerificationSectionsToDisplay} from "../utils/verificationSections.ts";
+import {getVerificationSectionsToDisplay, isSingleItemSection} from "../utils/verificationSections.ts";
 import NaldTag from "./NaldTag.tsx";
 import DocumentTag from "./DocumentTag.tsx";
 
@@ -167,9 +167,10 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
                                         .sort((a, b) => compareAlphanumeric(a.licenceSectionItemId, b.licenceSectionItemId))
                                         .map((v) => {
                                             const itemId = v.licenceSectionItemId ?? "Unknown";
+                                            const label = isSingleItemSection(sectionName) ? v.displayValue : itemId;
                                             return (
                                                 <span key={itemId}>
-                                                    {itemId}{' '}
+                                                    {label}{' '}
                                                     {(v.verificationTypesWithNotes?.length
                                                         ? v.verificationTypesWithNotes
                                                         : v.verificationTypes || []).map((vt: string, idx: number) => (

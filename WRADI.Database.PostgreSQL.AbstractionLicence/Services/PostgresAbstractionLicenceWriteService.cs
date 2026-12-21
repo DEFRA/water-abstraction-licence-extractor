@@ -1727,7 +1727,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 is_flagged,
                 flag_reason,
              current_verification_type,
-             verification_types_with_notes
+             verification_types_with_notes,
+                display_value
             )
             VALUES
             (
@@ -1737,7 +1738,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 @IsFlagged,
                 @FlagReason,
              @CurrentVerificationType,
-             @VerificationTypesWithNotes
+             @VerificationTypesWithNotes,
+                @DisplayValue
             )
             ON CONFLICT
             (
@@ -1754,7 +1756,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 is_flagged =
                     EXCLUDED.is_flagged,
                 flag_reason =
-                    EXCLUDED.flag_reason;
+                    EXCLUDED.flag_reason,
+                display_value =
+                    EXCLUDED.display_value;
             """;
 
         var verificationTypes =
@@ -1797,6 +1801,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                    
                     VerificationTypesWithNotes =
                         verificationTypesWithNotes,
+
+                    item.DisplayValue
                 },
                 transaction,
                 cancellationToken: cancellationToken));

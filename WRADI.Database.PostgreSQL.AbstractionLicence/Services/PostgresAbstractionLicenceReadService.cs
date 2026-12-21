@@ -4175,6 +4175,9 @@ private async Task<
             verification_item.licence_section_item_id
                 AS LicenceSectionItemId,
 
+            verification_item.display_value
+                AS DisplayValue,
+
             verification_item.verification_types
                 AS VerificationTypes,
             
@@ -4242,6 +4245,9 @@ private async Task<
                                 {
                                     LicenceSectionItemId =
                                         row.LicenceSectionItemId!,
+
+                                    DisplayValue =
+                                        row.DisplayValue,
 
                                     VerificationTypes =
                                         row.VerificationTypes ?? [],

@@ -13,6 +13,8 @@ public sealed class VerificationSectionRow
 
     public string? LicenceSectionItemId { get; init; }
 
+    public string? DisplayValue { get; init; }
+
     public bool IsFlagged { get; init; }
 
     public string? FlagReason { get; init; }

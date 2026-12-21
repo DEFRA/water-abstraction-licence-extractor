@@ -11,6 +11,8 @@ public static class VerificationMergeHelper
 {
     public const string MissingJsonFlagReason = "BC Missing JSON";
 
+    public const string NoValueDisplayValue = "None";
+
     public static string GetVerificationWithNotes(LicenceSectionVerification verification)
     {
         var typeWithProcessRun = $"{verification.VerificationType}::{verification.ProcessRunId}";

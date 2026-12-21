@@ -5,6 +5,7 @@ import {AggregateItem} from "./Aggregates/AggregateItem.tsx";
 import {DefinitionOfYearItem} from "./DefinitionOfYear/DefinitionOfYearItem.tsx";
 import {CollapsibleItem} from "./CollapsibleItem.tsx";
 import {ItemVerificationHistoryGroup} from "./ItemVerificationHistoryGroup.tsx";
+import {isSingleItemSection} from "../../utils/verificationSections.ts";
 import type {ComponentType} from "react";
 
 interface LicenceVerificationHistoryProps {
@@ -195,7 +196,19 @@ export function LicenceVerificationHistory({verifications, isLoading, onJumpToPa
 
     return (
         <div>
-            {[...verificationsBySection].map(([sectionName, sectionVerifications]) => (
+            {[...verificationsBySection].map(([sectionName, sectionVerifications]) => isSingleItemSection(sectionName) ? (
+                <ItemVerificationHistoryGroup
+                    key={sectionName}
+                    sectionName={sectionName}
+                    verifications={sectionVerifications}
+                    defaultOpen={true}
+                    onRefresh={onRefresh}
+                    onDeleted={onDeleted}
+                >
+                    {sectionVerifications.map((verification, index) =>
+                        renderVerification(verification, index === 0, index))}
+                </ItemVerificationHistoryGroup>
+            ) : (
                 <CollapsibleItem
                     key={sectionName}
                     variant="section"

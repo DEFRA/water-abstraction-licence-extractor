@@ -1,5 +1,6 @@
 using WALE.ProcessFile.Core.Models;
 using WRADI.Core.AbstractionLicence.Enums;
+using WRADI.Core.AbstractionLicence.Models;
 using WRADI.DocumentType.AbstractionLicence.Helpers;
 using WRADI.Services.AbstractionLicence.Tests.Helper;
 
@@ -48,6 +49,45 @@ public class TimePeriodAndCutoffTests
     public void OneSidedOrUnparseableTextIsNotAPeriod(string text)
     {
         Assert.Null(LimitPeriodHelper.GetTimePeriod(Match(text)));
+    }
+
+    [Fact]
+    public void ToString_UsesTheParsedDates()
+    {
+        var period = new TimePeriod
+        {
+            StartDate = "1st day of April",
+            Start = new PartialDate { Day = 1, Month = 4 },
+            End = new PartialDate { Day = 31, Month = 3 }
+        };
+
+        Assert.Equal("1 April to 31 March", period.ToString());
+    }
+
+    [Fact]
+    public void ToString_UsesTheRawTextWhenADateDidNotParseCleanly()
+    {
+        var period = new TimePeriod
+        {
+            StartDate = "1 Apirl",
+            Start = new PartialDate { Day = 1, UnparsedText = "Apirl" },
+            EndDate = "31 March"
+        };
+
+        Assert.Equal("1 Apirl to 31 March", period.ToString());
+    }
+
+    [Fact]
+    public void ToString_WhenOneSideIsMissing_ThenItIsShownAsNotAvailable()
+    {
+        Assert.Equal("1 April to N/A", new TimePeriod { StartDate = "1 April" }.ToString());
+    }
+
+    [Fact]
+    public void ToString_WhenThereAreNoDates_ThenThePeriodTypeIsUsed()
+    {
+        Assert.Equal("PerYear", new TimePeriod { PeriodType = AbstractionPeriodType.PerYear }.ToString());
+        Assert.Equal("N/A", new TimePeriod().ToString());
     }
 
     [Fact]

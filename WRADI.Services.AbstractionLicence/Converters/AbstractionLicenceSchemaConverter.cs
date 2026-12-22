@@ -2263,7 +2263,7 @@ public static class AbstractionLicenceSchemaConverter
                     issueDate,
                     effectiveDate,
                     cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
-                    FutureScheduleStart(matches));
+                    FutureScheduleHelper.FutureScheduleStart(matches));
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2771,7 +2771,7 @@ public static class AbstractionLicenceSchemaConverter
                 issueDate,
                 effectiveDate,
                 cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
-                FutureScheduleStart(matches));
+                FutureScheduleHelper.FutureScheduleStart(matches));
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -2867,7 +2867,7 @@ public static class AbstractionLicenceSchemaConverter
         LabelGroupResult? cutoffMatch,
         int futureScheduleStart = int.MaxValue)
     {
-        if (IsInFutureSchedule(abstractionLimitPointSub, futureScheduleStart))
+        if (FutureScheduleHelper.IsInFutureSchedule(abstractionLimitPointSub, futureScheduleStart))
         {
             return;
         }
@@ -4605,7 +4605,7 @@ public static class AbstractionLicenceSchemaConverter
                 var description = string.Join(' ', allTextWithoutNumber);
                 description = FormattingHelper.TrimFormatting(description, false, true);
 
-                var namedRespectively = PointsNamedRespectively(description);
+                var namedRespectively = PointDescriptionHelper.PointsNamedRespectively(description);
 
                 if (namedRespectively.Count > 0)
                 {
@@ -4801,42 +4801,6 @@ public static class AbstractionLicenceSchemaConverter
         };
     }
 
-    // "At National Grid References X and Y respectively marked 'A' and 'B'" is two points under
-    // one condition number - 2/27/24/496/R01, whose limits then name them rather than numbering
-    // them. "Between X and Y marked 'A' and 'B'" is one transfer and says nothing of respectively.
-    private static readonly Regex PointGridReferencePattern =
-        new(@"[A-Z]{2} ?\d{4,5} ?\d{4,5}", RegexOptions.Compiled);
-
-    internal static List<(string Name, string GridRef)> PointsNamedRespectively(string description)
-    {
-        var text = description.Replace("\"", "'");
-
-        if (!text.Contains(" respectively ", StringComparison.OrdinalIgnoreCase))
-        {
-            return [];
-        }
-
-        var afterMarked = text.Split("marked '");
-
-        if (afterMarked.Length < 2)
-        {
-            return [];
-        }
-
-        var names = afterMarked[1]
-            .Split("' and '")
-            .Select(part => part.Split('\'')[0].Trim())
-            .Where(part => part.Length > 0)
-            .ToList();
-
-        var gridRefs = PointGridReferencePattern.Matches(text)
-            .Select(match => match.Value.Trim())
-            .ToList();
-
-        return names.Count >= 2 && names.Count == gridRefs.Count
-            ? names.Zip(gridRefs).ToList()
-            : [];
-    }
 
     private static (string? Name, string? GridRef, string? LetterId) GetPointNameGridRefLetterId(
         string? description)
@@ -5779,23 +5743,7 @@ public static class AbstractionLicenceSchemaConverter
         }
     }
 
-    // Schedule B takes effect when Schedule A expires, and its quantity block reads as a clause
-    // in force: naming fewer points than the licence has, it drags the lowest named count down
-    // and the per-purpose clauses are promoted with it.
-    internal static bool IsInFutureSchedule(LabelGroupResult clause, int futureScheduleStart)
-    {
-        return (clause.LabelStartPageNumber * 1000) + clause.LabelStartLineNumber
-               >= futureScheduleStart;
-    }
 
-    internal static int FutureScheduleStart(IReadOnlyList<LabelGroupResult> matches)
-    {
-        return matches
-            .Where(match => match.LabelGroupName == "ScheduleOfConditionsB")
-            .Select(match => (match.LabelStartPageNumber * 1000) + match.LabelStartLineNumber)
-            .DefaultIfEmpty(int.MaxValue)
-            .Min();
-    }
 
     private static Aggregate[] TracedAggregates(string? licenceNumber, List<Aggregate> aggregates)
     {

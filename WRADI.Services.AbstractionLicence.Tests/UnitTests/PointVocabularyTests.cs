@@ -1,5 +1,4 @@
-using WRADI.DocumentType.AbstractionLicence.Configuration;
-using WRADI.DocumentType.AbstractionLicence.Converters;
+using WRADI.DocumentType.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
@@ -10,7 +9,7 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 public class PointVocabularyTests
 {
     private static int IndexOf(string text) =>
-        AbstractionLicenceLabelConfiguration.GetPointNumberPossibilities()
+        ClauseNumberPossibilitiesHelper.ForPoints()
             .FindIndex(possibility => possibility.Text == text);
 
     [Fact]
@@ -34,7 +33,7 @@ public class PointVocabularyTests
     [Fact]
     public void TwoPointsNamedRespectivelyUnderOneNumberAreSplit()
     {
-        var points = AbstractionLicenceSchemaConverter.PointsNamedRespectively(
+        var points = PointDescriptionHelper.PointsNamedRespectively(
             "At National Grid References SE 59709 49917 and SE 59770 49879 respectively marked "
             + "'Abstraction Point A' and 'Abstraction Point B' on the map.");
 
@@ -46,7 +45,7 @@ public class PointVocabularyTests
     [Fact]
     public void ATransferBetweenTwoReferencesIsOnePoint()
     {
-        Assert.Empty(AbstractionLicenceSchemaConverter.PointsNamedRespectively(
+        Assert.Empty(PointDescriptionHelper.PointsNamedRespectively(
             "Between National Grid References SE 62738 42330 and SE 61625 42151 marked 'A' and 'B' "
             + "on the map."));
     }
@@ -54,14 +53,14 @@ public class PointVocabularyTests
     [Fact]
     public void AnOrdinaryPointIsLeftAlone()
     {
-        Assert.Empty(AbstractionLicenceSchemaConverter.PointsNamedRespectively(
+        Assert.Empty(PointDescriptionHelper.PointsNamedRespectively(
             "At National Grid Reference SE 65430 40660 marked 'A' on map 1."));
     }
 
     [Fact]
     public void NamesWithoutAReferenceEachAreNotSplit()
     {
-        Assert.Empty(AbstractionLicenceSchemaConverter.PointsNamedRespectively(
+        Assert.Empty(PointDescriptionHelper.PointsNamedRespectively(
             "At National Grid Reference SE 59709 49917 respectively marked 'A' and 'B' on the map."));
     }
 }

@@ -1,5 +1,5 @@
 using WALE.ProcessFile.Core.Models;
-using WRADI.DocumentType.AbstractionLicence.Converters;
+using WRADI.DocumentType.AbstractionLicence.Helpers;
 
 namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
@@ -15,7 +15,7 @@ public class FutureScheduleClauseTests
     [Fact]
     public void TheFutureScheduleStartsWhereItsSectionMatched()
     {
-        var start = AbstractionLicenceSchemaConverter.FutureScheduleStart(
+        var start = FutureScheduleHelper.FutureScheduleStart(
             [At(4, 4, "ScheduleOfConditionsA"), At(8, 3, "ScheduleOfConditionsB")]);
 
         Assert.Equal(8003, start);
@@ -24,7 +24,7 @@ public class FutureScheduleClauseTests
     [Fact]
     public void ALicenceWithOneScheduleHasNoBoundary()
     {
-        var start = AbstractionLicenceSchemaConverter.FutureScheduleStart(
+        var start = FutureScheduleHelper.FutureScheduleStart(
             [At(4, 4, "ScheduleOfConditionsA")]);
 
         Assert.Equal(int.MaxValue, start);
@@ -33,18 +33,18 @@ public class FutureScheduleClauseTests
     [Fact]
     public void AClauseAfterTheBoundaryIsNotInForce()
     {
-        Assert.True(AbstractionLicenceSchemaConverter.IsInFutureSchedule(At(8, 20), 8003));
+        Assert.True(FutureScheduleHelper.IsInFutureSchedule(At(8, 20), 8003));
     }
 
     [Fact]
     public void AClauseBeforeTheBoundaryIsInForce()
     {
-        Assert.False(AbstractionLicenceSchemaConverter.IsInFutureSchedule(At(5, 5), 8003));
+        Assert.False(FutureScheduleHelper.IsInFutureSchedule(At(5, 5), 8003));
     }
 
     [Fact]
     public void WithNoBoundaryEveryClauseIsInForce()
     {
-        Assert.False(AbstractionLicenceSchemaConverter.IsInFutureSchedule(At(8, 20), int.MaxValue));
+        Assert.False(FutureScheduleHelper.IsInFutureSchedule(At(8, 20), int.MaxValue));
     }
 }

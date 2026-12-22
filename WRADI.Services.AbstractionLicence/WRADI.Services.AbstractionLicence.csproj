@@ -17,12 +17,4 @@
       <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.11" />
     </ItemGroup>
 
-
-    <!-- Lets unit tests exercise internal pure-logic methods directly, without needing a
-         document and the full conversion. -->
-    <ItemGroup>
-      <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-        <_Parameter1>WRADI.Services.AbstractionLicence.Tests</_Parameter1>
-      </AssemblyAttribute>
-    </ItemGroup>
 </Project>

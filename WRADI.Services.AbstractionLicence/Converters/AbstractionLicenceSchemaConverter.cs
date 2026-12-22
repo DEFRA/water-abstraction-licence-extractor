@@ -1238,13 +1238,20 @@ public static class AbstractionLicenceSchemaConverter
                     .Where(ls => ls.LicenceSetType == LicenceSetType.LicencesGroupedByAbstractionLimits)
                     .ToList();
                 
-                if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(licenceSet, ls, out _, out _)))
-                {
-                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
+                if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
                         licenceSet,
                         ls,
+                        aggregate.ContainsLegalText ?? false,
                         out _,
-                        out _));
+                        out _)))
+                {
+                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => 
+                        LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
+                            licenceSet,
+                            ls,
+                            aggregate.ContainsLegalText ?? false,
+                            out _,
+                            out _));
                     
                     if (matchingLicenceSet.AggregateSets == null)
                     {

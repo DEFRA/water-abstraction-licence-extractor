@@ -1055,11 +1055,11 @@ public static class AggregateHelper
                                     percentageLikeness);
                                 newAggregate.IssuedDocumentView.IsAsIssued = null;
 
-                                var othersWithIssuedRemoved = newAggregate.OtherLicenceViews!
+                                var othersWithIssuedRemoved = newAggregate.OtherLicenceViews?
                                     .Where(v => v.Id != origAggregate.Id)
                                     .ToArray();
 
-                                newAggregate.OtherLicenceViews = othersWithIssuedRemoved.Length > 0
+                                newAggregate.OtherLicenceViews = othersWithIssuedRemoved?.Length > 0
                                     ? othersWithIssuedRemoved
                                     : null;
                             }

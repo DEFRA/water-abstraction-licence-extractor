@@ -480,7 +480,7 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Single(abstractionLicence);
         Assert.Equal(4, abstractionLicence.Last().Licences.Length);
         
-        var licence =  abstractionLicence.First().Licences[0];
+        var licence =  abstractionLicence.First().Licences[3];
         Assert.Equal("2/27/10/112", licence.LicenceNumber!.Value);
         
         Assert.Equal(3, licence.LinkedLicences.Length);
@@ -509,14 +509,14 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("OTH12100001-12100052-12203007", licenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[0].LicenceSetType);
         Assert.Equal(3, licenceSets[0].Licences.Length);
-        Assert.Equal("1/22/03/007", licenceSets[0].Licences[0].LicenceNumber!.Value);
-        Assert.Equal(ScrapeStatus.Ok, licenceSets[0].Licences[0].Status);
-        Assert.Equal("1/21/00/001", licenceSets[0].Licences[1].LicenceNumber!.Value);
+        Assert.Equal("1/22/03/007", licenceSets[0].Licences[2].LicenceNumber!.Value);
+        Assert.Equal(ScrapeStatus.Ok, licenceSets[0].Licences[2].Status);
+        Assert.Equal("1/21/00/001", licenceSets[0].Licences[0].LicenceNumber!.Value);
+        Assert.Equal(ScrapeStatus.NotFound, licenceSets[0].Licences[0].Status);
+        Assert.Equal("1/21/00/052", licenceSets[0].Licences[1].LicenceNumber!.Value);
         Assert.Equal(ScrapeStatus.NotFound, licenceSets[0].Licences[1].Status);
-        Assert.Equal("1/21/00/052", licenceSets[0].Licences[2].LicenceNumber!.Value);
-        Assert.Equal(ScrapeStatus.NotFound, licenceSets[0].Licences[2].Status);
         
-        var primaryLicence = licenceSets[0].Licences[0];
+        var primaryLicence = licenceSets[0].Licences[2];
         Assert.Equal("1/22/03/007", primaryLicence.LicenceNumber!.Value);
         
         Assert.Equal(2, primaryLicence.LinkedLicences.Length);
@@ -527,11 +527,11 @@ public class RealNaldDataTesseractAndAzureAiVisionOcrPdfTests
         Assert.Equal("OTH12100001-12100052-12203007", primaryLicence.LicenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, primaryLicence.LicenceSets[0].LicenceSetType);
         
-        var licence2 = licenceSets[0].Licences[1];
+        var licence2 = licenceSets[0].Licences[0];
         Assert.Equal("1/21/00/001", licence2.LicenceNumber!.Value);
         Assert.Equal(ScrapeStatus.NotFound, licence2.Status);
         
-        var licence3 = licenceSets[0].Licences[2];
+        var licence3 = licenceSets[0].Licences[1];
         Assert.Equal("1/21/00/052", licence3.LicenceNumber!.Value);
         Assert.Equal(ScrapeStatus.NotFound, licence3.Status);
     }

@@ -557,8 +557,8 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         
         Assert.NotNull(agreedSchemaLicenceGroup.Licences);
         Assert.Equal(2, agreedSchemaLicenceGroup.Licences.Length);
-        
-        var primaryLicence = agreedSchemaLicenceGroup.Licences.First();
+
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
 
         Assert.Equal(filename, primaryLicence.Filename);
         Assert.Equal("28/39/22/0422", primaryLicence.LicenceNumber?.Value);
@@ -823,7 +823,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
             await LookupConfigurationAsync(1, 1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var primaryLicence = licenceSets.Licences[0];
+        var primaryLicence = licenceSets.Licences[1];
         
         Assert.Equal(4, primaryLicence.LinkedLicences.Length);
 
@@ -1023,8 +1023,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
             await LookupConfigurationAsync(1, 1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var primaryLicence = agreedSchemaLicenceGroup.Licences[0];
-        
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Single(primaryLicence.LinkedLicences);
 
         Assert.Equal("4/30/12/*G/0214", primaryLicence.LinkedLicences[0].LicenceNumber);
@@ -1518,8 +1517,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
             await LookupConfigurationAsync(1, 1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
         
-        var primaryLicence = agreedSchemaLicenceGroup.Licences[0];
-        
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Single(primaryLicence.LinkedLicences);
 
         Assert.Equal("6/33/56/*G/0274/R02", primaryLicence.LinkedLicences[0].LicenceNumber);
@@ -2046,8 +2044,8 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
 
         Assert.NotNull(agreedSchemaLicenceGroup.Licences);
         Assert.Equal(2, agreedSchemaLicenceGroup.Licences.Length);
-        
-        var primaryLicence = agreedSchemaLicenceGroup.Licences.First();
+
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
 
         Assert.Equal(filename, primaryLicence.Filename);
         Assert.Equal("6/33/47/*S/0172/R01", primaryLicence.LicenceNumber?.Value);
@@ -2315,7 +2313,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
             await LookupConfigurationAsync(1, 1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var primaryLicence = agreedSchemaLicenceGroup.Licences.First();
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Single(primaryLicence.LinkedLicences);
     }
     
@@ -2560,21 +2558,21 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.NotNull(agreedSchemaLicenceGroup.Licences);
         Assert.Equal(3, agreedSchemaLicenceGroup.Licences.Length);
         
-        Assert.Equal("25/68/001/249", agreedSchemaLicenceGroup.Licences[0].LicenceNumber?.Value);
-        Assert.Equal("main path", agreedSchemaLicenceGroup.Licences[0].DmsPath);
-        Assert.Equal("10000000-0000-0000-0000-000000000000", agreedSchemaLicenceGroup.Licences[0].DmsFileId.ToString());
-        Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicenceGroup.Licences[0].Status);
-        Assert.Equal(LicenceType.SurfaceWaterAbstraction, agreedSchemaLicenceGroup.Licences[0].LicenceType);
-        Assert.Equal(NaldLicenceStatus.Live, agreedSchemaLicenceGroup.Licences[0].NaldStatus);
+        Assert.Equal("25/68/001/249", agreedSchemaLicenceGroup.Licences[2].LicenceNumber?.Value);
+        Assert.Equal("main path", agreedSchemaLicenceGroup.Licences[2].DmsPath);
+        Assert.Equal("10000000-0000-0000-0000-000000000000", agreedSchemaLicenceGroup.Licences[2].DmsFileId.ToString());
+        Assert.Equal(ScrapeStatus.Ok, agreedSchemaLicenceGroup.Licences[2].Status);
+        Assert.Equal(LicenceType.SurfaceWaterAbstraction, agreedSchemaLicenceGroup.Licences[2].LicenceType);
+        Assert.Equal(NaldLicenceStatus.Live, agreedSchemaLicenceGroup.Licences[2].NaldStatus);
         
-        Assert.Equal("25/68/001/247", agreedSchemaLicenceGroup.Licences[1].LicenceNumber?.Value);
+        Assert.Equal("25/68/001/247", agreedSchemaLicenceGroup.Licences[0].LicenceNumber?.Value);
+        Assert.Equal("Something to look for", agreedSchemaLicenceGroup.Licences[0].DmsPath);
+        Assert.Equal("25/68/001/248", agreedSchemaLicenceGroup.Licences[1].LicenceNumber?.Value);
         Assert.Equal("Something to look for", agreedSchemaLicenceGroup.Licences[1].DmsPath);
-        Assert.Equal("25/68/001/248", agreedSchemaLicenceGroup.Licences[2].LicenceNumber?.Value);
-        Assert.Equal("Something to look for", agreedSchemaLicenceGroup.Licences[2].DmsPath);
         
         Assert.Equal("LIM2568001247-2568001248-2568001249",
             agreedSchemaLicenceGroup.LicenceSetId);
-        var primaryLicence = agreedSchemaLicenceGroup.Licences.First();
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[2];
 
         Assert.Equal(2, primaryLicence.LinkedLicences.Length);
         
@@ -2652,7 +2650,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Equal(new DateTime(1995, 05, 09), primaryLicence.LicenceVersion.OriginalIssueDate);
         Assert.Equal(new DateTime(2019, 06, 19), primaryLicence.LicenceVersion.IssueDate);
         
-        var firstLinkedLicence = agreedSchemaLicenceGroup.Licences[1];
+        var firstLinkedLicence = agreedSchemaLicenceGroup.Licences[0];
         Assert.Equal("25/68/001/247", firstLinkedLicence.LicenceNumber?.Value);
         Assert.Single(firstLinkedLicence.AbstractionLimits.Aggregates!);
         
@@ -2665,7 +2663,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         Assert.Equal("25/68/001/248", firstLinkedLicence.LinkedLicences[0].LicenceNumber);
         Assert.Equal("25/68/001/249", firstLinkedLicence.LinkedLicences[1].LicenceNumber);
         
-        var secondLinkedLicence = agreedSchemaLicenceGroup.Licences[2];
+        var secondLinkedLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Equal("25/68/001/248", secondLinkedLicence.LicenceNumber?.Value);
         Assert.Single(secondLinkedLicence.AbstractionLimits.Aggregates!);
         
@@ -2712,15 +2710,15 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
         var expectedJson =
             await File.ReadAllTextAsync("Data/2568001247-LV20190619-2568001248-LV20190619-2568001249-LV20190619.json");
 
-        Assert.Equal("25/68/001/249", agreedSchemaLicenceGroup.Licences[0].LicenceNumber?.Value);
-        Assert.Equal("10000000-0000-0000-0000-000000000000", agreedSchemaLicenceGroup.Licences[0].DmsFileId.ToString());
-        Assert.Equal("FirstSeen", agreedSchemaLicenceGroup.Licences[0].LicenceVersion.DmsFileIdStatus);
-        Assert.NotNull(agreedSchemaLicenceGroup.Licences[0].LicenceVersion.DmsFileIdStatusDateUtc);
+        Assert.Equal("25/68/001/249", agreedSchemaLicenceGroup.Licences[2].LicenceNumber?.Value);
+        Assert.Equal("10000000-0000-0000-0000-000000000000", agreedSchemaLicenceGroup.Licences[2].DmsFileId.ToString());
+        Assert.Equal("FirstSeen", agreedSchemaLicenceGroup.Licences[2].LicenceVersion.DmsFileIdStatus);
+        Assert.NotNull(agreedSchemaLicenceGroup.Licences[2].LicenceVersion.DmsFileIdStatusDateUtc);
         
-        Assert.Equal("25/68/001/247", agreedSchemaLicenceGroup.Licences[0].LinkedLicences[0].LicenceNumber);
-        Assert.Equal("fc901013-3c0e-008d-117a-b48fa58d8feb", agreedSchemaLicenceGroup.Licences[0].LinkedLicences[0].DmsFileId?.ToString());
-        Assert.Equal("FirstSeen", agreedSchemaLicenceGroup.Licences[0].LinkedLicences[0].LicenceVersion.DmsFileIdStatus);
-        Assert.NotNull(agreedSchemaLicenceGroup.Licences[0].LinkedLicences[0].LicenceVersion.DmsFileIdStatusDateUtc);
+        Assert.Equal("25/68/001/247", agreedSchemaLicenceGroup.Licences[1].LinkedLicences[0].LicenceNumber);
+        Assert.Equal("fc901013-3c0e-008d-117a-b48fa58d8feb", agreedSchemaLicenceGroup.Licences[1].LinkedLicences[0].DmsFileId?.ToString());
+        Assert.Equal("FirstSeen", agreedSchemaLicenceGroup.Licences[1].LinkedLicences[0].LicenceVersion.DmsFileIdStatus);
+        Assert.NotNull(agreedSchemaLicenceGroup.Licences[1].LinkedLicences[0].LicenceVersion.DmsFileIdStatusDateUtc);
         
         Assert.Equal(
             expectedJson.Replace(" ", string.Empty).Replace("\n", string.Empty),
@@ -2878,7 +2876,7 @@ public class PdfPigNoOcrPdfTests1(StandaloneFixture1 fixture)
             await LookupConfigurationAsync(1, 1, TestConfig.PdfFolder),
             AbsLicCacheService, NaldDataLookupService)).Last();
 
-        var primaryLicence = agreedSchemaLicenceGroup.Licences.First();
+        var primaryLicence = agreedSchemaLicenceGroup.Licences[1];
         Assert.Equal(2, primaryLicence.LinkedLicences.Length);
         Assert.Equal("2/27/05/011", primaryLicence.LinkedLicences[0].LicenceNumber);
         Assert.NotNull(primaryLicence.LinkedLicences[0].ContainedIn);

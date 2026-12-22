@@ -8,5 +8,17 @@ public class AggregateDifference
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public AggregateDifferenceName Name { get; set; }
 
-    public string[] Detail { get; set; } = [];
+    public AggregateDifferenceDetailLine[] Details { get; set; } = [];
+    
+    public static AggregateDifference Create(
+        AggregateDifferenceName name,
+        string message,
+        params Aggregate[] aggregates)
+    {
+        return new AggregateDifference
+        {
+            Name = name,
+            Details = [AggregateDifferenceDetailLine.Create(message, aggregates)],
+        };
+    }
 }

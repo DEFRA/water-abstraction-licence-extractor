@@ -2511,7 +2511,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                         Text =
                         [
                             new("as may be renewed from time"),
-                            new("or such other licence")
+                            new("or such other licence"),
                         ],
                         Position = LabelPosition.LabelIsBeforeTextToFind,
                         Format = "Text"

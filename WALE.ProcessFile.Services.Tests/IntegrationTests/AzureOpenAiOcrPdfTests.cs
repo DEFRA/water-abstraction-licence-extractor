@@ -221,7 +221,7 @@ public class AzureOpenAiOcrPdfTests(ITestOutputHelper testOutputHelper)
         Assert.Single(licenceSets);
         Assert.Equal(2, licenceSets.Last().Licences.Length);
 
-        var agreedSchemaLicence = licenceSets.First().Licences.First();
+        var agreedSchemaLicence = licenceSets.First().Licences[1];
         Assert.Equal("11/42/28.2/7", agreedSchemaLicence.LicenceNumber?.Value);
         
         Assert.Single(agreedSchemaLicence.LinkedLicences);

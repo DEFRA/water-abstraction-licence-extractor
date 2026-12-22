@@ -788,7 +788,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                licence_section_item_id,
                                deleted_date_time_utc,
                                imported_date_time_utc,
-                               imported_from_process_run_id
+                               imported_from_process_run_id,
+                               import_notes
                            )
                            VALUES
                            (
@@ -805,7 +806,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                @LicenceSectionItemId,
                                @DeletedDateTimeUtc,
                                @ImportedDateTimeUtc,
-                               @ImportedFromProcessRunId
+                               @ImportedFromProcessRunId,
+                               @ImportNotes
                            );
                            """;
 
@@ -869,7 +871,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                licence_section_snapshot_value,
                                deleted_date_time_utc,
                                imported_date_time_utc,
-                               imported_from_process_run_id
+                               imported_from_process_run_id,
+                               import_notes
                            )
                            SELECT
                                @BackupVersion,
@@ -886,7 +889,8 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                                licence_section_snapshot_value,
                                deleted_date_time_utc,
                                imported_date_time_utc,
-                               imported_from_process_run_id
+                               imported_from_process_run_id,
+                               import_notes
                            FROM licence_section_verification;
                            """;
 

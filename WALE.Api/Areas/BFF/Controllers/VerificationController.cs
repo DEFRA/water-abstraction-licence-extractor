@@ -51,7 +51,7 @@ public class VerificationController(
                 .ToList();
  
         var file =
-            await ToolHelper.CreateCsvAsync(
+            await ToolHelper.CreateCsvAsync<LicenceSectionVerification, LicenceSectionVerificationCsvMap>(
                 verificationChunk);
 
         var csv =
@@ -98,6 +98,7 @@ public class VerificationController(
 [Consumes("multipart/form-data")]
 public async Task<IActionResult> ImportCsvChunk(
     [FromForm] IFormFile file,
+    [FromForm] string? importNotes,
     [FromQuery] int processRunId,
     [FromQuery] string uploadId,
     [FromQuery] int chunkIndex,
@@ -182,7 +183,7 @@ public async Task<IActionResult> ImportCsvChunk(
         var environment =
             verificationConfig.Value.PostgresqlHost;
 
-        MarkImported(records);
+        MarkImported(records, importNotes);
 
         AssignProcessRun(
             fileName,
@@ -221,14 +222,16 @@ public async Task<IActionResult> ImportCsvChunk(
     }
 }
 
-    private static void MarkImported(List<LicenceSectionVerification> records)
+    private static void MarkImported(List<LicenceSectionVerification> records, string? importNotes)
     {
         var importedAt = DateTime.UtcNow;
+        var notes = string.IsNullOrWhiteSpace(importNotes) ? null : importNotes.Trim();
 
         foreach (var record in records)
         {
             record.ImportedFromProcessRunId ??= record.ProcessRunId;
             record.ImportedDateTimeUtc = importedAt;
+            record.ImportNotes = notes;
         }
     }
 

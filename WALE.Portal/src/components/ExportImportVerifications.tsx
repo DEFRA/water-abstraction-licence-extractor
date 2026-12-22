@@ -26,6 +26,7 @@ export function ExportImportVerifications() {
     const [uploading, setUploading] = useState(false);
     const [failedUploads, setFailedUploads] = useState<{ filename: string; error: string }[]>([]);
     const [targetProcessRunId, setTargetProcessRunId] = useState<number | undefined>();
+    const [importNotes, setImportNotes] = useState('');
     const canUpload = targetProcessRunId !== undefined;
     const [processRuns, setProcessRuns] = useState<ProcessRun[]>([]);
     const targetProcessRun = processRuns.find(processRun => processRun.processRunId === targetProcessRunId);
@@ -37,7 +38,8 @@ export function ExportImportVerifications() {
     const uploadFileAsync = async (
         file: File,
         failed: { filename: string; error: string }[],
-        targetProcessRunId: number
+        targetProcessRunId: number,
+        importNotes: string
     ) => {
         const chunkSize = 500 * 1024; // 500 KB
         const totalChunks = Math.ceil(file.size / chunkSize);
@@ -67,6 +69,11 @@ export function ExportImportVerifications() {
                     "file",
                     chunk,
                     file.name
+                );
+
+                data.append(
+                    "importNotes",
+                    importNotes
                 );
 
                 const response = await fetch(
@@ -141,7 +148,8 @@ export function ExportImportVerifications() {
             await uploadFileAsync(
                 file,
                 failed,
-                targetProcessRunId
+                targetProcessRunId,
+                importNotes
             );
 
             setFailedUploads(failed);
@@ -151,13 +159,15 @@ export function ExportImportVerifications() {
                     "Verification CSV file uploaded successfully"
                 );
 
+                setImportNotes('');
+
                 await refreshVerificationData(true);
             }
         } finally {
             setUploading(false);
         }
 
-    }, [targetProcessRunId]);
+    }, [targetProcessRunId, importNotes]);
 
     const startExportProcess = async () => {
         setError(null);
@@ -455,6 +465,32 @@ export function ExportImportVerifications() {
                             {' · '}{processRunFigures(targetProcessRun)}
                         </p>
                     )}
+                </div>
+
+                <div style={{ marginBottom: "12px" }}>
+                    <label
+                        htmlFor="importNotes"
+                        style={{
+                            display: "block",
+                            marginBottom: "4px",
+                            fontWeight: 600
+                        }}
+                    >
+                        Import Notes
+                    </label>
+
+                    <textarea
+                        id="importNotes"
+                        rows={3}
+                        value={importNotes}
+                        onChange={e => setImportNotes(e.target.value)}
+                        placeholder="Optional notes saved against each imported verification"
+                        style={{
+                            width: '504px',
+                            maxWidth: '100%',
+                            boxSizing: 'border-box'
+                        }}
+                    />
                 </div>
 
                 <div

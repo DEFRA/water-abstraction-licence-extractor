@@ -91,6 +91,7 @@ export function LicenceSectionVerificationHistory({ verification, children, init
                             <>
                                 Imported at: {importedDateTime}<br/>
                                 Imported into process run: {verification.processRunId}<br/>
+                                {verification.importNotes && (<>Import notes: {verification.importNotes}<br/></>)}
                             </>
                         )}
                     </div>

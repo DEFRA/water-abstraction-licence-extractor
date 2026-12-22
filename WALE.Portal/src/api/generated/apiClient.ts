@@ -11655,6 +11655,7 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
     deletedDateTimeUtc?: Date | undefined;
     importedDateTimeUtc?: Date | undefined;
     importedFromProcessRunId?: number | undefined;
+    importNotes?: string | undefined;
 
     [key: string]: any;
 
@@ -11688,6 +11689,7 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
             this.deletedDateTimeUtc = _data["deletedDateTimeUtc"] ? new Date(_data["deletedDateTimeUtc"].toString()) : undefined as any;
             this.importedDateTimeUtc = _data["importedDateTimeUtc"] ? new Date(_data["importedDateTimeUtc"].toString()) : undefined as any;
             this.importedFromProcessRunId = _data["importedFromProcessRunId"];
+            this.importNotes = _data["importNotes"];
         }
     }
 
@@ -11719,6 +11721,7 @@ export class LicenceSectionVerification implements ILicenceSectionVerification {
         data["deletedDateTimeUtc"] = this.deletedDateTimeUtc ? this.deletedDateTimeUtc.toISOString() : undefined as any;
         data["importedDateTimeUtc"] = this.importedDateTimeUtc ? this.importedDateTimeUtc.toISOString() : undefined as any;
         data["importedFromProcessRunId"] = this.importedFromProcessRunId;
+        data["importNotes"] = this.importNotes;
         return data;
     }
 }
@@ -11739,6 +11742,7 @@ export interface ILicenceSectionVerification {
     deletedDateTimeUtc?: Date | undefined;
     importedDateTimeUtc?: Date | undefined;
     importedFromProcessRunId?: number | undefined;
+    importNotes?: string | undefined;
 
     [key: string]: any;
 }
@@ -16506,7 +16510,7 @@ export interface IBody extends IAnonymous {
     [key: string]: any;
 }
 
-export class Body2 implements IBody2 {
+export class Anonymous2 implements IAnonymous2 {
     contentType?: string;
     contentDisposition?: string;
     headers?: { [key: string]: string[]; };
@@ -16516,7 +16520,7 @@ export class Body2 implements IBody2 {
 
     [key: string]: any;
 
-    constructor(data?: IBody2) {
+    constructor(data?: IAnonymous2) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -16546,9 +16550,9 @@ export class Body2 implements IBody2 {
         }
     }
 
-    static fromJS(data: any): Body2 {
+    static fromJS(data: any): Anonymous2 {
         data = typeof data === 'object' ? data : {};
-        let result = new Body2();
+        let result = new Anonymous2();
         result.init(data);
         return result;
     }
@@ -16575,13 +16579,58 @@ export class Body2 implements IBody2 {
     }
 }
 
-export interface IBody2 {
+export interface IAnonymous2 {
     contentType?: string;
     contentDisposition?: string;
     headers?: { [key: string]: string[]; };
     length?: number;
     name?: string;
     fileName?: string;
+
+    [key: string]: any;
+}
+
+export class Body2 extends Anonymous2 implements IBody2 {
+    importNotes?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IBody2) {
+        super(data);
+    }
+
+    override init(_data?: any) {
+        super.init(_data);
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.importNotes = _data["importNotes"];
+        }
+    }
+
+    static override fromJS(data: any): Body2 {
+        data = typeof data === 'object' ? data : {};
+        let result = new Body2();
+        result.init(data);
+        return result;
+    }
+
+    override toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["importNotes"] = this.importNotes;
+        super.toJSON(data);
+        return data;
+    }
+}
+
+export interface IBody2 extends IAnonymous2 {
+    importNotes?: string;
 
     [key: string]: any;
 }

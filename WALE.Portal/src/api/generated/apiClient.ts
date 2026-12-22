@@ -11550,6 +11550,7 @@ export interface ILicenceRunHistoryItem {
 
 export class LicenceSectionItemSummary implements ILicenceSectionItemSummary {
     licenceSectionItemId!: string;
+    displayValue?: string | undefined;
     currentVerificationType?: string | undefined;
     verificationTypes!: string[];
     verificationTypesWithNotes?: string[];
@@ -11577,6 +11578,7 @@ export class LicenceSectionItemSummary implements ILicenceSectionItemSummary {
                     this[property] = _data[property];
             }
             this.licenceSectionItemId = _data["licenceSectionItemId"];
+            this.displayValue = _data["displayValue"];
             this.currentVerificationType = _data["currentVerificationType"];
             if (Array.isArray(_data["verificationTypes"])) {
                 this.verificationTypes = [] as any;
@@ -11607,6 +11609,7 @@ export class LicenceSectionItemSummary implements ILicenceSectionItemSummary {
                 data[property] = this[property];
         }
         data["licenceSectionItemId"] = this.licenceSectionItemId;
+        data["displayValue"] = this.displayValue;
         data["currentVerificationType"] = this.currentVerificationType;
         if (Array.isArray(this.verificationTypes)) {
             data["verificationTypes"] = [];
@@ -11626,6 +11629,7 @@ export class LicenceSectionItemSummary implements ILicenceSectionItemSummary {
 
 export interface ILicenceSectionItemSummary {
     licenceSectionItemId: string;
+    displayValue?: string | undefined;
     currentVerificationType?: string | undefined;
     verificationTypes: string[];
     verificationTypesWithNotes?: string[];

@@ -47,6 +47,7 @@ public class DefinitionOfYearVerificationOutputStrategyTests
         Assert.Equal("1 April", listRow.definitionOfYear?.StartDate);
         var summary = GetSummary(listRow);
         Assert.Equal("Confirmed", summary.CurrentVerificationType);
+        Assert.Equal("1 April to 31 March", summary.DisplayValue);
         Assert.False(summary.IsFlagged);
     }
 
@@ -65,6 +66,7 @@ public class DefinitionOfYearVerificationOutputStrategyTests
         // Assert
         Assert.Equal("1 January", listRow.definitionOfYear?.StartDate);
         Assert.Equal("31 December", listRow.definitionOfYear?.EndDate);
+        Assert.Equal("1 January to 31 December", GetSummary(listRow).DisplayValue);
     }
 
     [Fact]
@@ -80,6 +82,7 @@ public class DefinitionOfYearVerificationOutputStrategyTests
         // Assert
         Assert.Null(listRow.definitionOfYear);
         Assert.Equal("Removed", GetSummary(listRow).CurrentVerificationType);
+        Assert.Equal("None", GetSummary(listRow).DisplayValue);
     }
 
     [Fact]
@@ -94,6 +97,7 @@ public class DefinitionOfYearVerificationOutputStrategyTests
         // Assert
         Assert.Null(listRow.definitionOfYear);
         Assert.Equal("Confirmed", GetSummary(listRow).CurrentVerificationType);
+        Assert.Equal("None", GetSummary(listRow).DisplayValue);
     }
 
     [Fact]

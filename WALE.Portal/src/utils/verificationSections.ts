@@ -3,6 +3,11 @@ import type {OutputListDataItem} from "../api/generated/apiClient.ts";
 
 export const VERIFICATION_SECTIONS: readonly string[] = ['Linked Licences', 'Aggregates', 'Definition of Year'];
 
+export const SINGLE_ITEM_SECTIONS: readonly string[] = ['Definition of Year'];
+
+export const isSingleItemSection = (sectionName: string | undefined): boolean =>
+    !!sectionName && SINGLE_ITEM_SECTIONS.includes(sectionName);
+
 export const isVerificationSectionEmpty = (item: OutputListDataItem, sectionName: string): boolean =>
     !(item.licenceSectionVerifications ?? [])
         .some(section => section.licenceSectionName === sectionName && (section.licenceSectionItems?.length ?? 0) > 0);

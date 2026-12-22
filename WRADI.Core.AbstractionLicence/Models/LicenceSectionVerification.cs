@@ -29,6 +29,8 @@ public record LicenceSectionItemSummary
 {
     public required string LicenceSectionItemId { get; set; }
     
+    public string? DisplayValue { get; set; }
+    
     public string? CurrentVerificationType { get; set; }
     public required string[] VerificationTypes { get; set; }
 

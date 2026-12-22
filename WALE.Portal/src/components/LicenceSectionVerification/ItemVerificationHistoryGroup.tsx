@@ -6,7 +6,7 @@ import {CollapsibleItem} from './CollapsibleItem';
 import {DeleteConfirmModal} from './DeleteConfirmModal';
 
 interface ItemVerificationHistoryGroupProps {
-    itemId: string;
+    itemId?: string;
     sectionName: string;
     verifications: LicenceSectionVerification[];
     defaultOpen: boolean;
@@ -18,6 +18,8 @@ interface ItemVerificationHistoryGroupProps {
 export function ItemVerificationHistoryGroup({itemId, sectionName, verifications, defaultOpen, children, onRefresh, onDeleted}: ItemVerificationHistoryGroupProps) {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    const title = itemId ?? sectionName;
 
     const activeVerifications = verifications.filter(v => !v.deletedDateTimeUtc);
     const activeCount = activeVerifications.length;
@@ -40,11 +42,11 @@ export function ItemVerificationHistoryGroup({itemId, sectionName, verifications
     return (
         <>
             <CollapsibleItem
-                variant="item"
+                variant={itemId ? 'item' : 'section'}
                 defaultOpen={defaultOpen}
                 summary={
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px'}}>
-                        <h4 style={{ margin: 0, fontSize: '1.05rem', textDecoration: activeCount === 0 ? 'line-through' : undefined }}>{itemId}</h4>
+                        <h4 style={{ margin: 0, fontSize: itemId ? '1.05rem' : '1.1rem', textDecoration: activeCount === 0 ? 'line-through' : undefined }}>{title}</h4>
                         {activeCount > 0 && (
                             <button
                                 onClick={e => {
@@ -68,7 +70,7 @@ export function ItemVerificationHistoryGroup({itemId, sectionName, verifications
             </CollapsibleItem>
             {showDeleteConfirm && (
                 <DeleteConfirmModal
-                    title={`Delete entire verification history for ${itemId}`}
+                    title={`Delete entire verification history for ${title}`}
                     isDeleting={isDeleting}
                     onConfirm={handleDelete}
                     onCancel={() => setShowDeleteConfirm(false)}
@@ -76,7 +78,7 @@ export function ItemVerificationHistoryGroup({itemId, sectionName, verifications
                     cancelLabel="Cancel"
                 >
                     <p>
-                        This will delete <strong>all ({activeCount}) verification {activeCount === 1 ? 'entry' : 'entries'}</strong> for {sectionName} <strong>{itemId}</strong>
+                        This will delete <strong>all ({activeCount}) verification {activeCount === 1 ? 'entry' : 'entries'}</strong> for {itemId && <>{sectionName} </>}<strong>{title}</strong>
                     </p>
                     <ul style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid #eee', borderRadius: '4px', padding: '8px 8px 8px 28px', margin: '0 0 10px 0' }}>
                         {activeVerifications.map((v, index) => {

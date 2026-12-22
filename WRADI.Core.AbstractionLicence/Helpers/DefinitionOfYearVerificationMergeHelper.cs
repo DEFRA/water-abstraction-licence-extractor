@@ -104,6 +104,11 @@ public static class DefinitionOfYearVerificationMergeHelper
                 nameof(DefinitionOfYearVerificationMergeHelper));
         }
 
+        foreach (var summary in summaries)
+        {
+            summary.DisplayValue = merged?.ToString() ?? VerificationMergeHelper.NoValueDisplayValue;
+        }
+
         return (merged, summaries);
     }
 

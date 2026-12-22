@@ -2359,9 +2359,8 @@ public static partial class AbstractionLicenceLabelConfiguration
             }
         }
 
-        // Spaced forms last: "2. 2" is longer than "2.2", so on length alone it is tried first
-        // and matches the section's own number against the start of the next point - which cost
-        // NE/027/0024/056 its point 2.2 and gave it a point numbered "2".
+        // Spaced forms last: "2. 2" is longer than "2.2", so on length alone it is tried first and
+        // matches the section's own number against the start of the next point.
         return candidates
             .OrderBy(c => c.Contains(". ", StringComparison.Ordinal) ? 1 : 0)
             .ThenByDescending(c => c.Length)

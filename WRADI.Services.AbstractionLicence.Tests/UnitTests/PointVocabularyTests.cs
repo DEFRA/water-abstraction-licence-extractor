@@ -5,8 +5,7 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 
 /// <summary>
 /// Two ways a licence loses a point: the spaced form of a condition number matching ahead of the
-/// plain one, which cost NE/027/0024/056 its 2.2, and two points declared under one number, which
-/// cost 2/27/24/496/R01 its Point B.
+/// plain one, and two points declared under a single number.
 /// </summary>
 public class PointVocabularyTests
 {

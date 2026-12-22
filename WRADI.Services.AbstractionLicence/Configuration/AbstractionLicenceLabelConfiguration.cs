@@ -6,14 +6,14 @@ using WALE.ProcessFile.Services.Formats;
 using WRADI.DocumentType.AbstractionLicence.Enums;
 using WRADI.DocumentType.AbstractionLicence.Formats;
 
+using WRADI.DocumentType.AbstractionLicence.Helpers;
+
 namespace WRADI.DocumentType.AbstractionLicence.Configuration;
 
 public static partial class AbstractionLicenceLabelConfiguration
 {
     // Highest clause number seen is 6.12 (NE/027/0024/021/R02) and the deepest
     // sub-clause 6.3.2 (2/27/24/496/R01). Both are headroom, not measured limits.
-    private const int MaximumLimitClause = 20;
-    private const int MaximumLimitSubClause = 5;
 
     public static List<(string LabelGroupName, List<LabelToMatch> Labels)> GetLabels()
     {
@@ -848,6 +848,9 @@ public static partial class AbstractionLicenceLabelConfiguration
                     LicenceNumberInHeaderPattern
                 ],
                 MultipleMatchBehaviour = MultipleMatchBehaviour.FindSingleInstanceOfLabelWithMultipleValues, // Only here for 'IfMultiplePreferLast'
+                // Only works while AbstractionLimits is matched first - it is read from the
+                // sibling matches, and a group not yet matched cannot anchor anything.
+                PreferMatchesNearestLabelGroup = "AbstractionLimits",
                 Position = LabelPosition.TextToFindIsBetweenLabels,
                 IncludeWholeLine = true,
                 MinimumSubMatches = 1,
@@ -915,7 +918,7 @@ public static partial class AbstractionLicenceLabelConfiguration
             {
                 Name = "Point",
                 TextStart = [
-                    ..GetPointNumberPossibilities(),
+                    ..ClauseNumberPossibilitiesHelper.ForPoints(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -1181,7 +1184,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                 Name = "Point",
                 TextStart =
                 [
-                    ..GetPointNumberPossibilities(),
+                    ..ClauseNumberPossibilitiesHelper.ForPoints(),
                     new("(1)"),
                     new("(2)"),
                     new("(3)"),
@@ -1640,7 +1643,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                             {
                                 Name = "Purposes",
                                 TextStart = [
-                                    ..GetPurposeNumberPossibilities(from: 1),
+                                    ..ClauseNumberPossibilitiesHelper.ForPurposes(from: 1),
                                     new("(a)"),
                                     new("(b)"),
                                     new("(c)"),
@@ -1655,7 +1658,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     new("[START_OF_BLOCK]")
                                 ],
                                 TextEnd = [
-                                    ..GetPurposeNumberPossibilities(from: 2),
+                                    ..ClauseNumberPossibilitiesHelper.ForPurposes(from: 2),
                                     new("(b)"),
                                     new("(c)"),
                                     new("(d)"),                                    
@@ -1679,7 +1682,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                     {
                                         Name = "PurposeNumber",
                                         Possibilities = [
-                                            ..GetPurposeNumberPossibilities(from: 1),
+                                            ..ClauseNumberPossibilitiesHelper.ForPurposes(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -1712,7 +1715,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                                             new("From Point 2.8"),
                                             new("From Point 2.9"),
                                             new("From Point 2.10"),
-                                            ..GetPurposeNumberPossibilities(from: 1),
+                                            ..ClauseNumberPossibilitiesHelper.ForPurposes(from: 1),
                                             new("(a)"),
                                             new("(b)"),
                                             new("(c)"),
@@ -2324,67 +2327,8 @@ public static partial class AbstractionLicenceLabelConfiguration
     /// A purpose past the end of this list has no end marker, so its group runs on and swallows
     /// the next. Longest first, or 4.10 is taken for 4.1; the spaced forms are for text layers
     /// that write "4. 2".
-    private static List<TextToMatch> GetPurposeNumberPossibilities(int from)
-    {
-        var candidates = new List<string>();
 
-        for (var purpose = from; purpose <= MaximumLimitClause; purpose++)
-        {
-            candidates.Add($"4.{purpose}");
-            candidates.Add($"4. {purpose}");
-        }
 
-        return candidates
-            .OrderByDescending(c => c.Length)
-            .ThenByDescending(c => c, StringComparer.Ordinal)
-            .Select(c => new TextToMatch(c))
-            .ToList();
-    }
-
-    private static List<TextToMatch> GetPointNumberPossibilities()
-    {
-        var candidates = new List<string>();
-
-        for (var point = 1; point <= MaximumLimitClause; point++)
-        {
-            candidates.Add($"2.{point}");
-            candidates.Add($"2. {point}");
-
-            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
-            {
-                candidates.Add($"2.{point}.{sub}");
-            }
-        }
-
-        return candidates
-            .OrderByDescending(c => c.Length)
-            .ThenByDescending(c => c, StringComparer.Ordinal)
-            .Select(c => new TextToMatch(c))
-            .ToList();
-    }
-
-    private static List<TextToMatch> GetDocumentIdentifierPossibilities(int prefix)
-    {
-        var candidates = new List<string>();
-
-        for (var clause = 1; clause <= MaximumLimitClause; clause++)
-        {
-            candidates.Add($"{prefix}.{clause}");
-
-            for (var sub = 1; sub <= MaximumLimitSubClause; sub++)
-            {
-                candidates.Add($"{prefix}.{clause}.{sub}");
-            }
-        }
-
-        return candidates
-            .OrderByDescending(c => c.Length)
-            .ThenByDescending(c => c, StringComparer.Ordinal)
-            .Select(c => new TextToMatch(c) { LineMustStartWith = true })
-            .Concat(Enumerable.Range(1, 9)
-                .Select(n => new TextToMatch($"{n}. ") { LineMustStartWith = true }))
-            .ToList();
-    }
 
     private static List<LabelToMatch> GetLimitLineSubLabels(int? documentIdentifierPrefix)
     {
@@ -2409,7 +2353,7 @@ public static partial class AbstractionLicenceLabelConfiguration
                     {
                         Name = "DocumentIdentifier",
                         Possibilities = documentIdentifierPrefix != null
-                            ? GetDocumentIdentifierPossibilities(documentIdentifierPrefix.Value)
+                            ? ClauseNumberPossibilitiesHelper.ForDocumentIdentifier(documentIdentifierPrefix.Value)
                             : [],
                         Position = LabelPosition.ApplicableToMost,
                         Format = "Text",

@@ -2262,7 +2262,8 @@ public static class AbstractionLicenceSchemaConverter
                     previouslyFoundIndividualLimits,
                     issueDate,
                     effectiveDate,
-                    cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
+                    cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
+                    FutureScheduleHelper.FutureScheduleStart(matches));
             }
 
             var linkedLicenceNumbers = sectionPoint.SubResults
@@ -2769,7 +2770,8 @@ public static class AbstractionLicenceSchemaConverter
                 [],
                 issueDate,
                 effectiveDate,
-                cutoffMatches.GetValueOrDefault(abstractionLimitPointSub));
+                cutoffMatches.GetValueOrDefault(abstractionLimitPointSub),
+                FutureScheduleHelper.FutureScheduleStart(matches));
         }
 
         if (allIndividualGroups is [{ Limits.Count: 0 }])
@@ -2862,8 +2864,14 @@ public static class AbstractionLicenceSchemaConverter
         AbstractionLimitGroup[] previouslyFoundIndividualLimits,
         DateTime? issueDate,
         DateTime? effectiveDate,
-        LabelGroupResult? cutoffMatch)
+        LabelGroupResult? cutoffMatch,
+        int futureScheduleStart = int.MaxValue)
     {
+        if (FutureScheduleHelper.IsInFutureSchedule(abstractionLimitPointSub, futureScheduleStart))
+        {
+            return;
+        }
+
         var individualGroups = new List<AbstractionLimitGroup>();
 
         var limitPointTable = abstractionLimitPointSub.SubResults
@@ -4597,6 +4605,37 @@ public static class AbstractionLicenceSchemaConverter
                 var description = string.Join(' ', allTextWithoutNumber);
                 description = FormattingHelper.TrimFormatting(description, false, true);
 
+                var namedRespectively = PointDescriptionHelper.PointsNamedRespectively(description);
+
+                if (namedRespectively.Count > 0)
+                {
+                    foreach (var (respectiveName, respectiveGridRef) in namedRespectively)
+                    {
+                        returnList.Add(
+                            new PointOfAbstraction
+                            {
+                                Name = respectiveName,
+                                AltId = respectiveName,
+                                Id = pointNumber,
+                                Description = $"At National Grid Reference {respectiveGridRef} "
+                                              + $"marked '{respectiveName}'",
+                                ContainedIn =
+                                [
+                                    new ContainedInInformation
+                                    {
+                                        Source = InformationSource.Document,
+                                        SectionName = sectionName,
+                                        PageNumber = point.LabelStartPageNumber,
+                                        LineNumber = point.LabelStartLineNumber
+                                    }
+                                ],
+                                NationalGridReferences = [GetGridReference(respectiveGridRef)!]
+                            });
+                    }
+
+                    continue;
+                }
+
                 var (name, gridRef, letterId) = GetPointNameGridRefLetterId(description);
 
                 var knownAs = GetKnownAs(description);
@@ -4761,6 +4800,7 @@ public static class AbstractionLicenceSchemaConverter
             North = north
         };
     }
+
 
     private static (string? Name, string? GridRef, string? LetterId) GetPointNameGridRefLetterId(
         string? description)
@@ -5702,6 +5742,8 @@ public static class AbstractionLicenceSchemaConverter
             }
         }
     }
+
+
 
     private static Aggregate[] TracedAggregates(string? licenceNumber, List<Aggregate> aggregates)
     {

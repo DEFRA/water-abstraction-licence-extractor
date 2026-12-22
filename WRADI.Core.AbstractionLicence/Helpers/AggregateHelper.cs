@@ -927,7 +927,7 @@ public static class AggregateHelper
                     var licenceSetLicence = licenceSet.Licences
                         .FirstOrDefault(l => l.LicenceNumber?.Value == aggregateLicenceNumber);
 
-                    if (licenceSetLicence == null)
+                    if (licenceSetLicence is not { Status: ScrapeStatus.Ok })
                     {
                         continue;
                     }
@@ -951,7 +951,7 @@ public static class AggregateHelper
                         .Any(agg => AreAggregatesSimilarEnoughToGroup(
                             aggregate,
                             agg,
-                            aggregate.ContainsLegalText ?? false,
+                            true, // We don't care about legal text for this
                             ReasonPerspective.Aggregate,
                             out _,
                             out _));
@@ -1047,7 +1047,6 @@ public static class AggregateHelper
                             .ToList();
 
                         var supersets = GetSupersets(newAggregate, otherAggregates);
-
                         var isForLicence = newAggregate.SourceLicenceNumber == aggregateLicenceNumber;
 
                         if (!isForLicence)
@@ -1059,8 +1058,13 @@ public static class AggregateHelper
 
                             var allOtherAggregates = otherAggregates.ToList();
                             allOtherAggregates.AddRange(licenceSetLicence.AbstractionLimits.Aggregates);
+
+                            allOtherAggregates = allOtherAggregates
+                                .GroupBy(agg => agg.Id)
+                                .Select(group => group.First())
+                                .ToList();
                             
-                            var origAggregate = allOtherAggregates.FirstOrDefault(
+                            var sourceAggregateForLicence = allOtherAggregates.FirstOrDefault(
                                 agg => 
                                     agg.IsAsIssued != newAggregate.IsAsIssued
                                     && AreAggregatesSimilarEnoughToGroup(
@@ -1071,16 +1075,18 @@ public static class AggregateHelper
                                         out percentageLikeness,
                                         out reasons));
 
-                            if (origAggregate != null)
+                            if (sourceAggregateForLicence != null)
                             {
                                 newAggregate.IssuedDocumentView = AggregateView.FromAggregate(
-                                    origAggregate,
+                                    sourceAggregateForLicence,
                                     reasons,
                                     percentageLikeness);
                                 newAggregate.IssuedDocumentView.IsAsIssued = null;
+                                newAggregate.IssuedDocumentView.IssuedDocumentView = null;
+                                newAggregate.IssuedDocumentView.OtherLicenceViews = null;
 
                                 var othersWithIssuedRemoved = newAggregate.OtherLicenceViews?
-                                    .Where(v => v.Id != origAggregate.Id)
+                                    .Where(v => v.Id != sourceAggregateForLicence.Id)
                                     .ToArray();
 
                                 newAggregate.OtherLicenceViews = othersWithIssuedRemoved?.Length > 0
@@ -1127,10 +1133,67 @@ public static class AggregateHelper
                         }
                     }
 
-                    newAggregates = newNewAggregates;
+                    // De-duplicating by picking best
+                    if (newNewAggregates.Count >= 2)
+                    {
+                        var deDuped = new List<Aggregate>();
+                        deDuped.AddRange(newNewAggregates.Where(aggLoop =>
+                            aggLoop.IsAsIssued == true || aggLoop.PrimaryType != PrimaryType.LicenceToLicence));
 
-                    licenceSetLicence.AbstractionLimits.Aggregates = newAggregates.Count > 0
-                        ? newAggregates.ToArray()
+                        foreach (var agg in newNewAggregates.Where(aggLoop =>
+                            aggLoop.PrimaryType == PrimaryType.LicenceToLicence && deDuped.All(dd => dd.Id != aggLoop.Id)))
+                        {
+                            var weAlreadyHaveAsAlt = deDuped.Any(aggLoop =>
+                                agg.Id == aggLoop.Id
+                                || agg.Id == aggLoop.IssuedDocumentView?.Id
+                                || aggLoop.OtherLicenceViews?.Any(aggLoop2 => agg.Id == aggLoop2.Id) == true);
+                            
+                            if (weAlreadyHaveAsAlt)
+                            {
+                                continue;
+                            }
+
+                            int? percentageLikeness = null;
+                            AggregateDifference[] reasons = [];
+                            
+                            var existingMatches = deDuped
+                                .Where(aggLoop =>
+                                    AreAggregatesSimilarEnoughToGroup(agg,
+                                        aggLoop,
+                                        true,
+                                        ReasonPerspective.Aggregate,
+                                        out percentageLikeness,
+                                        out reasons))
+                                .ToList();
+
+                            if (existingMatches.Count != 0)
+                            {
+                                var existingMatch = existingMatches.First();
+                                
+                                var newOtherLicenceViews = new List<AggregateView>();
+                                newOtherLicenceViews.AddRange(existingMatch.OtherLicenceViews ?? []);
+
+                                var newOther = AggregateView.FromAggregate(agg, reasons, percentageLikeness);
+                                newOther.OtherLicenceViews = null;
+                                newOther.IsAsIssued = null;
+                                newOther.IssuedDocumentView = null;
+                                
+                                newOtherLicenceViews.Add(newOther);
+                                
+                                existingMatch.OtherLicenceViews = newOtherLicenceViews.ToArray();
+                                
+                                // TODO = set discrpeancies
+                                continue;
+                            }
+                            
+                            deDuped.Add(agg);
+                        }
+
+                        newNewAggregates = deDuped;
+                    }
+
+                    licenceSetLicence.AbstractionLimits.Aggregates = newNewAggregates.Count > 0
+                        ? newNewAggregates.ToArray()
                         : null;
                 }
             }

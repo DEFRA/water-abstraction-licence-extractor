@@ -1527,6 +1527,8 @@ public static class AbstractionLicenceSchemaConverter
                 $"INFO - {nameof(AbstractionLicenceSchemaConverter)} - AddIncomingLinksAsync took {duration}ms");
         }
 
+        AggregateAssertions.AssertNoSharedAggregateInstances(allLicences);
+        
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
 

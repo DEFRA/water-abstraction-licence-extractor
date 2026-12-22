@@ -111,6 +111,10 @@ public class Aggregate : AbstractionLimitGroup
     // Placeholder for user-entered aggregate description - not populated in scrape output.
     public string? Description { get; set; }
 
+    // Used for checking unique instances when debugging
+    [JsonIgnore]
+    public Guid InstanceId { get; set; } = Guid.NewGuid();
+    
     public Aggregate Clone()
     {
         var returnItem = new Aggregate();

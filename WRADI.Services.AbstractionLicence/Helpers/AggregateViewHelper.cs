@@ -228,6 +228,7 @@ public static class AggregateViewHelper
         AggregateHelper.AreAggregatesSimilarEnoughToGroup(
             oldAggregate,
             newAggregate,
+            oldAggregate.ContainsLegalText ?? false,
             ReasonPerspective.Aggregate,
             out var percentageLikeness,
             out var differenceReasons);
@@ -286,6 +287,7 @@ public static class AggregateViewHelper
                 var similarEnough = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                     newAggregate,
                     otherLicenceView,
+                    newAggregate.ContainsLegalText ?? false,
                     ReasonPerspective.Aggregate,
                     out percentageLikeness,
                     out differenceReasons);
@@ -354,6 +356,7 @@ public static class AggregateViewHelper
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
+                            sourceAggregate.ContainsLegalText ?? false,
                             ReasonPerspective.Aggregate,
                             out percentageLikeness,
                             out differenceReasons));
@@ -474,6 +477,7 @@ public static class AggregateViewHelper
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             matchingSourceAggregate,
                             view,
+                            matchingSourceAggregate.ContainsLegalText ?? false,
                             ReasonPerspective.View,
                             out percentageLikeness,
                             out differenceReasons);

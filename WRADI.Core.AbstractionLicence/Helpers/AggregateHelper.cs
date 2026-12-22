@@ -55,6 +55,7 @@ public static class AggregateHelper
         var (percentageLikeness, _) = CalculateAggregatesSimilarity(
             sourceAggregate,
             otherAggregate,
+            true,
             ReasonPerspective.Aggregate);
         
         const int equalityCutoff = 100;
@@ -65,19 +66,34 @@ public static class AggregateHelper
     public static bool AreAggregatesSimilarEnoughToGroup(
         Aggregate sourceAggregate,
         Aggregate otherAggregate,
+        bool containsLegalText,
         ReasonPerspective reasonPerspective,
         out int? percentageLikeness,
         out AggregateDifference[] reasons)
     {
-        (percentageLikeness, reasons) = CalculateAggregatesSimilarity(sourceAggregate, otherAggregate, reasonPerspective);
-        const int similarCutoff = 90;
+        (percentageLikeness, reasons) = CalculateAggregatesSimilarity(
+            sourceAggregate,
+            otherAggregate,
+            containsLegalText,
+            reasonPerspective);
+
+        var hasMoreLinkedLicences =
+            reasons.Any(reason => reason.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+
+        if (!containsLegalText && hasMoreLinkedLicences)
+        {
+            // Without the legal text we can't have more linked licences
+            return false;
+        }
         
+        const int similarCutoff = 90;
         return percentageLikeness >= similarCutoff;
     }
     
     private static (int PercentageLikeness, AggregateDifference[] Reasons) CalculateAggregatesSimilarity(
         Aggregate sourceAggregate,
         Aggregate otherAggregate,
+        bool containsLegalText,
         ReasonPerspective reasonPerspective)
     {
         var reasons = new List<AggregateDifference>();
@@ -600,6 +616,7 @@ public static class AggregateHelper
             var (_, discrepancyReasons) = CalculateAggregatesSimilarity(
                 aggregate,
                 view,
+                aggregate.ContainsLegalText ?? false,
                 ReasonPerspective.Aggregate);
 
             discrepancyReasons = discrepancyReasons
@@ -931,7 +948,13 @@ public static class AggregateHelper
                     var newAggregates = new List<Aggregate>();
 
                     var licenceAlreadyHasVersionOfAggregate = licenceSetLicence.AbstractionLimits.Aggregates!
-                        .Any(agg => AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _));
+                        .Any(agg => AreAggregatesSimilarEnoughToGroup(
+                            aggregate,
+                            agg,
+                            aggregate.ContainsLegalText ?? false,
+                            ReasonPerspective.Aggregate,
+                            out _,
+                            out _));
 
                     foreach (var licenceAggregate in licenceSetLicence.AbstractionLimits.Aggregates!)
                     {
@@ -1043,6 +1066,7 @@ public static class AggregateHelper
                                     && AreAggregatesSimilarEnoughToGroup(
                                         newAggregate,
                                         agg,
+                                        newAggregate.ContainsLegalText ?? false,
                                         ReasonPerspective.View,
                                         out percentageLikeness,
                                         out reasons));

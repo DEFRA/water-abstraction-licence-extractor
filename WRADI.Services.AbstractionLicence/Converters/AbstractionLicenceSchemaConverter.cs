@@ -1190,6 +1190,7 @@ public static class AbstractionLicenceSchemaConverter
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             aggregate,
                             agg,
+                            aggregate.ContainsLegalText ?? false,
                             ReasonPerspective.Aggregate,
                             out var likeness,
                             out var reasons))
@@ -1259,13 +1260,25 @@ public static class AbstractionLicenceSchemaConverter
                     }
                     
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            aggregate,
+                            agg,
+                            aggregate.ContainsLegalText ?? false,
+                            ReasonPerspective.Aggregate,
+                            out _,
+                            out _)))
                     {
                         var percentageLikeness = (int?)null;
                         AggregateDifference[] differenceReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                aggregate,
+                                agg,
+                                aggregate.ContainsLegalText ?? false,
+                                ReasonPerspective.Aggregate,
+                                out percentageLikeness,
+                                out differenceReasons));
 
                         var aggregateNeedsUpdating = false;
                         var isIdentical = percentageLikeness == 100 && differenceReasons.Length == 0;
@@ -1304,6 +1317,7 @@ public static class AbstractionLicenceSchemaConverter
                                 AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                                     aggregate,
                                     view.Item1!,
+                                    aggregate.ContainsLegalText ?? false,
                                     ReasonPerspective.View,
                                     out percentageLikeness,
                                     out differenceReasons);
@@ -1329,6 +1343,7 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                                 primary,
                                 aggregate,
+                                primary.ContainsLegalText ?? false,
                                 ReasonPerspective.View,
                                 out percentageLikeness,
                                 out differenceReasons);

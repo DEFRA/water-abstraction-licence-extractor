@@ -56,11 +56,13 @@ public static class AggregateViewHelper
         var issuedDocumentView = allViews
             .FirstOrDefault(t => t.Type == AggregateHelper.IssuedViewKey)
             .View;
-                    
-        aggregate.IssuedDocumentView = issuedDocumentView;
+        
         if (issuedDocumentView != null)
         {
+            aggregate.IssuedDocumentView = issuedDocumentView.Clone();
             aggregate.IsAsIssued = false;
+            aggregate.IssuedDocumentView.OtherLicenceViews = null;
+            aggregate.IssuedDocumentView.IssuedDocumentView = null;
         }
 
         var others = allViews
@@ -384,10 +386,12 @@ public static class AggregateViewHelper
                             var otherIsNewer = differenceReasons
                                 .Any(r => r.Name == AggregateDifferenceName.IsOlder);
 
+                            var isSameAge = matchingSourceAggregate.IssueDate == otherAggregate.IssueDate;
+                            
                             var otherHasAdditionalLinkedLicences = differenceReasons
                                 .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
 
-                            aggregateNeedsUpdating = otherIsNewer || otherHasAdditionalLinkedLicences;
+                            aggregateNeedsUpdating = otherIsNewer || (isSameAge && otherHasAdditionalLinkedLicences);
                         }
                     }
 

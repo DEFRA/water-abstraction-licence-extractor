@@ -1530,7 +1530,7 @@ public static class AbstractionLicenceSchemaConverter
         AggregateAssertions.AssertNoSharedAggregateInstances(allLicences);
         
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
-        AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
+        AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets, allLicences);
 
         AggregateViewHelper.SquashTwoLevelViews(allLicences);
         AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);

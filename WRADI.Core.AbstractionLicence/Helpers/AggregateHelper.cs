@@ -907,7 +907,9 @@ public static class AggregateHelper
         return returnList;
     }
 
-    public static void UpdateLicenceAggregatesFromLicenceSets(List<LicenceSet> licenceSets)
+    public static void UpdateLicenceAggregatesFromLicenceSets(
+        List<LicenceSet> licenceSets,
+        List<Licence> allLicences)
     {
         foreach (var licenceSet in licenceSets)
         {
@@ -1185,8 +1187,11 @@ public static class AggregateHelper
                                 newOtherLicenceViews.Add(newOther);
                                 
                                 existingMatch.OtherLicenceViews = newOtherLicenceViews.ToArray();
+                                existingMatch.Discrepancies = GetDiscrepanciesBetweenAggregateAndViews(
+                                    existingMatch,
+                                    licenceSetLicence,
+                                    allLicences);
                                 
-                                // TODO = set discrpeancies
                                 continue;
                             }
                             

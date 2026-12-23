@@ -23,7 +23,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             .Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Equal(2, licence.AbstractionLimits.Aggregates!.Length);
         Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![1].Id);
@@ -42,7 +43,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             .Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Single(licence.AbstractionLimits.Aggregates!);
         Assert.Equal(ownAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
@@ -66,7 +68,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Single(licence.AbstractionLimits.Aggregates!);
         Assert.Equal(setAggregate.Id, licence.AbstractionLimits.Aggregates![0].Id);
@@ -92,7 +95,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
         [
             LicenceSetBuilder.A().Containing(licence, donor).WithAggregateSets(setAggregate).Build()
-        ]);
+        ],
+        [licence, donor]);
 
         var synthesised = Assert.Single(licence.LinkedLicences);
         Assert.Equal("4/5/6", synthesised.LicenceNumber);
@@ -125,7 +129,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
         [
             LicenceSetBuilder.A().Containing(licence, donor).WithAggregateSets(setAggregate).Build()
-        ]);
+        ],
+        [licence, donor]);
 
         Assert.Single(licence.AbstractionLimits.Aggregates!);
         Assert.Equal("123--LLPO-456-C100", licence.AbstractionLimits.Aggregates![0].Id);
@@ -161,7 +166,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
                 .Containing(licence, donor)
                 .WithAggregateSets(setAggregate)
                 .Build()
-        ]);
+        ],
+        [licence, donor]);
 
         var synthesised = Assert.Single(licence.LinkedLicences);
         Assert.Equal("4/5/6", synthesised.LicenceNumber);
@@ -183,7 +189,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             .Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Same(ownAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
     }
@@ -195,7 +202,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).Build()],
+            [licence]);
 
         Assert.Same(ownAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
     }
@@ -208,7 +216,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
         var licence = LicenceBuilder.A().Numbered("1/2/3").Holding(ownAggregate).Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Same(ownAggregate, Assert.Single(licence.AbstractionLimits.Aggregates!));
     }
@@ -224,7 +233,8 @@ public class UpdateLicenceAggregatesFromLicenceSetsTests
             .Build();
 
         AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(
-            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()]);
+            [LicenceSetBuilder.A().Containing(licence).WithAggregateSets(setAggregate).Build()],
+            [licence]);
 
         Assert.Null(licence.AbstractionLimits.Aggregates);
     }

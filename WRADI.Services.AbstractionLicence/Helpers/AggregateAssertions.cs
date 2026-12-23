@@ -78,7 +78,10 @@ public static class AggregateAssertions
 
             foreach (var aggregate in licence.AbstractionLimits.Aggregates)
             {
-                var otherLicences = licences.Where(linqLicence => linqLicence.Id != licence.Id).ToList();
+                var otherLicences = licences
+                    .Where(linqLicence => linqLicence.LicenceNumber?.Value != licence.LicenceNumber?.Value)
+                    .ToList();
+                
                 var match = FindAggregateInstanceId(otherLicences, aggregate.InstanceId);
 
                 if (match.LicenceNumber != null)

@@ -1063,7 +1063,10 @@ public static class AggregateHelper
                             AggregateDifference[] reasons = [];
 
                             var allOtherAggregates = otherAggregates.ToList();
-                            allOtherAggregates.AddRange(licenceSetLicence.AbstractionLimits.Aggregates);
+                            allOtherAggregates.AddRange(licenceSetLicence.AbstractionLimits.Aggregates ?? []);
+                            allOtherAggregates.AddRange((licenceSetLicence.AbstractionLimits.Aggregates?
+                                .Select(agg => agg.IssuedDocumentView)
+                                .Where(idv => idv != null) ?? [])!);
 
                             allOtherAggregates = allOtherAggregates
                                 .GroupBy(agg => agg.Id)
@@ -1073,6 +1076,7 @@ public static class AggregateHelper
                             var sourceAggregateForLicence = allOtherAggregates.FirstOrDefault(
                                 agg => 
                                     agg.IsAsIssued != newAggregate.IsAsIssued
+                                    && agg.SourceLicenceNumber == licenceSetLicence.LicenceNumber?.Value
                                     && AreAggregatesSimilarEnoughToGroup(
                                         newAggregate,
                                         agg,

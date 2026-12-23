@@ -352,7 +352,7 @@ public static class AggregateViewHelper
                 foreach (var otherAggregate in otherAggregates)
                 {
                     int? percentageLikeness = null;
-                    AggregateDifference[] differenceReasons = [];
+                    AggregateDifference[] differenceReasons;
                     
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(

@@ -1372,7 +1372,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Length);
         Assert.Equal(AggregateDifferenceName.MissingLinkedLicences, licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Name);
         Assert.Single(licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details);
-        Assert.Equal("{0} is missing 1 licence (1/25/05/012, 1/25/03/031/R01) that is in {1}", licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Message);
+        Assert.Equal("{0} is missing 2 licences (1/25/05/012, 1/25/03/031/R01) that are in {1}", licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Message);
         Assert.Equal("12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-C14740000", licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Arguments[0]);
         Assert.Equal("12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-C14740000", licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Arguments[1]);
         Assert.Equal(AggregateDifferenceName.AdditionalLinkedLicences, licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[1].Name);
@@ -1588,7 +1588,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(3, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Length);
         Assert.Equal(AggregateDifferenceName.MissingLinkedLicences, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Name);
         Assert.Single(licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details);
-        Assert.Equal("{0} is missing 1 licence (1/25/05/012, 1/25/03/031/R01) that is in {1}", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Message);
+        Assert.Equal("{0} is missing 2 licences (1/25/05/012, 1/25/03/031/R01) that are in {1}", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Message);
         Assert.Equal("12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-C14740000", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Arguments[0]);
         Assert.Equal("12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-C14740000", licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[0].Details[0].Arguments[1]);
         Assert.Equal(AggregateDifferenceName.AdditionalLinkedLicences, licence1.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons[1].Name);

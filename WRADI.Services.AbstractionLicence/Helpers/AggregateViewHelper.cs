@@ -356,7 +356,7 @@ public static class AggregateViewHelper
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
-                            sourceAggregate.ContainsLegalText ?? false,
+                            true, // Skip this check here
                             ReasonPerspective.Aggregate,
                             out percentageLikeness,
                             out differenceReasons));
@@ -371,13 +371,24 @@ public static class AggregateViewHelper
                         
                     if (!isIdentical)
                     {
-                        var otherIsNewer = differenceReasons
-                            .Any(r => r.Name == AggregateDifferenceName.IsOlder);
+                        var canUse = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            matchingSourceAggregate,
+                            otherAggregate,
+                            matchingSourceAggregate.ContainsLegalText ?? false,
+                            ReasonPerspective.Aggregate,
+                            out percentageLikeness,
+                            out differenceReasons);
 
-                        var otherHasAdditionalLinkedLicences = differenceReasons
-                            .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
+                        if (canUse)
+                        {
+                            var otherIsNewer = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.IsOlder);
 
-                        aggregateNeedsUpdating = otherIsNewer || otherHasAdditionalLinkedLicences;
+                            var otherHasAdditionalLinkedLicences = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
+
+                            aggregateNeedsUpdating = otherIsNewer || otherHasAdditionalLinkedLicences;
+                        }
                     }
 
                     if (aggregateNeedsUpdating)

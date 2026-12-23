@@ -128,13 +128,15 @@ public static class AggregateHelper
         if (allSourceLicenceNumbers.Count != allOtherLicenceNumbers.Count)
         {
             var sourceHasMore = allSourceLicenceNumbers.Count > allOtherLicenceNumbers.Count;
-            var diff = allSourceLicenceNumbers.Count - allOtherLicenceNumbers.Count;
+            int diff;
 
             if (sourceHasMore)
             {
                 var additional = allSourceLicenceNumbers
                     .Where(ll => allOtherLicenceNumbers.Any(oll => oll == ll) == false)
                     .ToList() ?? [];
+
+                diff = additional.Count;
                 
                 var additionalStr = string.Join(", ", additional);
                 var isMultiple = diff != 1;
@@ -155,13 +157,15 @@ public static class AggregateHelper
                     .Where(ll => allSourceLicenceNumbers.Any(sll => sll == ll) == false)
                     .ToList() ?? [];
                 
+                diff = missing.Count;
+                
                 var missingStr = string.Join(", ", missing);
                 var isMultiple = Math.Abs(diff) != 1;
 
                 reasons.Add(AggregateDifference.Create(
                     AggregateDifferenceName.MissingLinkedLicences,
                     isMultiple
-                        ? $"{{0}} is missing {Math.Abs(diff)} licences ({missingStr}) that are in in {{1}}"
+                        ? $"{{0}} is missing {Math.Abs(diff)} licences ({missingStr}) that are in {{1}}"
                         : $"{{0}} is missing {Math.Abs(diff)} licence ({missingStr}) that is in {{1}}",
                     sourceAggregate,
                     otherAggregate
@@ -919,8 +923,8 @@ public static class AggregateHelper
                     continue;
                 }
 
-                var aggregateLicenceNumbers = aggregate.LinkedLicences!.ToList();
-                aggregateLicenceNumbers.Add(aggregate.SourceLicenceNumber!);
+                var aggregateLicenceNumbers = new List<string> { aggregate.SourceLicenceNumber! };
+                aggregateLicenceNumbers.AddRange(aggregate.LinkedLicences!);
 
                 foreach (var aggregateLicenceNumber in aggregateLicenceNumbers)
                 {
@@ -1043,7 +1047,7 @@ public static class AggregateHelper
                     foreach (var newAggregate in newAggregates)
                     {
                         var otherAggregates = newAggregates
-                            .Where(agg => agg != newAggregate)
+                            .Where(agg => agg.Id != newAggregate.Id)
                             .ToList();
 
                         var supersets = GetSupersets(newAggregate, otherAggregates);

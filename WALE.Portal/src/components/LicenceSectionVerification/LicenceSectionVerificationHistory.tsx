@@ -1,6 +1,7 @@
 import {type ReactNode, useState } from 'react';
 import { LicenceSectionVerification } from "../../api/generated/apiClient.ts";
 import { getVerificationTypeColor } from "../../utils/verificationUtils.ts";
+import { isSingleItemSection } from "../../utils/verificationSections.ts";
 import { CollapsibleItem } from './CollapsibleItem';
 import { waleApiClient } from "../../api/apiClient.ts";
 import { DeleteConfirmModal } from './DeleteConfirmModal';
@@ -22,7 +23,7 @@ export function LicenceSectionVerificationHistory({ verification, children, init
     const notes = verification.notes;
     const date = verification.createdDateTimeUtc ? new Date(verification.createdDateTimeUtc).toLocaleDateString() : 'N/A';
     const dateTime = verification.createdDateTimeUtc ? new Date(verification.createdDateTimeUtc).toLocaleString() : 'N/A';
-    const itemId = verification.licenceSectionItemId;
+    const itemId = isSingleItemSection(verification.licenceSectionName) ? undefined : verification.licenceSectionItemId;
 
     const isDeleted = !!verification.deletedDateTimeUtc;
     const deletedLabel = isDeleted ? `Deleted ${new Date(verification.deletedDateTimeUtc!).toLocaleString()}` : null;
@@ -90,6 +91,7 @@ export function LicenceSectionVerificationHistory({ verification, children, init
                             <>
                                 Imported at: {importedDateTime}<br/>
                                 Imported into process run: {verification.processRunId}<br/>
+                                {verification.importNotes && (<>Import notes: {verification.importNotes}<br/></>)}
                             </>
                         )}
                     </div>

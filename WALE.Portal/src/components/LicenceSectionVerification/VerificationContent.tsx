@@ -144,7 +144,6 @@ export function VerificationContent({ licence, currentLicence, processRunId, onJ
                     </LicenceSection>
                     <LicenceSection
                         title="Definition of Year"
-                        singleItem={true}
                         licenceFileId={licence.dmsFileId!}
                         sourceLicenceNumber={sourceLicenceNumber ?? ''}
                         processRunId={processRunId}

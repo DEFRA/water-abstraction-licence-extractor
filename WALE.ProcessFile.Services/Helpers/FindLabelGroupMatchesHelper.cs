@@ -672,7 +672,7 @@ public static class FindLabelGroupMatchesHelper
                     singleValueWanted);
                 
                 result.Results.AddRange(additionalResults.Results);
-                result.Results = FilterDownResults(result.Results, request.label);
+                result.Results = FilterDownResults(result.Results, request.label, request.siblingMatches);
             }
             
             if (result.Continue)
@@ -702,7 +702,7 @@ public static class FindLabelGroupMatchesHelper
                 break;
             }
 
-            returnList = FilterDownResults(returnList, request.label);
+            returnList = FilterDownResults(returnList, request.label, request.siblingMatches);
             
             if (result.NewPartialLine != null)
             {
@@ -1553,7 +1553,44 @@ public static class FindLabelGroupMatchesHelper
             .ToDictionary(x => x.Position, x => x.ResultIfMatched);
     }
     
-    private static List<LabelGroupResult> FilterDownResults(List<LabelGroupResult> returnList, LabelToMatch? label)
+    private static int Position(LabelGroupResult result)
+        => (result.LabelStartPageNumber * 1000) + result.LabelStartLineNumber;
+
+    // A licence can hold the same section twice - the schedule in force and the one that replaces
+    // it on expiry - and the copies carry different values.
+    internal static List<LabelGroupResult> PreferMatchesNearestGroup(
+        List<LabelGroupResult> returnList,
+        LabelToMatch? label,
+        IReadOnlyList<LabelGroupResult>? siblingMatches)
+    {
+        var groupName = label?.PreferMatchesNearestLabelGroup;
+
+        if (string.IsNullOrEmpty(groupName) || siblingMatches == null || returnList.Count < 2)
+        {
+            return returnList;
+        }
+
+        var anchors = siblingMatches
+            .Where(sibling => sibling.LabelGroupName == groupName)
+            .Select(Position)
+            .ToList();
+
+        if (anchors.Count == 0)
+        {
+            return returnList;
+        }
+
+        var nearest = returnList
+            .OrderBy(result => anchors.Min(anchor => Math.Abs(Position(result) - anchor)))
+            .First();
+
+        return [nearest];
+    }
+
+    private static List<LabelGroupResult> FilterDownResults(
+        List<LabelGroupResult> returnList,
+        LabelToMatch? label,
+        IReadOnlyList<LabelGroupResult>? siblingMatches = null)
     {
         // De-dupe exact matches
         returnList = returnList
@@ -1563,6 +1600,8 @@ public static class FindLabelGroupMatchesHelper
             .Select(x => x.OrderByDescending(y => y.MatchedLabel?.TextToMatch?.FirstOrDefault()?.Text == "[START_OF_BLOCK]" ? 0 : 1).First())
             .ToList();
         
+        returnList = PreferMatchesNearestGroup(returnList, label, siblingMatches);
+
         var ifMultiplePreferLast = label!.TextToMatch?.FirstOrDefault()?.IfMultiplePreferLast ?? false;
         var ifMultiplePreferLongest =
             label.TextToMatch?.FirstOrDefault()?.IfMultiplePreferLongest ?? false;
@@ -1637,7 +1676,7 @@ public static class FindLabelGroupMatchesHelper
                 };
             }
 
-            var deDupedResults = FilterDownResults(results, request.label);
+            var deDupedResults = FilterDownResults(results, request.label, request.siblingMatches);
             returnList.AddRange(deDupedResults);
             
             return new ExpressionResult

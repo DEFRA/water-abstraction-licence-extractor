@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using CsvHelper;
+using CsvHelper.Configuration;
 using WALE.ProcessFile.Core.Helpers;
 
 namespace WALE.Tools.Helpers;
@@ -107,7 +108,21 @@ public static class ToolHelper
     /// <param name="data"></param>
     /// <typeparam name="T"></typeparam>
     /// <returns>Returns CSV bytes.</returns>
-    public static async Task<byte[]> CreateCsvAsync<T>(IEnumerable<T> data)
+    public static Task<byte[]> CreateCsvAsync<T>(IEnumerable<T> data) =>
+        CreateCsvAsync(data, _ => { });
+
+    /// <summary>
+    /// Create and returns CSV bytes, using the given class map to choose and order columns.
+    /// </summary>
+    /// <param name="data"></param>
+    /// <typeparam name="T"></typeparam>
+    /// <typeparam name="TMap">Class map to register on the writer.</typeparam>
+    /// <returns>Returns CSV bytes.</returns>
+    public static Task<byte[]> CreateCsvAsync<T, TMap>(IEnumerable<T> data)
+        where TMap : ClassMap<T> =>
+        CreateCsvAsync(data, csv => csv.Context.RegisterClassMap<TMap>());
+
+    private static async Task<byte[]> CreateCsvAsync<T>(IEnumerable<T> data, Action<CsvWriter> configure)
     {
         await using var memoryStream = new MemoryStream();
 
@@ -119,6 +134,7 @@ public static class ToolHelper
                          writer,
                          new CultureInfo("en-GB")))
         {
+            configure(csv);
             await csv.WriteRecordsAsync(data);
             await writer.FlushAsync();
         }

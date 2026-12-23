@@ -36,6 +36,30 @@ public class TimePeriod
         }
     }
 
+    public override string ToString()
+    {
+        var start = DescribeDate(Start, StartDate);
+        var end = DescribeDate(End, EndDate);
+
+        if (start == null && end == null)
+        {
+            return PeriodType?.ToString() ?? "N/A";
+        }
+
+        return $"{start ?? "N/A"} to {end ?? "N/A"}";
+    }
+
+    private static string? DescribeDate(PartialDate? date, string? text)
+    {
+        if (!string.IsNullOrWhiteSpace(text) && (date == null || date.GetProblems().Count > 0))
+        {
+            return text.Trim();
+        }
+
+        var formatted = date?.ToString();
+        return string.IsNullOrEmpty(formatted) ? null : formatted;
+    }
+
     private static List<string> GetDateProblems(string? text, PartialDate? date)
     {
         if (date != null)

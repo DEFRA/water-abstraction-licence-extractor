@@ -2,6 +2,8 @@ import {useState, useEffect} from 'react';
 import {LicenceDetailResponse, LicenceSectionVerification} from "../api/generated/apiClient.ts";
 import {waleApiClient} from "../api/apiClient";
 import {LICENCE_QUEUES} from "../utils/licenceQueues";
+import {dashesIfNullOrEmpty} from "../utils/formatting.ts";
+import {isSingleItemSection} from "../utils/verificationSections.ts";
 
 interface LicenceLookupPanelProps {
     licenceNumber: string;
@@ -103,7 +105,7 @@ export default function LicenceLookupPanel({licenceNumber, onClear, onLookUp}: L
                                             <tr key={verification.licenceSectionVerificationId}>
                                                 <td style={{padding: '1px 8px'}}>{formatDate(verification.createdDateTimeUtc)}</td>
                                                 <td style={{padding: '1px 8px'}}>{verification.licenceSectionName}</td>
-                                                <td style={{padding: '1px 8px'}}>{verification.licenceSectionItemId}</td>
+                                                <td style={{padding: '1px 8px'}}>{dashesIfNullOrEmpty(isSingleItemSection(verification.licenceSectionName) ? undefined : verification.licenceSectionItemId)}</td>
                                                 <td style={{padding: '1px 8px'}}>{verification.verificationType}</td>
                                                 <td style={{padding: '1px 8px'}}>{verification.notes}</td>
                                                 <td style={{padding: '1px 8px'}}>
@@ -111,6 +113,7 @@ export default function LicenceLookupPanel({licenceNumber, onClear, onLookUp}: L
                                                         <>
                                                             {formatDate(verification.importedDateTimeUtc)}
                                                             {verification.importedFromProcessRunId && <> from PR {verification.importedFromProcessRunId}</>}
+                                                            {verification.importNotes && <><br/>{verification.importNotes}</>}
                                                         </>
                                                     )}
                                                 </td>

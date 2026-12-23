@@ -3060,7 +3060,8 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                created_date_time_utc AS CreatedDateTimeUtc,
                                deleted_date_time_utc AS DeletedDateTimeUtc,
                                imported_date_time_utc AS ImportedDateTimeUtc,
-                               imported_from_process_run_id AS ImportedFromProcessRunId
+                               imported_from_process_run_id AS ImportedFromProcessRunId,
+                               import_notes AS ImportNotes
                            FROM licence_section_verification
                            WHERE licence_file_id = @LicenceFileId
                              AND source_licence_number = @SourceLicenceNumber
@@ -3093,7 +3094,8 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                created_date_time_utc AS CreatedDateTimeUtc,
                                deleted_date_time_utc AS DeletedDateTimeUtc,
                                imported_date_time_utc AS ImportedDateTimeUtc,
-                               imported_from_process_run_id AS ImportedFromProcessRunId
+                               imported_from_process_run_id AS ImportedFromProcessRunId,
+                               import_notes AS ImportNotes
                            FROM licence_section_verification
                            WHERE process_run_id <= @MaxProcessRunId
                              AND deleted_date_time_utc IS NULL
@@ -4175,6 +4177,9 @@ private async Task<
             verification_item.licence_section_item_id
                 AS LicenceSectionItemId,
 
+            verification_item.display_value
+                AS DisplayValue,
+
             verification_item.verification_types
                 AS VerificationTypes,
             
@@ -4242,6 +4247,9 @@ private async Task<
                                 {
                                     LicenceSectionItemId =
                                         row.LicenceSectionItemId!,
+
+                                    DisplayValue =
+                                        row.DisplayValue,
 
                                     VerificationTypes =
                                         row.VerificationTypes ?? [],

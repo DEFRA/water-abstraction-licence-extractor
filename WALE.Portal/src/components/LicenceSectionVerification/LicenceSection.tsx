@@ -1,6 +1,7 @@
 import {type ReactElement, useState, useRef, cloneElement} from 'react';
 import { LicenceSectionVerification, OutputListDataItem } from '../../api/generated/apiClient';
 import { waleApiClient } from '../../api/apiClient';
+import { isSingleItemSection } from '../../utils/verificationSections';
 import { CollapsibleItem } from './CollapsibleItem';
 
 // This ensures that all known properties are included in the JSON string.
@@ -86,7 +87,6 @@ export interface LicenceSectionBodyProps {
 interface LicenceSectionProps {
     title: string;
     itemType?: string;
-    singleItem?: boolean;
     children: ReactElement<LicenceSectionBodyProps>;
     initialOpen?: boolean;
     licenceFileId: string;
@@ -98,8 +98,9 @@ interface LicenceSectionProps {
     onOpenReport?: (fileId: string, licenceId: number, matchesResultId: number) => void;
 }
 
-export function LicenceSection({ title, itemType, singleItem = false, children, initialOpen = false, licenceFileId, sourceLicenceNumber, processRunId, onRefresh, onVerified, outputListDataItem, onOpenReport }: LicenceSectionProps) {
+export function LicenceSection({ title, itemType, children, initialOpen = false, licenceFileId, sourceLicenceNumber, processRunId, onRefresh, onVerified, outputListDataItem, onOpenReport }: LicenceSectionProps) {
     const [resetKey, setResetKey] = useState(0);
+    const singleItem = isSingleItemSection(title);
     const bodyRef = useRef<ILicenceSectionBody>(null);
 
     const [showVerificationPrompt, setShowVerificationPrompt] = useState(false);

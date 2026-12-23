@@ -19,7 +19,7 @@ public class LicenceNumberHelperContainsOtherTests
         string licenceNumber2)
     {
         Assert.True(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 licenceNumber1, licenceNumber2, Anglian));
     }
 
@@ -31,7 +31,7 @@ public class LicenceNumberHelperContainsOtherTests
         string licenceNumber2)
     {
         Assert.False(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 licenceNumber1, licenceNumber2, Anglian));
     }
 
@@ -39,7 +39,7 @@ public class LicenceNumberHelperContainsOtherTests
     public void WhenBothSidesAreTheSameRevision_ThenTheyAreTheSameLicence()
     {
         Assert.True(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 "4/29/10/174/R01", "4/29/10/174/R01", Anglian));
     }
 
@@ -50,7 +50,7 @@ public class LicenceNumberHelperContainsOtherTests
     public void WhenTheSameRevisionIsWrittenR1AndR01_ThenTheyDoNotMatch()
     {
         Assert.False(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 "4/29/10/174/R1", "4/29/10/174/R01", Anglian));
     }
 
@@ -58,7 +58,7 @@ public class LicenceNumberHelperContainsOtherTests
     public void WhenNeitherContainsTheOther_ThenTheyAreDifferentLicences()
     {
         Assert.False(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 "4/29/10/174", "5/29/10/174", Anglian));
     }
 
@@ -68,10 +68,10 @@ public class LicenceNumberHelperContainsOtherTests
     public void WhenOneSideIsMissing_ThenThereIsNoMatch(string? missing)
     {
         Assert.False(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 "4/29/10/174", missing, Anglian));
         Assert.False(
-            LicenceNumberHelper.ContainsOther(
+            LicenceHelper.ContainsOther(
                 missing, "4/29/10/174", Anglian));
     }
 }

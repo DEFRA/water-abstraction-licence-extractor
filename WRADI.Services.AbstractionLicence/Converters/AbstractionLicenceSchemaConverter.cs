@@ -365,13 +365,13 @@ public static class AbstractionLicenceSchemaConverter
             var paddedAllDocumentLinkedLicenceNumber =
                 FormattingHelper.FormatLicenceNumber(anywhereInDocumentLinkedLicence.LicenceNumber, regionCode);
 
-            if (LicenceNumberHelper.ContainsOther(licenceNumber, paddedAllDocumentLinkedLicenceNumber, regionCode))
+            if (LicenceHelper.ContainsOther(licenceNumber, paddedAllDocumentLinkedLicenceNumber, regionCode))
             {
                 continue;
             }
 
             var found = linkedLicences
-                .Any(linkedLicence => LicenceNumberHelper.ContainsOther(
+                .Any(linkedLicence => LicenceHelper.ContainsOther(
                     paddedAllDocumentLinkedLicenceNumber,
                     linkedLicence.LicenceNumber,
                     regionCode));
@@ -399,7 +399,7 @@ public static class AbstractionLicenceSchemaConverter
                                 }
                             ) == true;
 
-                        return onlyInLicenceHistory && LicenceNumberHelper.ContainsOther(
+                        return onlyInLicenceHistory && LicenceHelper.ContainsOther(
                             paddedAllDocumentLinkedLicenceNumber,
                             paddedLinkedLicenceNumber,
                             regionCode);
@@ -416,7 +416,7 @@ public static class AbstractionLicenceSchemaConverter
             }
 
             var licenceContainsOther = linkedLicences
-                .Where(linkedLicence2 => LicenceNumberHelper.ContainsOther(
+                .Where(linkedLicence2 => LicenceHelper.ContainsOther(
                     linkedLicence2.LicenceNumber,
                     anywhereInDocumentLinkedLicence.LicenceNumber,
                     regionCode))
@@ -825,7 +825,7 @@ public static class AbstractionLicenceSchemaConverter
 
         uniqueLinkedLicences = uniqueLinkedLicences
             .Where(linkedLicence =>
-                !LicenceNumberHelper.ContainsOther(
+                !LicenceHelper.ContainsOther(
                     licenceNumber,
                     linkedLicence.linkedLicence.LicenceNumber,
                     linkedLicence.regionId))
@@ -836,7 +836,7 @@ public static class AbstractionLicenceSchemaConverter
         foreach (var linkedLicence in uniqueLinkedLicences)
         {
             if (newLinkedLicences.Any(newLinkedLicence =>
-                    LicenceNumberHelper.ContainsOther(
+                    LicenceHelper.ContainsOther(
                         newLinkedLicence.LicenceNumber,
                         linkedLicence.linkedLicence.LicenceNumber,
                         linkedLicence.linkedLicence.RegionId ?? 0)))
@@ -1190,6 +1190,7 @@ public static class AbstractionLicenceSchemaConverter
                         if (!AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             aggregate,
                             agg,
+                            aggregate.ContainsLegalText ?? false,
                             ReasonPerspective.Aggregate,
                             out var likeness,
                             out var reasons))
@@ -1238,13 +1239,20 @@ public static class AbstractionLicenceSchemaConverter
                     .Where(ls => ls.LicenceSetType == LicenceSetType.LicencesGroupedByAbstractionLimits)
                     .ToList();
                 
-                if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(licenceSet, ls, out _, out _)))
-                {
-                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
+                if (returnLimitsLicenceSets.Any(ls => LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
                         licenceSet,
                         ls,
+                        aggregate.ContainsLegalText ?? false,
                         out _,
-                        out _));
+                        out _)))
+                {
+                    var matchingLicenceSet = returnLimitsLicenceSets.First(ls => 
+                        LicenceSetHelper.AreLicenceSetsSimilarEnoughToGroup(
+                            licenceSet,
+                            ls,
+                            aggregate.ContainsLegalText ?? false,
+                            out _,
+                            out _));
                     
                     if (matchingLicenceSet.AggregateSets == null)
                     {
@@ -1252,13 +1260,25 @@ public static class AbstractionLicenceSchemaConverter
                     }
                     
                     if (matchingLicenceSet.AggregateSets.Any(
-                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out _, out _)))
+                        agg => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            aggregate,
+                            agg,
+                            aggregate.ContainsLegalText ?? false,
+                            ReasonPerspective.Aggregate,
+                            out _,
+                            out _)))
                     {
                         var percentageLikeness = (int?)null;
                         AggregateDifference[] differenceReasons = [];
                         
                         var primary = matchingLicenceSet.AggregateSets.First(agg =>
-                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(aggregate, agg, ReasonPerspective.Aggregate, out percentageLikeness, out differenceReasons));
+                            AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                                aggregate,
+                                agg,
+                                aggregate.ContainsLegalText ?? false,
+                                ReasonPerspective.Aggregate,
+                                out percentageLikeness,
+                                out differenceReasons));
 
                         var aggregateNeedsUpdating = false;
                         var isIdentical = percentageLikeness == 100 && differenceReasons.Length == 0;
@@ -1297,6 +1317,7 @@ public static class AbstractionLicenceSchemaConverter
                                 AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                                     aggregate,
                                     view.Item1!,
+                                    aggregate.ContainsLegalText ?? false,
                                     ReasonPerspective.View,
                                     out percentageLikeness,
                                     out differenceReasons);
@@ -1322,6 +1343,7 @@ public static class AbstractionLicenceSchemaConverter
                             AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                                 primary,
                                 aggregate,
+                                primary.ContainsLegalText ?? false,
                                 ReasonPerspective.View,
                                 out percentageLikeness,
                                 out differenceReasons);
@@ -1505,8 +1527,10 @@ public static class AbstractionLicenceSchemaConverter
                 $"INFO - {nameof(AbstractionLicenceSchemaConverter)} - AddIncomingLinksAsync took {duration}ms");
         }
 
+        AggregateAssertions.AssertNoSharedAggregateInstances(allLicences);
+        
         returnLicenceSets = EnrichAndGroupLicenceSets(returnLicenceSets);
-        AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets);
+        AggregateHelper.UpdateLicenceAggregatesFromLicenceSets(returnLicenceSets, allLicences);
 
         AggregateViewHelper.SquashTwoLevelViews(allLicences);
         AggregateViewHelper.SquashTwoLevelViews(returnLicenceSets);
@@ -1615,6 +1639,7 @@ public static class AbstractionLicenceSchemaConverter
         AggregateHelper.SortAggregatesAlphabetically(returnLicenceSets, allLicences);
         returnLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(returnLicenceSets);
         AggregateHelper.SortLicencesInLicenceSetsAlphabetically(returnLicenceSets);
+        LicenceHelper.SortLinkedLicencesInLicencesAlphabetically(allLicences);
         
         return returnLicenceSets;
     }
@@ -3504,7 +3529,7 @@ public static class AbstractionLicenceSchemaConverter
                     linkedLicence.LicenceNumber!,
                     regionCode) != false)
             .Where(linkedLicence =>
-                !LicenceNumberHelper.ContainsOther(
+                !LicenceHelper.ContainsOther(
                     licenceNumber,
                     linkedLicence.LicenceNumber,
                     regionCode))
@@ -5456,7 +5481,8 @@ public static class AbstractionLicenceSchemaConverter
         AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
         distinctLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(distinctLicenceSets);
         AggregateHelper.SortLicencesInLicenceSetsAlphabetically(distinctLicenceSets);
-
+        LicenceHelper.SortLinkedLicencesInLicencesAlphabetically(allLicencesIncludingDuplicates);
+        
         return distinctLicenceSets;
     }
 

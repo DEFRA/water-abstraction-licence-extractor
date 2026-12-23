@@ -67,7 +67,33 @@ public static class AggregateAssertions
         }
     }
 
-    public static void AssertNoMultipleLevelViews(IEnumerable<Licence> licences)
+    public static void AssertNoSharedAggregateInstances(List<Licence> licences)
+    {
+        foreach (var licence in licences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates)
+            {
+                var otherLicences = licences
+                    .Where(linqLicence => linqLicence.LicenceNumber?.Value != licence.LicenceNumber?.Value)
+                    .ToList();
+                
+                var match = FindAggregateInstanceId(otherLicences, aggregate.InstanceId);
+
+                if (match.LicenceNumber != null)
+                {
+                    throw new Exception($"Shared aggregate instance found in licence {match.LicenceNumber}. " +
+                        $"Clone() command is missing somewhere");
+                }
+            }
+        }
+    }
+    
+    public static void AssertNoMultipleLevelViews(List<Licence> licences)
     {
         foreach (var licence in licences)
         {
@@ -92,18 +118,58 @@ public static class AggregateAssertions
 
                     if (view.OtherLicenceViews.Length >= 1)
                     {
-                        throw new Exception("Multi level view detected");
+                        throw new Exception($"OtherLicenceView contains child OtherLicenceViews. " +
+                            $"Detected in view {view.Id} of aggregate {aggregate.Id} in licence {licence.Id}");
                     }
                 }
             }
         }
     }
 
+    private static (string? LicenceNumber, string? AggregateId) FindAggregateInstanceId(
+        IEnumerable<Licence> licences,
+        Guid instanceId)
+    {
+        foreach (var licence in licences)
+        {
+            if (licence.AbstractionLimits.Aggregates == null)
+            {
+                continue;
+            }
+
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates)
+            {
+                if (aggregate.InstanceId == instanceId)
+                {
+                    return (licence.LicenceNumber?.Value, aggregate.Id);
+                }
+
+                if (aggregate.IssuedDocumentView?.InstanceId == instanceId)
+                {
+                    return (licence.LicenceNumber?.Value, aggregate.Id);
+                }
+
+                if (aggregate.OtherLicenceViews != null)
+                {
+                    foreach (var view in aggregate.OtherLicenceViews!)
+                    {
+                        if (view.InstanceId == instanceId)
+                        {
+                            return (licence.LicenceNumber?.Value, aggregate.Id);
+                        }
+                    }
+                }
+            }
+        }
+
+        return (null, null);
+    }
+
     public static void AssertNoMultipleLevelViews(IEnumerable<LicenceSet> licenceSets)
     {
         foreach (var licenceSet in licenceSets)
         {
-            AssertNoMultipleLevelViews(licenceSet.Licences);
+            AssertNoMultipleLevelViews(licenceSet.Licences.ToList());
             
             if (licenceSet.AggregateSets == null)
             {

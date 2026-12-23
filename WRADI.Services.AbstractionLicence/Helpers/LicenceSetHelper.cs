@@ -99,6 +99,7 @@ public static class LicenceSetHelper
                 if (AreLicenceSetsSimilarEnoughToGroup(
                     aggregate.LicenceSetId!,
                     originalLicenceSetId,
+                    aggregate.ContainsLegalText ?? false,
                     out _,
                     out _))
                 {
@@ -264,44 +265,68 @@ public static class LicenceSetHelper
     private static bool AreLicenceSetsSimilarEnoughToGroup(
         string sourceLicenceSetId,
         string otherLicenceSetId,
+        bool containsLegalText,
         out int? percentageLikeness,
         out LicenceSetDifference[] reasons)
     {
-        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSetId, otherLicenceSetId);
+        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(
+            sourceLicenceSetId,
+            otherLicenceSetId,
+            containsLegalText);
+
         const int similarCutoff = 90;
-        
         return percentageLikeness >= similarCutoff;
     }
     
     public static bool AreLicenceSetsSimilarEnoughToGroup(
         LicenceSet sourceLicenceSet,
         LicenceSet otherLicenceSet,
+        bool containsLegalText,
         out int? percentageLikeness,
         out LicenceSetDifference[] reasons)
     {
-        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(sourceLicenceSet, otherLicenceSet);
+        (percentageLikeness, reasons) = CalculateLicenceSetSimilarity(
+            sourceLicenceSet,
+            otherLicenceSet,
+            containsLegalText);
+        
         const int similarCutoff = 90;
         
         return percentageLikeness >= similarCutoff;
     }
 
-    private static bool AreLicenceNumbersEssentiallyEqual(string licence1, string licence2)
+    private static bool AreLicenceNumbersEssentiallyEqual(string licence1, string licence2, bool containsLegalText)
     {
+        if (!containsLegalText)
+        {
+            return licence1 == licence2;
+        }
+        
         return LicenceNumberWithoutRPart(licence1) == LicenceNumberWithoutRPart(licence2); 
     }
     
-    private static bool AreLicenceNumbersEssentiallyEqual(Licence licence1, Licence licence2)
+    private static bool AreLicenceNumbersEssentiallyEqual(Licence licence1, Licence licence2, bool containsLegalText)
     {
         if (licence1.LicenceVersion.History == null || licence2.LicenceVersion.History == null)
         {
+            if (!containsLegalText)
+            {
+                return licence1.LicenceNumber?.Value == licence2.LicenceNumber?.Value;
+            }
+            
             return LicenceNumberWithoutRPart(licence1.LicenceNumber?.Value)
-                == LicenceNumberWithoutRPart(licence2.LicenceNumber?.Value);            
+                == LicenceNumberWithoutRPart(licence2.LicenceNumber?.Value);
         }
         
         // TODO should check history part here
-        
+
+        if (!containsLegalText)
+        {
+            return licence1.LicenceNumber?.Value == licence2.LicenceNumber?.Value;
+        }
+
         return LicenceNumberWithoutRPart(licence1.LicenceNumber?.Value)
-               == LicenceNumberWithoutRPart(licence2.LicenceNumber?.Value); 
+            == LicenceNumberWithoutRPart(licence2.LicenceNumber?.Value);
     }
 
     private static string? LicenceNumberWithoutRPart(string? licenceNumber)
@@ -317,17 +342,18 @@ public static class LicenceSetHelper
 
     private static (int PercentageLikeness, LicenceSetDifference[] Reasons) CalculateLicenceSetSimilarity(
         string sourceLicenceSetId,
-        string otherLicenceSetId)
+        string otherLicenceSetId,
+        bool containsLegalText)
     {
         var sourceLicenceNumbers = sourceLicenceSetId[3..].Split("-");
         var otherLicenceNumbers = otherLicenceSetId[3..].Split("-");
         
         var additional = sourceLicenceNumbers
-            .Where(ln => otherLicenceNumbers.Any(oln => AreLicenceNumbersEssentiallyEqual(ln, oln)) == false)
+            .Where(ln => otherLicenceNumbers.Any(oln => AreLicenceNumbersEssentiallyEqual(ln, oln, containsLegalText)) == false)
             .ToList();
 
         var missing = otherLicenceNumbers
-            .Where(ln => sourceLicenceNumbers.Any(sln => AreLicenceNumbersEssentiallyEqual(ln, sln)) == false)
+            .Where(ln => sourceLicenceNumbers.Any(sln => AreLicenceNumbersEssentiallyEqual(ln, sln, containsLegalText)) == false)
             .ToList();
 
         if (sourceLicenceNumbers.Length == 1 && additional.Count == 1 && missing.Count == 1)
@@ -395,8 +421,11 @@ public static class LicenceSetHelper
 
     private static (int PercentageLikeness, LicenceSetDifference[] Reasons) CalculateLicenceSetSimilarity(
         LicenceSet sourceLicenceSet,
-        LicenceSet otherLicenceSet)
+        LicenceSet otherLicenceSet,
+        bool containsLegalText)
     {
+        // TODO stuff with contains legal text
+        
         if (sourceLicenceSet.LicenceSetType != otherLicenceSet.LicenceSetType)
         {
             return (0, [
@@ -412,12 +441,14 @@ public static class LicenceSetHelper
         }
         
         var additional = sourceLicenceSet.Licences
-            .Where(ll => otherLicenceSet.Licences.Any(oll => AreLicenceNumbersEssentiallyEqual(oll, ll)) == false)
+            .Where(ll => otherLicenceSet.Licences.Any(oll =>
+                AreLicenceNumbersEssentiallyEqual(oll, ll, containsLegalText)) == false)
             .Select(ll => ll.LicenceNumber?.Value)
             .ToList();
 
         var missing = otherLicenceSet.Licences
-            .Where(ll => sourceLicenceSet.Licences.Any(sll => AreLicenceNumbersEssentiallyEqual(sll, ll)) == false)
+            .Where(ll => sourceLicenceSet.Licences.Any(sll =>
+                AreLicenceNumbersEssentiallyEqual(sll, ll, containsLegalText)) == false)
             .Select(ll => ll.LicenceNumber?.Value)
             .ToList();
 

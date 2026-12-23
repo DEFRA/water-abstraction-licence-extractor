@@ -961,9 +961,9 @@ public class AzureAiServicesDocumentIntelligenceOcrPdfTests(FirstNamesFixture fi
 
         var agreedSchemaLicence = agreedSchemaLicenceGroup.Last().Licences[1];
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
-        Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
-        Assert.Equal("25/68/3/76", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
-        Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("25/68/3/76", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
+        Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
     }
     
     [Fact]

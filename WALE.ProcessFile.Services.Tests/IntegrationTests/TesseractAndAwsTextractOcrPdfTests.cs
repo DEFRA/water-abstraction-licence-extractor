@@ -279,9 +279,9 @@ public class TesseractAndAwsTextractOcrPdfTests(SingletonAwsTextractFixture text
 
         var agreedSchemaLicence = licenceSets.Last().Licences[1];
         Assert.Equal(3, agreedSchemaLicence.LinkedLicences.Length);
-        Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
-        Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
-        Assert.Equal("25/68/3/76", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("25/68/5/9", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
+        Assert.Equal("25/69/3/91", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("25/68/3/76", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
     }
     
     [Fact]
@@ -544,15 +544,15 @@ public class TesseractAndAwsTextractOcrPdfTests(SingletonAwsTextractFixture text
         
         Assert.Equal(10, agreedSchemaLicence.LinkedLicences.Length);
         Assert.Equal("1/23/05/001", agreedSchemaLicence.LinkedLicences[0].LicenceNumber);
-        Assert.Equal("1/25/05/002", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
-        Assert.Equal("1/25/05/005", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
-        Assert.Equal("1/25/05/008", agreedSchemaLicence.LinkedLicences[3].LicenceNumber);
-        Assert.Equal("1/25/05/004", agreedSchemaLicence.LinkedLicences[4].LicenceNumber);
+        Assert.Equal("1/24/05/001", agreedSchemaLicence.LinkedLicences[1].LicenceNumber);
+        Assert.Equal("1/25/01/004", agreedSchemaLicence.LinkedLicences[2].LicenceNumber);
+        Assert.Equal("1/25/05/001", agreedSchemaLicence.LinkedLicences[3].LicenceNumber);
+        Assert.Equal("1/25/05/002", agreedSchemaLicence.LinkedLicences[4].LicenceNumber);
         Assert.Equal("1/25/05/003", agreedSchemaLicence.LinkedLicences[5].LicenceNumber);
-        Assert.Equal("1/25/05/007", agreedSchemaLicence.LinkedLicences[6].LicenceNumber);
-        Assert.Equal("1/25/05/001", agreedSchemaLicence.LinkedLicences[7].LicenceNumber);
-        Assert.Equal("1/24/05/001", agreedSchemaLicence.LinkedLicences[8].LicenceNumber);
-        Assert.Equal("1/25/01/004", agreedSchemaLicence.LinkedLicences[9].LicenceNumber);
+        Assert.Equal("1/25/05/004", agreedSchemaLicence.LinkedLicences[6].LicenceNumber);
+        Assert.Equal("1/25/05/005", agreedSchemaLicence.LinkedLicences[7].LicenceNumber);
+        Assert.Equal("1/25/05/007", agreedSchemaLicence.LinkedLicences[8].LicenceNumber);
+        Assert.Equal("1/25/05/008", agreedSchemaLicence.LinkedLicences[9].LicenceNumber);
         
         Assert.Equal(new DateTime(1966, 03, 10), agreedSchemaLicence.LicenceVersion.IssueDate);
     }

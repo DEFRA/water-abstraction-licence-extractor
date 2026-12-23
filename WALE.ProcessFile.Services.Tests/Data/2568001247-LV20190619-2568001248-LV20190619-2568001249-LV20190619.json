@@ -19,7 +19,7 @@
           "differences": [
             {
               "name": "DifferentOrderOnly",
-              "detail": [
+              "details": [
                 {
                   "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                   "arguments": []
@@ -81,7 +81,7 @@
           "differences": [
             {
               "name": "DifferentOrderOnly",
-              "detail": [
+              "details": [
                 {
                   "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                   "arguments": []
@@ -337,7 +337,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []
@@ -399,7 +399,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []
@@ -760,7 +760,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []
@@ -822,7 +822,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []
@@ -1183,7 +1183,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []
@@ -1245,7 +1245,7 @@
                 "differences": [
                   {
                     "name": "DifferentOrderOnly",
-                    "detail": [
+                    "details": [
                       {
                         "message": "Aggregates are the same (only different by the perspective of which licence they were found in)",
                         "arguments": []

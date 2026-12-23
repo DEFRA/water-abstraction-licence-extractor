@@ -1,9 +1,25 @@
 using WALE.ProcessFile.Core.Helpers;
+using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
-public static class LicenceNumberHelper
+public static class LicenceHelper
 {
+    public static void SortLinkedLicencesInLicencesAlphabetically(List<Licence> licences)
+    {
+        foreach (var licence in licences)
+        {
+            SortLinkedLicencesInLicenceAlphabetically(licence);
+        }
+    }
+
+    private static void SortLinkedLicencesInLicenceAlphabetically(Licence licence)
+    {
+        licence.LinkedLicences = licence.LinkedLicences
+            .OrderBy(ll => ll.LicenceNumber)
+            .ToArray();
+    }
+    
     public static bool ContainsOther(
         string? licenceNumber1,
         string? licenceNumber2,

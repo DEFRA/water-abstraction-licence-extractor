@@ -429,7 +429,7 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceSets[0].LicenceSetType);
         Assert.Equal("LIMNE0260034065-NE0260034066-NE0260034067-NE0260034068", licenceSets[0].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[1].LicenceSetType);
-        Assert.Equal("OTH22634095-NE0260034065", licenceSets[1].LicenceSetId);
+        Assert.Equal("OTH22634095-NE0260034065-NE0260034068", licenceSets[1].LicenceSetId);
         Assert.Equal(LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage, licenceSets[2].LicenceSetType);
         Assert.Equal("OTH22634095-NE0260034067", licenceSets[2].LicenceSetId);
 

@@ -56,11 +56,13 @@ public static class AggregateViewHelper
         var issuedDocumentView = allViews
             .FirstOrDefault(t => t.Type == AggregateHelper.IssuedViewKey)
             .View;
-                    
-        aggregate.IssuedDocumentView = issuedDocumentView;
+        
         if (issuedDocumentView != null)
         {
+            aggregate.IssuedDocumentView = issuedDocumentView.Clone();
             aggregate.IsAsIssued = false;
+            aggregate.IssuedDocumentView.OtherLicenceViews = null;
+            aggregate.IssuedDocumentView.IssuedDocumentView = null;
         }
 
         var others = allViews
@@ -228,6 +230,7 @@ public static class AggregateViewHelper
         AggregateHelper.AreAggregatesSimilarEnoughToGroup(
             oldAggregate,
             newAggregate,
+            oldAggregate.ContainsLegalText ?? false,
             ReasonPerspective.Aggregate,
             out var percentageLikeness,
             out var differenceReasons);
@@ -286,6 +289,7 @@ public static class AggregateViewHelper
                 var similarEnough = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                     newAggregate,
                     otherLicenceView,
+                    newAggregate.ContainsLegalText ?? false,
                     ReasonPerspective.Aggregate,
                     out percentageLikeness,
                     out differenceReasons);
@@ -348,12 +352,13 @@ public static class AggregateViewHelper
                 foreach (var otherAggregate in otherAggregates)
                 {
                     int? percentageLikeness = null;
-                    AggregateDifference[] differenceReasons = [];
+                    AggregateDifference[] differenceReasons;
                     
                     var matchingSourceAggregate = sourceAggregates
                         .FirstOrDefault(sourceAggregate => AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             sourceAggregate,
                             otherAggregate,
+                            true, // Skip this check here
                             ReasonPerspective.Aggregate,
                             out percentageLikeness,
                             out differenceReasons));
@@ -368,13 +373,26 @@ public static class AggregateViewHelper
                         
                     if (!isIdentical)
                     {
-                        var otherIsNewer = differenceReasons
-                            .Any(r => r.Name == AggregateDifferenceName.IsOlder);
+                        var canUse = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
+                            matchingSourceAggregate,
+                            otherAggregate,
+                            matchingSourceAggregate.ContainsLegalText ?? false,
+                            ReasonPerspective.Aggregate,
+                            out percentageLikeness,
+                            out differenceReasons);
 
-                        var otherHasAdditionalLinkedLicences = differenceReasons
-                            .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
+                        if (canUse)
+                        {
+                            var otherIsNewer = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.IsOlder);
 
-                        aggregateNeedsUpdating = otherIsNewer || otherHasAdditionalLinkedLicences;
+                            var isSameAge = matchingSourceAggregate.IssueDate == otherAggregate.IssueDate;
+                            
+                            var otherHasAdditionalLinkedLicences = differenceReasons
+                                .Any(r => r.Name == AggregateDifferenceName.MissingLinkedLicences);
+
+                            aggregateNeedsUpdating = otherIsNewer || (isSameAge && otherHasAdditionalLinkedLicences);
+                        }
                     }
 
                     if (aggregateNeedsUpdating)
@@ -474,6 +492,7 @@ public static class AggregateViewHelper
                         _ = AggregateHelper.AreAggregatesSimilarEnoughToGroup(
                             matchingSourceAggregate,
                             view,
+                            matchingSourceAggregate.ContainsLegalText ?? false,
                             ReasonPerspective.View,
                             out percentageLikeness,
                             out differenceReasons);

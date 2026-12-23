@@ -193,9 +193,10 @@ public static class SharedHelper
                     if (previouslySavedForLicenceNumber || previouslySavedForFileIdOnly)
                     {
                         var licenceFoundLocally = licenceLoop.Status == ScrapeStatus.Ok;
-                        var previouslySavedAsNotFound = existingLicence!.Status == ScrapeStatus.NotFound;
-                        
-                        if (licenceFoundLocally && previouslySavedAsNotFound)
+                        var existingIsCompletedScrape = existingLicence!.ProcessRunId != null
+                            && existingLicence.Status == ScrapeStatus.Ok;
+
+                        if (licenceFoundLocally && !existingIsCompletedScrape)
                         {
                             await outputService.UpdateLicenceAsync(
                                 licenceLoop,

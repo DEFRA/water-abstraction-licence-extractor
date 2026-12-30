@@ -18,11 +18,45 @@ public class DocumentLineColumn
     {
         get
         {
-            return Words.Count == 0 ?
-                string.Empty
-                : string.Join(' ', Words.Select(column => column.Text));
+            var words = Words;
+
+            // Read many thousands of times per document, so avoid LINQ and intermediate buffers
+            switch (words.Count)
+            {
+                case 0:
+                    return string.Empty;
+                case 1:
+                    return words[0].Text;
+            }
+
+            var length = words.Count - 1;
+
+            foreach (var word in words)
+            {
+                length += word.Text.Length;
+            }
+
+            return string.Create(length, words, static (span, wordsToJoin) =>
+            {
+                var position = 0;
+
+                for (var index = 0; index < wordsToJoin.Count; index++)
+                {
+                    if (index > 0)
+                    {
+                        span[position++] = ' ';
+                    }
+
+                    var wordText = wordsToJoin[index].Text;
+                    wordText.CopyTo(span[position..]);
+                    position += wordText.Length;
+                }
+            });
         }
     }
+
+    /// Same as Text.Length > 0, without building the text
+    public bool HasText() => Words.Count > 1 || (Words.Count == 1 && Words[0].Text.Length > 0);
 
     private List<DocumentLineWord>? _words;
     public List<DocumentLineWord> Words

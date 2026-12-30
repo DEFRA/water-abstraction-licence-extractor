@@ -23,14 +23,31 @@ public static class CompanyNameHelper
         var path = Path.Combine(basePath, "Data/first-names.csv");
         
         using var reader = new StreamReader(path);
-        using var csv = new CsvReader(reader, new CultureInfo("en-GB"));
-        
-        var data = csv.GetRecordsAsync<FirstNamesRow>();
-        
-        await foreach (var record in data)
+        using var csv = new CsvParser(reader, new CultureInfo("en-GB"));
+
+        // Only one column is needed out of a lot of rows, so read it directly - mapping every row
+        // to an object is several times slower
+        await csv.ReadAsync();
+        var nameIndex = Array.IndexOf(csv.Record!, nameof(FirstNamesRow.FirstForename));
+
+        if (nameIndex == -1)
         {
-            var name = record.FirstForename!.ToLower();
-            if (name.Length <= 2 || FirstNameAvoidWords.Contains(name))
+            throw new Exception($"{path} has no {nameof(FirstNamesRow.FirstForename)} column");
+        }
+
+        while (await csv.ReadAsync())
+        {
+            // Most rows repeat a name from another year. The set ignores case.
+            var rawName = csv[nameIndex];
+
+            if (rawName.Length <= 2 || returnList.Contains(rawName))
+            {
+                continue;
+            }
+
+            var name = rawName.ToLower();
+
+            if (FirstNameAvoidWords.Contains(name))
             {
                 continue;
             }

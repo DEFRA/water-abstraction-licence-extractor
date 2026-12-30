@@ -163,9 +163,9 @@ public static class FindLabelGroupMatchesHelper
 
                 lineCount += 1;
 
-                while (partialLine?.Columns.Any(c => c.Text.Length > 0) == true)
+                while (partialLine?.Columns.Any(c => c.HasText()) == true)
                 {
-                    if (previousPartialLine?.Text == partialLine.Text)
+                    if (previousPartialLine != null && previousPartialLine.Text == partialLine.Text)
                     {
                         throw new Exception("Infinite loop detected - coding error");
                     }

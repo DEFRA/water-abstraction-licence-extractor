@@ -27,9 +27,12 @@ public class DocumentLine(
     {
         get
         {
-            return Columns.Count == 0 ?
-                string.Empty
-                : string.Join(' ', Columns.Select(column => column.Text));
+            return Columns.Count switch
+            {
+                0 => string.Empty,
+                1 => Columns[0].Text,
+                _ => string.Join(' ', Columns.Select(column => column.Text))
+            };
         }
     }
 

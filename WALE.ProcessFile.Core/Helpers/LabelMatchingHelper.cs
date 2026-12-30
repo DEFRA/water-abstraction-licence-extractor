@@ -254,6 +254,18 @@ public static class LabelMatchingHelper
                 matchedText = labelTextOption;
             }
 
+            var isLastLine = lineIndex == howManyLinesTotal - 1;
+            var isSplitAtLabelAndLast = position == LabelPosition.SplitAtLabel && isLastLine;
+
+            // Every check below needs the label text to be somewhere in the line, other than these two
+            if (combinedTextStartCharIndex == -1
+                && !isSplitAtLabelAndLast
+                && !LookingForStartOfBlock(labelText))
+            {
+                matchedText = null;
+                continue;
+            }
+
             if (LookingForStartOfBlock(labelText))
             {
                 var isFirstLine = lineIndex == 0;
@@ -277,9 +289,6 @@ public static class LabelMatchingHelper
             var mustContainEndOfColumnMarker = labelText.Contains(PositionConstants.EndOfColumnMarker);
             var mustContainEndOfLineMarker = labelText.Contains(PositionConstants.EndOfLineMarker);
 
-            var isLastLine = lineIndex == howManyLinesTotal - 1;
-            var isSplitAtLabelAndLast = position == LabelPosition.SplitAtLabel && isLastLine;
-            
             // No special conditions
             if (!string.IsNullOrEmpty(matchedText?.Text)
                 && !mustContainEndOfColumnMarker

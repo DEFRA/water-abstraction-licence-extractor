@@ -35,7 +35,7 @@ public class PdfPigNoOcrPdfTests
         };
         
         var lookupConfig = new LookupConfiguration(
-            AbstractionLicenceLabelConfiguration.GetLabels(),
+            [], // Labels are not read here, and building them is slow on first use
             [],
             null,
             new TestCacheService(),

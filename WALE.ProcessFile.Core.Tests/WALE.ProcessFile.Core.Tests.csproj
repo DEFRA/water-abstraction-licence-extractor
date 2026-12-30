@@ -8,6 +8,7 @@
 
         <!-- These tests allocate heavily in parallel, and workstation GC leaves most cores waiting -->
         <ServerGarbageCollection>true</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
 
         <!-- Runs are too short for the profiling to pay for itself -->
         <TieredPGO>false</TieredPGO>

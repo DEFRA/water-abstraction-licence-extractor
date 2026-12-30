@@ -192,7 +192,7 @@ public class DatabaseCacheService(
 
         if (!string.IsNullOrEmpty(existing))
         {
-            throw new Exception($"There are {existing} ocr pages metadata");
+            throw new Exception($"There is existing ocr pages metadata for {request.FileId}");
         }
         
         var data = new Dictionary<string, object>

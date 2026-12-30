@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using WALE.ProcessFile.Core.Helpers;
@@ -10,6 +11,12 @@ namespace WRADI.Services.Output.AbstractionLicence;
 
 public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstractionLicenceOutputService
 {
+    // Requests are rate limited, so work is sent in batches. The size cap keeps a batch well inside the
+    // server's request limit, as a full batch of large licences would otherwise get a 413.
+    private const int MaxBatchItems = 25;
+    private const int MaxBatchCharacters = 4_000_000;
+    private const int MaxConcurrentBatches = 8;
+
     public string? OutputFolder { get; set; }
     
     public async Task SaveLicenceSetsAsync(Dictionary<string, LicenceSet> licenceSets, Guid? fileId, int processRunId)
@@ -34,21 +41,89 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
-    {
-        const string path = "/Extractor/Licence/SaveLicenceSet";
-        var licenceSetSerialised = JsonSerializer.Serialize(licenceSet, JsonHelper.GetSerializerOptions());
+    public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId) =>
+        SaveLicenceSetsAsync([licenceSet], processRunId);
 
-        var json = JsonSerializer.Serialize(new
+    public async Task SaveLicenceSetsAsync(IReadOnlyList<LicenceSet> licenceSets, int processRunId)
+    {
+        const string path = "/Extractor/Licence/SaveLicenceSets";
+
+        await Parallel.ForEachAsync(
+            GetBatches(licenceSets.Select(WithLicenceReferencesOnly)),
+            new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentBatches },
+            async (batch, _) =>
+            {
+                // The endpoint takes a dictionary, but only reads its values
+                var licenceSetsJson = $"{{{string.Join(',', batch.Select(item => $"\"{item.Index}\":{item.Json}"))}}}";
+
+                var response = await PostAsync(path, new
+                {
+                    processRunId,
+                    licenceSets = licenceSetsJson
+                });
+
+                response.EnsureSuccessStatusCode();
+            });
+    }
+
+    /// <summary>
+    /// A set is stored as references to its licences, which are saved separately, so their content isn't sent again.
+    /// </summary>
+    private static LicenceSet WithLicenceReferencesOnly(LicenceSet licenceSet) => new()
+    {
+        LicenceSetType = licenceSet.LicenceSetType,
+        AggregateSets = licenceSet.AggregateSets,
+        Licences = licenceSet.Licences
+            .Select(licence => new Licence
+            {
+                LicenceNumber = licence.LicenceNumber,
+                LicenceVersion = licence.LicenceVersion,
+                NoneSchemaData = licence.NoneSchemaData
+                    .Where(kvp => kvp.Key == "licenceId")
+                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value)
+            })
+            .ToArray()
+    };
+
+    /// <summary>
+    /// Serialises as it is enumerated, so only the batches in flight are held in memory.
+    /// </summary>
+    private static IEnumerable<List<(int Index, string Json)>> GetBatches<T>(IEnumerable<T> items)
+    {
+        var batch = new List<(int Index, string Json)>();
+        var batchCharacters = 0;
+        var index = 0;
+
+        foreach (var item in items)
         {
-            processRunId,
-            licenceSet = licenceSetSerialised
-        }, JsonHelper.GetSerializerOptions());
-        
+            var json = JsonSerializer.Serialize(item, JsonHelper.GetSerializerOptions());
+
+            if (batch.Count == MaxBatchItems
+                || (batch.Count > 0 && batchCharacters + json.Length > MaxBatchCharacters))
+            {
+                yield return batch;
+
+                batch = [];
+                batchCharacters = 0;
+            }
+
+            batch.Add((index++, json));
+            batchCharacters += json.Length;
+        }
+
+        if (batch.Count > 0)
+        {
+            yield return batch;
+        }
+    }
+
+    private Task<HttpResponseMessage> PostAsync(string path, object request)
+    {
+        var json = JsonSerializer.Serialize(request, JsonHelper.GetSerializerOptions());
         var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+
+        return HttpHelper.RateLimiter.Enqueue(() =>
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
-        response.EnsureSuccessStatusCode();
     }
 
     public async Task ReplaceLicenceSetsAsync(
@@ -89,6 +164,52 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         
         var content = await response.Content.ReadAsStringAsync();
         return int.Parse(content);
+    }
+
+    public async Task<IReadOnlyList<int>> SaveLicencesAsync(IReadOnlyList<Licence> licences, int processRunId)
+    {
+        const string path = "/Extractor/Licence/SaveLicences";
+        var licenceIds = new int[licences.Count];
+
+        await Parallel.ForEachAsync(
+            GetBatches(licences),
+            new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentBatches },
+            async (batch, _) =>
+            {
+                var response = await PostAsync(path, new
+                {
+                    processRunId,
+                    licences = batch.Select(item => item.Json)
+                });
+
+                // An API deployed before this endpoint existed
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    foreach (var (index, _) in batch)
+                    {
+                        licenceIds[index] = await SaveLicenceAsync(licences[index], processRunId);
+                    }
+
+                    return;
+                }
+
+                response.EnsureSuccessStatusCode();
+
+                var batchIds = JsonSerializer.Deserialize<int[]>(await response.Content.ReadAsStringAsync())!;
+
+                if (batchIds.Length != batch.Count)
+                {
+                    throw new InvalidOperationException(
+                        $"Saved {batch.Count} licences but got {batchIds.Length} ids back");
+                }
+
+                for (var idx = 0; idx < batch.Count; idx++)
+                {
+                    licenceIds[batch[idx].Index] = batchIds[idx];
+                }
+            });
+
+        return licenceIds;
     }
 
     public async Task UpdateLicenceAsync(Licence licence, int licenceId, int processRunId)

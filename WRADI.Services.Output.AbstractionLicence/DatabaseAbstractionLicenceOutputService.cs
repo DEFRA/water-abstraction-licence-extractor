@@ -22,25 +22,31 @@ public class DatabaseAbstractionLicenceOutputService(
 {
     public string? OutputFolder { get; set; } = null;
     
-    public async Task SaveLicenceSetsAsync(Dictionary<string, LicenceSet> licenceSets, Guid? fileId, int processRunId)
-    {
-        foreach (var licenceSetKvp in licenceSets)
-        {
-            await SaveLicenceSetAsync(licenceSetKvp.Value, processRunId);
-        }
-    }
+    public Task SaveLicenceSetsAsync(Dictionary<string, LicenceSet> licenceSets, Guid? fileId, int processRunId) =>
+        SaveLicenceSetsAsync(licenceSets.Values.ToList(), processRunId);
 
-    public async Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId)
-    {
-        var existingList = await databaseReadService.GetLicenceSetsSimpleAsync(processRunId);
+    public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId) =>
+        SaveLicenceSetsAsync([licenceSet], processRunId);
 
-        if (existingList.Any(x =>
-            x.SchemaLicenceSetId == licenceSet.LicenceSetId && x.ShortLicenceSetId == licenceSet.ShortLicenceSetId))
+    public async Task SaveLicenceSetsAsync(IReadOnlyList<LicenceSet> licenceSets, int processRunId)
+    {
+        if (licenceSets.Count == 0)
         {
             return;
         }
 
-        await InsertLicenceSetAsync(licenceSet, processRunId);
+        // Read once for the whole batch, as it returns every set in the run
+        var savedIds = (await databaseReadService.GetLicenceSetsSimpleAsync(processRunId))
+            .Select(x => (x.SchemaLicenceSetId, x.ShortLicenceSetId))
+            .ToHashSet();
+
+        foreach (var licenceSet in licenceSets)
+        {
+            if (savedIds.Add((licenceSet.LicenceSetId, licenceSet.ShortLicenceSetId)))
+            {
+                await InsertLicenceSetAsync(licenceSet, processRunId);
+            }
+        }
     }
 
     public async Task ReplaceLicenceSetsAsync(
@@ -145,6 +151,18 @@ public class DatabaseAbstractionLicenceOutputService(
             licence.DmsFileId,
             licence.DmsPermitNumber,
             processRunId);
+    }
+
+    public async Task<IReadOnlyList<int>> SaveLicencesAsync(IReadOnlyList<Licence> licences, int processRunId)
+    {
+        var licenceIds = new List<int>(licences.Count);
+
+        foreach (var licence in licences)
+        {
+            licenceIds.Add(await SaveLicenceAsync(licence, processRunId));
+        }
+
+        return licenceIds;
     }
     
     public Task SaveListDataAsync(List<OutputListDataItem> listData, int processRunId)

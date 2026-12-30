@@ -81,6 +81,21 @@ public class LicenceController(
 
         return Ok(returnId);
     }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveLicencesAsync(
+        [FromBody] SaveLicencesRequest request)
+    {
+        var licences = request.licences
+            .Select(licence => JsonSerializer.Deserialize<Licence>(licence, JsonHelper.GetSerializerOptions())!)
+            .ToList();
+
+        var returnIds = await abstractionLicenceOutputService.SaveLicencesAsync(
+            licences,
+            request.processRunId);
+
+        return Ok(returnIds);
+    }
     
     [HttpPost]
     public async Task<IActionResult> UpdateAsync(

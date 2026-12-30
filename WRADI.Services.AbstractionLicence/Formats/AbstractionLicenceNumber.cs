@@ -27,7 +27,7 @@ public partial class AbstractionLicenceNumber(
 
     private static Dictionary<string, List<LicenceIndexEntry>> BuildIndex(List<NaldLicence> licences)
     {
-        var index = new Dictionary<string, List<LicenceIndexEntry>>();
+        var index = new Dictionary<string, List<LicenceIndexEntry>>(licences.Count);
 
         foreach (var licence in licences)
         {

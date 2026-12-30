@@ -1054,6 +1054,17 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
     {
         await using var connection = GetPostgresConnection();
         const string sql = """
+                           -- Licences that have ended without saying what follows them
+                           WITH ended AS MATERIALIZED (
+                               SELECT "LIC_NO"
+                               FROM nald."NALD_ABS_LICENCES"
+                               WHERE
+                                   "FOLL_LIC_NO" IS NULL
+                                   and (
+                                       "EXPIRY_DATE" IS NOT NULL
+                                       OR "REV_DATE" IS NOT NULL
+                                       OR "LAPSED_DATE" IS NOT NULL)
+                           )
                            SELECT
                                "LIC_NO" as "LicenceNumber",
                                "FOLL_LIC_NO" as "FollowOnLicenceNumber",
@@ -1118,343 +1129,53 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                                    "SUB_LIC_NO" AS "FOLL_LIC_NO",
                                    'CONVENTION' as "SOURCE"
                                FROM (
-                                   -- Add R1
+                                   -- Something added to the end. Starts from the licences that end in one of these,
+                                   -- as there are far fewer of those than numbers one could be added to
                                    SELECT
-                                       lic."LIC_NO",
+                                       ended."LIC_NO",
                                        sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", 'R1')
+                                   FROM nald."NALD_ABS_LICENCES" as sublic
+                                   JOIN (VALUES ('R1'), ('/R1'), ('R01'), ('/R01'), ('A'), ('/A'), ('/1')) as added("SUFFIX") ON
+                                       RIGHT(sublic."LIC_NO", LENGTH(added."SUFFIX")) = added."SUFFIX"
+                                   JOIN ended ON
+                                       ended."LIC_NO" = LEFT(sublic."LIC_NO", -LENGTH(added."SUFFIX"))
                                    WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                                   UNION
-                           
-                                   -- Add /R1
+                                       sublic."LIC_NO" like '%1'
+                                       OR sublic."LIC_NO" like '%A'
+
+                                   UNION ALL
+
+                                   -- The end moved on to the next one
                                    SELECT
-                                       lic."LIC_NO",
+                                       ended."LIC_NO",
                                        sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
+                                   FROM ended
                                    JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", '/R1')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                                   UNION
-                           
-                                   -- Add R01
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", 'R01')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                                   UNION
-                           
-                                   -- Add /R01
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", '/R01')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                                   UNION
-                           
-                                   -- Swap R01 to R02
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'R01', 'R02')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%R01'
-                           
-                                   UNION
-                           
-                                   -- Swap R02 to R03
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'R02', 'R03')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%R02'
-                           
-                                       UNION
-                           
-                                   -- Swap R03 to R04
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'R03', 'R04')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%R03'
-                           
-                                   UNION
-                           
-                                   -- Swap R04 to R05 (zero found)
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'R04', 'R05')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%R04'
-                           
-                                   UNION
-                           
-                                   -- Add A
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", 'A')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                                   UNION
-                           
-                                   -- Add /A
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", '/A')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                           
-                                   UNION
-                           
-                                   -- Swap A to B
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'A', 'B')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%Add'
-                           
-                                   UNION
-                           
-                                   -- Swap B to C
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'B', 'C')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%B'
-                           
-                                   UNION
-                           
-                                   -- Swap C to D
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'C', 'D')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%C'
-                           
-                                   UNION
-                           
-                                   -- Swap D to E
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'D', 'E')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%D'        
-                           
-                                   UNION
-                           
-                                   -- Swap E to F
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'E', 'F')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%E'     
-                           
-                                   UNION
-                           
-                                   -- Swap F to G
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", 'F', 'G')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%F'       
-                           
-                                   UNION
-                           
-                                   -- Add /1
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = CONCAT(lic."LIC_NO", '/1')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                           
-                               UNION
-                           
-                                   -- Swap /1 to /2
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", '/1', '/2')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%/1'
-                           
-                                   UNION
-                           
-                                   -- Swap /2 to /3
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", '/2', '/3')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%/2'
-                           
-                                   UNION
-                           
-                                   -- Swap /3 to /4
-                                   SELECT
-                                       lic."LIC_NO",
-                                       sublic."LIC_NO" as "SUB_LIC_NO"
-                                   FROM nald."NALD_ABS_LICENCES" as lic
-                                   JOIN nald."NALD_ABS_LICENCES" as sublic ON
-                                       sublic."LIC_NO" = REPLACE(lic."LIC_NO", '/3', '/4')
-                                   WHERE
-                                       lic."FOLL_LIC_NO" IS NULL
-                                       and (
-                                           lic."EXPIRY_DATE" IS NOT NULL
-                                           OR lic."REV_DATE" IS NOT NULL
-                                           OR lic."LAPSED_DATE" IS NOT NULL)
-                                       and lic."LIC_NO" like '%/3'
+                                       sublic."LIC_NO" = case
+                                           when ended."LIC_NO" like '%R01' THEN REPLACE(ended."LIC_NO", 'R01', 'R02')
+                                           when ended."LIC_NO" like '%R02' THEN REPLACE(ended."LIC_NO", 'R02', 'R03')
+                                           when ended."LIC_NO" like '%R03' THEN REPLACE(ended."LIC_NO", 'R03', 'R04')
+                                           when ended."LIC_NO" like '%R04' THEN REPLACE(ended."LIC_NO", 'R04', 'R05') -- (zero found)
+                                           when ended."LIC_NO" like '%Add' THEN REPLACE(ended."LIC_NO", 'A', 'B')
+                                           when ended."LIC_NO" like '%B' THEN REPLACE(ended."LIC_NO", 'B', 'C')
+                                           when ended."LIC_NO" like '%C' THEN REPLACE(ended."LIC_NO", 'C', 'D')
+                                           when ended."LIC_NO" like '%D' THEN REPLACE(ended."LIC_NO", 'D', 'E')
+                                           when ended."LIC_NO" like '%E' THEN REPLACE(ended."LIC_NO", 'E', 'F')
+                                           when ended."LIC_NO" like '%F' THEN REPLACE(ended."LIC_NO", 'F', 'G')
+                                           when ended."LIC_NO" like '%/1' THEN REPLACE(ended."LIC_NO", '/1', '/2')
+                                           when ended."LIC_NO" like '%/2' THEN REPLACE(ended."LIC_NO", '/2', '/3')
+                                           when ended."LIC_NO" like '%/3' THEN REPLACE(ended."LIC_NO", '/3', '/4')
+                                       END
                                )
                            )
                            WHERE
                                LENGTH("LIC_NO") > 3
                                AND "LIC_NO" <> "FOLL_LIC_NO"
                            GROUP BY
+                               "LIC_NO",
+                               "FOLL_LIC_NO"
+                           -- The first follow on licence of each is the one that gets used, so keep the order fixed
+                           ORDER BY
                                "LIC_NO",
                                "FOLL_LIC_NO"
                            """;
@@ -2123,7 +1844,9 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                            ORDER BY
                                 LicenceNumber,
                                 RegionCode
-                           LIMIT @take
+                           -- The sub select stops Postgres seeing when this asks for every row, where it would sort them all
+                           -- rather than read them in order from idx_nald_abs_licences_licence_number
+                           LIMIT (SELECT @take)
                            OFFSET @skip;
                            """;
 

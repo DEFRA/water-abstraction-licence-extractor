@@ -159,9 +159,7 @@ public static class ApplicableToMost
 
                 lineWords = DocumentLineColumn.FilterWordsFromText(lineWords, outputText);
 
-                var documentLine = request.line.Clone();
-                documentLine.Columns.Clear();
-                documentLine.Columns.Add(new DocumentLineColumn(lineWords));
+                var documentLine = request.line.Clone([new DocumentLineColumn(lineWords)]);
 
                 if (request.isDateLookup)
                 {

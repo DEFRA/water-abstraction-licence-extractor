@@ -9,7 +9,7 @@ using PartialDateParser = WRADI.Core.AbstractionLicence.Helpers.PartialDateParse
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
-public static class LimitPeriodHelper
+public static partial class LimitPeriodHelper
 {
     public static PeriodOfAbstraction[] GetPeriods(
         List<LabelGroupResult> matches,
@@ -175,16 +175,17 @@ public static class LimitPeriodHelper
     }
 
     // "1 st November" is one date: OCR splits the ordinal off.
-    private static readonly Regex DateAtStart = new(
+    [GeneratedRegex(
         @"^\s*\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?"
         + @"|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:\s+\d{4})?",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase)]
+    private static partial Regex DateAtStart();
 
     /// The label match does not stop at the date, so the text runs on into the next section's
     /// heading, the page footer, or the clause below. Everything past the date is dropped.
     private static string OnlyTheDate(string text)
     {
-        if (DateAtStart.Match(text) is { Success: true } date)
+        if (DateAtStart().Match(text) is { Success: true } date)
         {
             return date.Value.Trim(' ', ',', '.', ':', ';');
         }
@@ -353,7 +354,7 @@ public static class LimitPeriodHelper
 
         var date = OnlyTheDate(text);
 
-        return DateAtStart.IsMatch(text) || PartialDateParser.MonthNumber(date) != null
+        return DateAtStart().IsMatch(text) || PartialDateParser.MonthNumber(date) != null
             ? date
             : null;
     }

@@ -251,10 +251,8 @@ public static class TextToFindIsBetweenLabels
             
             textWords = DocumentLineColumn.FilterWordsFromText(textWords, text);
             
-            var clonedLine = lineInput.Clone();
+            var clonedLine = lineInput.Clone([new DocumentLineColumn()]);
             clonedLine.LineNumber = startLineNumber;
-            clonedLine.Columns.Clear();
-            clonedLine.Columns.Add(new DocumentLineColumn());
             ToColumns(textWords, clonedLine, config.HorizontalGapBetweenColumns);
             
             linesLoop.Add(clonedLine);
@@ -369,9 +367,7 @@ public static class TextToFindIsBetweenLabels
                                 
                                 ctWords = DocumentLineColumn.FilterWordsFromText(ctWords, ct!);
                                 
-                                var clonedLine2 = line.Clone();
-                                clonedLine2.Columns.Clear();
-                                clonedLine2.Columns.Add(new DocumentLineColumn());
+                                var clonedLine2 = line.Clone([new DocumentLineColumn()]);
                                 ToColumns(ctWords, clonedLine2, config.HorizontalGapBetweenColumns);
 
                                 returnList.Add(clonedLine2);
@@ -388,8 +384,7 @@ public static class TextToFindIsBetweenLabels
                 }
             }
             
-            var clonedLine = line.Clone();
-            clonedLine.Columns.Clear();
+            var clonedLine = line.Clone([]);
 
             foreach (var column in line.Columns)
             {

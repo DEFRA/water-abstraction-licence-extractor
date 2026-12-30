@@ -85,10 +85,10 @@ async Task ProgramAsync(IConfiguration configurationItem)
             abstractionLicenceCacheService,
             configuration.GetValue<bool>("CheckWeHaveFileToProcess"),
             includeNonLiveLicences);
-
+    
     // For debugging uncheck sections of the following
     filesToProcess = filesToProcess
-        .Where(x => x.Key.Contains("12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf", StringComparison.OrdinalIgnoreCase))
+        //.Where(x => x.Key.Contains("12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf", StringComparison.OrdinalIgnoreCase))
         //            || x.Key.Contains("12205074r01__026c84d5-1fd0-49a0-ad1c-80e5a66acb54.pdf", StringComparison.OrdinalIgnoreCase))
        //     || x.Key.Contains("12100052__3ac7b78d-5f02-136b-a52a-15b8148f1c12.pdf", StringComparison.OrdinalIgnoreCase))
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
@@ -261,7 +261,7 @@ async Task ProgramAsync(IConfiguration configurationItem)
         licenceSetGroups,
         allLicenceSets,
         abstractionLicenceOutputService,
-        processRun);
+        processRun.ProcessRunId);
 
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Saved licence sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     await abstractionLicenceOutputService.FinishProcessRunAsync(processRun);

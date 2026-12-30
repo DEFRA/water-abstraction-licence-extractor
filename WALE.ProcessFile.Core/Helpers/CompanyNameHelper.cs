@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.Reflection;
-using CsvHelper;
 using WALE.ProcessFile.Core.Models;
 
 namespace WALE.ProcessFile.Core.Helpers;
@@ -23,29 +21,42 @@ public static class CompanyNameHelper
         var path = Path.Combine(basePath, "Data/first-names.csv");
         
         using var reader = new StreamReader(path);
-        using var csv = new CsvParser(reader, new CultureInfo("en-GB"));
-
-        // Only one column is needed out of a lot of rows, so read it directly - mapping every row
-        // to an object is several times slower
-        await csv.ReadAsync();
-        var nameIndex = Array.IndexOf(csv.Record!, nameof(FirstNamesRow.FirstForename));
+        var header = await reader.ReadLineAsync();
+        var nameIndex = Array.IndexOf(header!.Split(','), nameof(FirstNamesRow.FirstForename));
 
         if (nameIndex == -1)
         {
             throw new Exception($"{path} has no {nameof(FirstNamesRow.FirstForename)} column");
         }
 
-        while (await csv.ReadAsync())
-        {
-            // Most rows repeat a name from another year. The set ignores case.
-            var rawName = csv[nameIndex];
+        var namesSoFar = returnList.GetAlternateLookup<ReadOnlySpan<char>>();
+        var columns = new Range[nameIndex + 2]; // The last one is whatever follows the name
 
-            if (rawName.Length <= 2 || returnList.Contains(rawName))
+        // Only one column is needed out of a lot of rows, so take it straight from the line - even
+        // just parsing every row as CSV is several times slower
+        while (reader.ReadLine() is { } line)
+        {
+            if (line.Contains('"'))
+            {
+                throw new Exception($"{path} has a quoted value, which is not read here - {line}");
+            }
+
+            var row = line.AsSpan();
+
+            if (row.Split(columns, ',') <= nameIndex)
             {
                 continue;
             }
 
-            var name = rawName.ToLower();
+            // Most rows repeat a name from another year. The set ignores case.
+            var rawName = row[columns[nameIndex]];
+
+            if (rawName.Length <= 2 || namesSoFar.Contains(rawName))
+            {
+                continue;
+            }
+
+            var name = rawName.ToString().ToLower();
 
             if (FirstNameAvoidWords.Contains(name))
             {

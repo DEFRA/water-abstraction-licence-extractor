@@ -163,6 +163,11 @@ public static class FindLabelGroupMatchesHelper
 
                 lineCount += 1;
 
+                if (!LineNeedsMatching(label, line, lines, lineCount, totalLineCount))
+                {
+                    continue;
+                }
+
                 while (partialLine?.Columns.Any(c => c.HasText()) == true)
                 {
                     if (previousPartialLine != null && previousPartialLine.Text == partialLine.Text)
@@ -200,6 +205,9 @@ public static class FindLabelGroupMatchesHelper
                             previouslyParsedPaths,
                             additionalInformationStore,
                             labelPositionIndex);
+
+                    // Matching can change the words on any of the lines, i.e. to take out text the label excludes
+                    DocumentLineWrapped.ForgetText(lines);
 
                     returnList = labelGroupResults;
 
@@ -261,6 +269,29 @@ public static class FindLabelGroupMatchesHelper
         }
         
         return returnList;
+    }
+
+    /// False when FindLabelGroupMatchesInLineAsync would find nothing, as the label isn't on the line. That is nearly
+    /// every line for every label, and much cheaper to work out here
+    private static bool LineNeedsMatching(
+        LabelToMatch label,
+        DocumentLineWrapped line,
+        IReadOnlyList<DocumentLineWrapped> lines,
+        int lineCount,
+        int totalLineCount)
+    {
+        var matchesOnMoreThanLabelText = label.TextToMatch is not { Count: > 0 }
+            || label.TextToMatch.Count != label.Text!.Count // Some are SingleLinePerItem
+            || label.Format is LinkedLicence.Constant or LinkedLicenceDontInline.Constant;
+
+        return matchesOnMoreThanLabelText
+            || LabelMatchingHelper.LineMightContainLabel(
+                line.Text,
+                label.NextLinesToFetch > 0 ? line.TextWithNextLine(lines) : line.Text,
+                label.TextToMatch!,
+                label.Position,
+                lineCount,
+                totalLineCount);
     }
 
     private static async Task<(
@@ -574,10 +605,7 @@ public static class FindLabelGroupMatchesHelper
                     continue;
                 }
 
-                var newNextLine = nextLine.Clone();
-                newNextLine.Columns.Clear();
-                newNextLine.Columns.Add(columnToKeep);
-                newNextLines.Add(newNextLine);
+                newNextLines.Add(nextLine.Clone([columnToKeep]));
             }
 
             nextLines = newNextLines;
@@ -1734,9 +1762,7 @@ public static class FindLabelGroupMatchesHelper
                             
                             newPartialLineTextWords = DocumentLineColumn.FilterWordsFromText(newPartialLineTextWords, newPartialLineText);
                             
-                            partialLine = partialLine.Clone();
-                            partialLine.Columns.Clear();
-                            partialLine.Columns.Add(new DocumentLineColumn(newPartialLineTextWords));
+                            partialLine = partialLine.Clone([new DocumentLineColumn(newPartialLineTextWords)]);
 
                             newPartialLine = partialLine;
                             continuePartialLoop = true;

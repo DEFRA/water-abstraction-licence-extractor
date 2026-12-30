@@ -166,6 +166,11 @@ public class LabelGroupResult
     
     public LabelGroupResult Clone()
     {
+        return CloneWithLabel(MatchedLabel?.Clone());
+    }
+
+    private LabelGroupResult CloneWithLabel(LabelToMatch? label)
+    {
         // TODO swap to source generator
 
         return new LabelGroupResult
@@ -181,7 +186,7 @@ public class LabelGroupResult
             LabelEndCharPosition = LabelEndCharPosition,
             ServiceName = ServiceName,
             LabelGroupName = LabelGroupName,
-            MatchedLabel = MatchedLabel?.Clone(),
+            MatchedLabel = label,
             SubResults = SubResults.Select(x => x.Clone()).ToList(),
             AlternativeMatches = AlternativeMatches.Select(x => x.Clone()).ToList()
         };
@@ -189,10 +194,7 @@ public class LabelGroupResult
 
     public LabelGroupResult Clone(LabelToMatch label)
     {
-        var labelGroupResult = Clone();
-        labelGroupResult.MatchedLabel = label.Clone();
-
-        return labelGroupResult;
+        return CloneWithLabel(label.Clone());
     }
     
     public LabelGroupResult Clone(
@@ -200,10 +202,9 @@ public class LabelGroupResult
         LabelPosition position,
         LabelToMatch label)
     {
-        var labelGroupResult = Clone();
+        var labelGroupResult = CloneWithLabel(label.Clone());
         labelGroupResult.MatchedPosition = matchedPosition;
-        labelGroupResult.MatchedLabel = label.Clone();
-        labelGroupResult.MatchedLabel.Position = position;
+        labelGroupResult.MatchedLabel!.Position = position;
 
         return labelGroupResult;
     }
@@ -214,10 +215,9 @@ public class LabelGroupResult
         LabelToMatch label,
         IReadOnlyList<DocumentLine> text)
     {
-        var labelGroupResult = Clone();
+        var labelGroupResult = CloneWithLabel(label.Clone());
         labelGroupResult.MatchedPosition = matchedPosition;
-        labelGroupResult.MatchedLabel = label.Clone();
-        labelGroupResult.MatchedLabel.Position = position;
+        labelGroupResult.MatchedLabel!.Position = position;
         labelGroupResult.Text = text.ToList();
         
         labelGroupResult.LabelStartPageNumber = text.Count > 0

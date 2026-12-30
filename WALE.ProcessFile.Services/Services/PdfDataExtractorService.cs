@@ -1283,7 +1283,12 @@ public class PdfDataExtractorService(
         var joinedLines = lines != null ? string.Join(',', lines.Select(line => line.Text)) : null;
         var documentLineService = lines != null ? new DocumentLineService(lines) : null;
 
-        var labelPositionIndex = BuildLabelPositionIndex(wrappedLines, labelLookups);
+        var labelPositionIndexNeeded = labelLookups.Any(labelLookup =>
+            labelLookup.Labels.Any(label => label.BoundSameLineWalkByOtherLabelPositions));
+
+        var labelPositionIndex = labelPositionIndexNeeded
+            ? BuildLabelPositionIndex(wrappedLines, labelLookups)
+            : null;
 
         foreach (var (labelGroupName, labels) in labelLookups)
         {
@@ -1334,6 +1339,9 @@ public class PdfDataExtractorService(
                             documentLineService,
                             additionalInformationStore,
                             labelPositionIndex);
+
+                    // Earlier matches can share their words with the document's lines, and this can change them
+                    DocumentLineWrapped.ForgetText(wrappedLines);
                 }
                 
                 if (labelIsInDocumentLines && labelGroupMatchResult.Count == 0)

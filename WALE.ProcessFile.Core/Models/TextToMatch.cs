@@ -1,10 +1,16 @@
 using System.Text.RegularExpressions;
+using WALE.ProcessFile.Core.Constants;
 
 namespace WALE.ProcessFile.Core.Models;
 
 public class TextToMatch(string text)
 {
     public string Text { get; } = text;
+
+    /// The text to look for on a line. Kept, as every label is checked against every line
+    internal string TextWithoutMarkers => field ??= Text
+        .Replace(PositionConstants.EndOfColumnMarker, string.Empty)
+        .Replace(PositionConstants.EndOfLineMarker, string.Empty);
 
     public bool LineMustStartWith { get; init; }
     

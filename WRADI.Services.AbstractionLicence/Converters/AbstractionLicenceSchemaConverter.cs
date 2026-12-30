@@ -1893,8 +1893,9 @@ public static class AbstractionLicenceSchemaConverter
                         {
                             var matchesId = agg2.Id == agg.Id;
                             var containedInViews = agg2.OtherLicenceViews?.Any(v => v.Id == agg.Id) == true;
+                            var isIssuedView = agg2.IssuedDocumentView?.Id == agg.Id;
 
-                            return !matchesId && !containedInViews;
+                            return !matchesId && !containedInViews && !isIssuedView;
                         }))
                         .ToList();
 

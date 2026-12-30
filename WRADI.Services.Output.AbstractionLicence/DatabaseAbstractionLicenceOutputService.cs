@@ -40,6 +40,30 @@ public class DatabaseAbstractionLicenceOutputService(
             return;
         }
 
+        await InsertLicenceSetAsync(licenceSet, processRunId);
+    }
+
+    public async Task ReplaceLicenceSetsAsync(
+        LicenceSet licenceSet,
+        IReadOnlyCollection<string> replacedLicenceSetIds,
+        int processRunId)
+    {
+        var existingList = await databaseReadService.GetLicenceSetsSimpleAsync(processRunId);
+
+        var replacedIds = existingList
+            .Where(x => x.SchemaLicenceSetId == licenceSet.LicenceSetId
+                || replacedLicenceSetIds.Contains(x.SchemaLicenceSetId))
+            .Select(x => x.LicenceSetId)
+            .Distinct()
+            .ToList();
+
+        // Insert first, so a failure part way leaves an extra set rather than none
+        await InsertLicenceSetAsync(licenceSet, processRunId);
+        await databaseWriteService.DeleteLicenceSetsAsync(replacedIds, processRunId);
+    }
+
+    private async Task InsertLicenceSetAsync(LicenceSet licenceSet, int processRunId)
+    {
         var licenceSetId = await databaseWriteService.SaveLicenceSetAsync(
             licenceSet.LicenceSetId,
             licenceSet.ShortLicenceSetId,
@@ -99,7 +123,7 @@ public class DatabaseAbstractionLicenceOutputService(
         return databaseWriteService.UpdateLicenceAsync(
             licenceId,
             licenceStr,
-            licence.DmsFileId!.Value,
+            licence.DmsFileId,
             processRunId,
             licence.Status.ToString(),
             licence.Filename,

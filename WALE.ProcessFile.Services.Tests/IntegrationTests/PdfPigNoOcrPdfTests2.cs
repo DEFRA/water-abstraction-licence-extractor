@@ -3623,7 +3623,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         const string aggSetIdFor09 = "12504009-LV20160203-LL-12503031R01-12504008-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
         const string aggSetIdFor44 = "12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000";
         
-        Assert.Equal(5, licenceSets.Count);
+        Assert.Equal(2, licenceSets.Count);
         Assert.NotNull(licenceSets[0].Licences[4].AbstractionLimits.Aggregates);
         Assert.Single(licenceSets[0].Licences[4].AbstractionLimits.Aggregates!);
         

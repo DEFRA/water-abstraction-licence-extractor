@@ -120,6 +120,28 @@ public class LicenceController(
     }
     
     [HttpPost]
+    public async Task<IActionResult> ReplaceLicenceSetsAsync(
+        [FromBody] ReplaceLicenceSetsRequest request)
+    {
+        var licenceSet = JsonSerializer.Deserialize<LicenceSet>(
+            request.licenceSet!,
+            JsonHelper.GetSerializerOptions())!;
+
+        foreach (var licence in licenceSet.Licences)
+        {
+            licence.NoneSchemaData = JsonHelper.MakeJsonElementDictionaryNative(
+                licence.NoneSchemaData);
+        }
+
+        await abstractionLicenceOutputService.ReplaceLicenceSetsAsync(
+            licenceSet,
+            request.replacedLicenceSetIds,
+            request.processRunId);
+
+        return Ok();
+    }
+
+    [HttpPost]
     public async Task<IActionResult> SaveLicenceSetsAsync(
         [FromBody] SaveLicenceSetsRequest request)
     {

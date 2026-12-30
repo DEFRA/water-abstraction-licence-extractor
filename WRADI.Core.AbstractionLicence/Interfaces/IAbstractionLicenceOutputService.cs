@@ -11,6 +11,14 @@ public interface IAbstractionLicenceOutputService
 
     public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId);
 
+    /// <summary>
+    /// Saves the licence set in place of any the run has already saved under its own id or the replaced ids.
+    /// </summary>
+    public Task ReplaceLicenceSetsAsync(
+        LicenceSet licenceSet,
+        IReadOnlyCollection<string> replacedLicenceSetIds,
+        int processRunId);
+
     public Task<int> SaveLicenceAsync(Licence licence, int processRunId);
 
     public Task UpdateLicenceAsync(Licence licence, int licenceId, int processRunId);

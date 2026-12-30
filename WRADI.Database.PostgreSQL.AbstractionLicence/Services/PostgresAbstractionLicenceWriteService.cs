@@ -34,10 +34,50 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
             });
     }
 
+    public async Task DeleteLicenceSetsAsync(IReadOnlyCollection<int> licenceSetIds, int processRunId)
+    {
+        if (licenceSetIds.Count == 0)
+        {
+            return;
+        }
+
+        await using var connection = GetPostgresConnection();
+
+        // One statement, so a set is never left without its licences, types or aggregates
+        const string sql = """
+                           WITH deleted AS (
+                               DELETE FROM licence_set
+                               WHERE licence_set_id = ANY(@LicenceSetIds)
+                                 AND process_run_id = @ProcessRunId
+                               RETURNING licence_set_id
+                           ),
+                           deleted_licences AS (
+                               DELETE FROM licence_set_licence
+                               WHERE licence_set_id IN (SELECT licence_set_id FROM deleted)
+                           ),
+                           deleted_types AS (
+                               DELETE FROM licence_set_type
+                               WHERE licence_set_id IN (SELECT licence_set_id FROM deleted)
+                           )
+                           DELETE FROM aggregate_set
+                           WHERE licence_set_id IN (SELECT licence_set_id FROM deleted)
+                           """;
+
+        await ExecuteAsync(
+            connection,
+            sql,
+            0,
+            new
+            {
+                LicenceSetIds = licenceSetIds.ToArray(),
+                ProcessRunId = processRunId
+            });
+    }
+
     public async Task UpdateLicenceAsync(
         int licenceId,
         string licenceData,
-        Guid fileId,
+        Guid? fileId,
         int processRunId,
         string status,
         string? filename,

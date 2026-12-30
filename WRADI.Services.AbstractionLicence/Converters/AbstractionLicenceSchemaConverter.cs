@@ -5420,20 +5420,10 @@ public static class AbstractionLicenceSchemaConverter
         INaldDataLookupService naldDataLookupService)
     {
         var stepStart = DateTime.Now;
-
-        void LogStep(string step)
-        {
-            ConsoleHelper.WriteLine($"INFO - {nameof(AbstractionLicenceSchemaConverter)} - "
-                + $"{nameof(AddAdditionalLicenceSetsAsync)} - {step} in "
-                + $"{(DateTime.Now - stepStart).TotalSeconds:F1}s");
-
-            stepStart = DateTime.Now;
-        }
-
         var distinctLicenceSets = LicenceSetHelper.AsDistinctLicenceSets(licenceSetGroups);
 
         var allLicencesIncludingDuplicates = distinctLicenceSets
-            .SelectMany(lsg => lsg.Licences)
+            .SelectMany(ls => ls.Licences)
             .Distinct()
             .ToList();
 
@@ -5442,7 +5432,7 @@ public static class AbstractionLicenceSchemaConverter
         LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);
         LinkedLicenceAssertions.AssertNoLicenceSetWithoutLinkedLicence(allLicencesIncludingDuplicates);
 
-        LogStep("linked licence assertions");
+        LogStep("Linked licence assertions");
 
         distinctLicenceSets.AddRange(
             await AddIncomingLinksAndLicenceSetReferencesAsync(
@@ -5450,7 +5440,7 @@ public static class AbstractionLicenceSchemaConverter
                 lookupConfiguration,
                 naldDataLookupService));
 
-        LogStep("incoming links and set references");
+        LogStep("Incoming links and set references");
 
         LinkedLicenceAssertions.FixNowIncorrectDiscrepancies(allLicencesIncludingDuplicates);
         
@@ -5460,24 +5450,22 @@ public static class AbstractionLicenceSchemaConverter
         AggregateViewHelper.RemoveDuplicateViews(allLicencesIncludingDuplicates);
         AggregateAssertions.AssertNoDuplicateViews(allLicencesIncludingDuplicates);
 
-        LogStep("duplicate views");
+        LogStep("Duplicate views");
         
         distinctLicenceSets = LicenceSetHelper.RemoveSingleLicenceSetsWhenOtherLicenceSetsArePresent(
             distinctLicenceSets,
             true,
             false);
         
-        LogStep("redundant single sets");
+        LogStep("Redundant single sets");
 
         /*distinctLicenceSets =*/ AssertMissingLicenceSetsReferencedInLicence(allLicencesIncludingDuplicates, distinctLicenceSets);
 
-        LogStep("missing set assertions");
+        LogStep("Missing set assertions");
 
-        distinctLicenceSets = LicenceSetHelper.PreferLargerLicenceSets(
-            distinctLicenceSets,
-            LicenceSetType.LicencesGroupedByLineage);
+        distinctLicenceSets = LicenceSetHelper.PreferEncompassingLicenceSets(distinctLicenceSets);
         
-        LogStep($"prefer larger sets, {distinctLicenceSets.Count} sets out");
+        LogStep($"Prefer larger sets, {distinctLicenceSets.Count} sets out");
         
         AggregateHelper.SortAggregatesAlphabetically(distinctLicenceSets, allLicencesIncludingDuplicates);
         distinctLicenceSets = AggregateHelper.SortLicenceSetsAlphabetically(distinctLicenceSets);
@@ -5485,6 +5473,15 @@ public static class AbstractionLicenceSchemaConverter
         LicenceHelper.SortLinkedLicencesInLicencesAlphabetically(allLicencesIncludingDuplicates);
         
         return distinctLicenceSets;
+
+        void LogStep(string step)
+        {
+            ConsoleHelper.WriteLine($"INFO - {nameof(AbstractionLicenceSchemaConverter)} - "
+                                    + $"{nameof(AddAdditionalLicenceSetsAsync)} - {step} in "
+                                    + $"{(DateTime.Now - stepStart).TotalSeconds:F1}s");
+
+            stepStart = DateTime.Now;
+        }
     }
 
     private static void AssertMissingLicenceSetsReferencedInLicence(

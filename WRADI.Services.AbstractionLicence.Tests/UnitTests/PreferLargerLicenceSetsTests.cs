@@ -15,7 +15,7 @@ public class PreferLargerLicenceSetsTests
     {
         var other = SetOf(Limits, "1/2/3");
 
-        var result = LicenceSetHelper.PreferLargerLicenceSets([other], Lineage);
+        var result = LicenceSetHelper.PreferEncompassingLicenceSets([other]);
 
         Assert.Same(other, Assert.Single(result));
     }
@@ -26,10 +26,10 @@ public class PreferLargerLicenceSetsTests
         var considered = SetOf(Lineage, "1/2/3");
         var untouched = SetOf(Limits, "4/5/6");
 
-        var result = LicenceSetHelper.PreferLargerLicenceSets(
-            [considered, untouched], Lineage);
+        var result = LicenceSetHelper.PreferEncompassingLicenceSets(
+            [considered, untouched]);
 
-        Assert.Equal([untouched, considered], result);
+        Assert.Equal([considered, untouched], result);
     }
 
     [Fact]
@@ -38,8 +38,8 @@ public class PreferLargerLicenceSetsTests
         var smaller = SetOf(Lineage, "1/2/3");
         var larger = SetOf(Lineage, "1/2/3", "4/5/6");
 
-        var result = LicenceSetHelper.PreferLargerLicenceSets(
-            [smaller, larger], Lineage);
+        var result = LicenceSetHelper.PreferEncompassingLicenceSets(
+            [smaller, larger]);
 
         Assert.Same(larger, Assert.Single(result));
     }
@@ -47,8 +47,8 @@ public class PreferLargerLicenceSetsTests
     [Fact]
     public void WhenTwoSetsAreTheSameSize_ThenBothSurvive()
     {
-        var result = LicenceSetHelper.PreferLargerLicenceSets(
-            [SetOf(Lineage, "1/2/3"), SetOf(Lineage, "4/5/6")], Lineage);
+        var result = LicenceSetHelper.PreferEncompassingLicenceSets(
+            [SetOf(Lineage, "1/2/3"), SetOf(Lineage, "4/5/6")]);
 
         Assert.Equal(2, result.Count);
     }
@@ -60,8 +60,8 @@ public class PreferLargerLicenceSetsTests
         var droppedId = smaller.LicenceSetId;
         smaller.Licences[0].LicenceSets = [Reference(droppedId, Lineage)];
 
-        LicenceSetHelper.PreferLargerLicenceSets(
-            [smaller, SetOf(Lineage, "1/2/3", "4/5/6")], Lineage);
+        LicenceSetHelper.PreferEncompassingLicenceSets(
+            [smaller, SetOf(Lineage, "1/2/3", "4/5/6")]);
 
         Assert.Empty(smaller.Licences[0].LicenceSets);
     }
@@ -80,17 +80,21 @@ public class PreferLargerLicenceSetsTests
             Reference("LIM-some-other-limits-set", Limits)
         ];
 
-        LicenceSetHelper.PreferLargerLicenceSets(
-            [encompassing, SetOf(Limits, "1/2/3")], Limits);
+        LicenceSetHelper.PreferEncompassingLicenceSets(
+            [encompassing, SetOf(Limits, "1/2/3")]);
 
         Assert.Equal(
-            [encompassing.LicenceSetId, "LIM-some-other-limits-set"],
+            [encompassing.LicenceSetId, "HIS-some-lineage-set"],
             licence.LicenceSets.Select(ls => ls.LicenceSetId));
     }
 
     private static LicenceSetReference Reference(string? licenceSetId, LicenceSetType licenceSetType)
     {
-        return new LicenceSetReference { LicenceSetId = licenceSetId, LicenceSetType = licenceSetType };
+        return new LicenceSetReference
+        {
+            LicenceSetId = licenceSetId,
+            LicenceSetType = licenceSetType
+        };
     }
 
     private static LicenceSet SetOf(LicenceSetType licenceSetType, params string[] licenceNumbers)

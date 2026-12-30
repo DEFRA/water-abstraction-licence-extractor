@@ -51,6 +51,26 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task ReplaceLicenceSetsAsync(
+        LicenceSet licenceSet,
+        IReadOnlyCollection<string> replacedLicenceSetIds,
+        int processRunId)
+    {
+        const string path = "/Extractor/Licence/ReplaceLicenceSets";
+
+        var json = JsonSerializer.Serialize(new
+        {
+            processRunId,
+            replacedLicenceSetIds,
+            licenceSet = JsonSerializer.Serialize(licenceSet, JsonHelper.GetSerializerOptions())
+        }, JsonHelper.GetSerializerOptions());
+
+        var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
+        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+            httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<int> SaveLicenceAsync(Licence licence, int processRunId)
     {
         var path = "/Extractor/Licence/Save";

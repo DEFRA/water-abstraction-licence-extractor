@@ -5413,7 +5413,6 @@ public static class AbstractionLicenceSchemaConverter
         return x.Split('$');
     }
 
-
     public static async Task<List<LicenceSet>> AddAdditionalLicenceSetsAsync(
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,
         LookupConfiguration lookupConfiguration,

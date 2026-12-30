@@ -66,26 +66,60 @@ public class PreferLargerLicenceSetsTests
         Assert.Empty(smaller.Licences[0].LicenceSets);
     }
 
-    // The filter names LicencesGroupedByLineage directly rather than the type it was asked about,
-    // so a lineage reference is stripped even when another type is being considered.
     [Fact]
-    public void WhenAnotherTypeIsConsidered_ThenLineageReferencesAreStillStripped()
+    public void WhenALicenceReferencesSetsOfSeveralTypes_ThenOnlyTheSetsThatAreOutputAreKept()
     {
         var encompassing = SetOf(Limits, "1/2/3", "4/5/6");
+        var lineage = SetOf(Lineage, "1/2/3");
         var licence = encompassing.Licences[0];
         licence.LicenceSets =
         [
             Reference(encompassing.LicenceSetId, Limits),
-            Reference("HIS-some-lineage-set", Lineage),
+            Reference(lineage.LicenceSetId, Lineage),
             Reference("LIM-some-other-limits-set", Limits)
         ];
 
         LicenceSetHelper.PreferEncompassingLicenceSets(
-            [encompassing, SetOf(Limits, "1/2/3")]);
+            [encompassing, SetOf(Limits, "1/2/3"), lineage]);
 
         Assert.Equal(
-            [encompassing.LicenceSetId, "HIS-some-lineage-set"],
+            [encompassing.LicenceSetId, lineage.LicenceSetId],
             licence.LicenceSets.Select(ls => ls.LicenceSetId));
+    }
+
+    // References are shared between every copy of a licence, so a copy that is only in a set of another type
+    // can still reference the dropped set
+    [Theory]
+    [InlineData(Limits, Lineage)]
+    [InlineData(Lineage, Limits)]
+    [InlineData(Limits, LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage)]
+    [InlineData(Limits, LicenceSetType.SingleLicenceOnly)]
+    public void WhenASetIsDropped_ThenCopiesInSetsOfOtherTypesNoLongerReferenceIt(
+        LicenceSetType droppedType,
+        LicenceSetType otherType)
+    {
+        var smaller = SetOf(droppedType, "1/2/3");
+        var larger = SetOf(droppedType, "1/2/3", "4/5/6");
+        var other = SetOf(otherType, "1/2/3");
+
+        foreach (var licenceSet in new[] { smaller, larger, other })
+        {
+            licenceSet.Licences[0].LicenceSets =
+            [
+                Reference(smaller.LicenceSetId, droppedType),
+                Reference(larger.LicenceSetId, droppedType),
+                Reference(other.LicenceSetId, otherType)
+            ];
+        }
+
+        LicenceSetHelper.PreferEncompassingLicenceSets([smaller, larger, other]);
+
+        foreach (var licenceSet in new[] { smaller, larger, other })
+        {
+            Assert.Equal(
+                [larger.LicenceSetId, other.LicenceSetId],
+                licenceSet.Licences[0].LicenceSets.Select(ls => ls.LicenceSetId));
+        }
     }
 
     // Each set holds its own copy of a shared licence, so every surviving copy needs the dropped set removing
@@ -187,6 +221,56 @@ public class PreferLargerLicenceSetsTests
         Assert.Equal(larger.LicenceSetId, aggregate.OtherLicenceViews![0].LicenceSetId);
         Assert.Equal(larger.LicenceSetId, aggregate.IssuedDocumentView.LicenceSetId);
         Assert.Equal(larger.LicenceSetId, aggregate.HistoricalViews[0].LicenceSetId);
+    }
+
+    // Aggregates are shared between every copy of a licence too, whatever type of set the copy is in
+    [Theory]
+    [InlineData(Limits, Lineage)]
+    [InlineData(Lineage, Limits)]
+    [InlineData(Limits, LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage)]
+    [InlineData(Lineage, LicenceSetType.LicencesGroupedByOtherThenLimitsAndLineage)]
+    [InlineData(Limits, LicenceSetType.SingleLicenceOnly)]
+    [InlineData(Lineage, LicenceSetType.SingleLicenceOnly)]
+    public void WhenASetIsDropped_ThenAggregatesOnCopiesInSetsOfOtherTypesReferenceTheLargerSet(
+        LicenceSetType droppedType,
+        LicenceSetType otherType)
+    {
+        var smaller = SetOf(droppedType, "1/2/3");
+        var larger = SetOf(droppedType, "1/2/3", "4/5/6");
+        var other = SetOf(otherType, "1/2/3");
+
+        var aggregate = AggregateBuilder.An()
+            .InLicenceSet(smaller.LicenceSetId)
+            .Varying(AggregateBuilder.An().InLicenceSet(smaller.LicenceSetId).BuildView())
+            .Build();
+
+        var ownSetAggregate = AggregateBuilder.An().InLicenceSet(other.LicenceSetId).Build();
+        other.Licences[0].AbstractionLimits.Aggregates = [aggregate, ownSetAggregate];
+
+        LicenceSetHelper.PreferEncompassingLicenceSets([other, smaller, larger]);
+
+        Assert.Equal(larger.LicenceSetId, aggregate.LicenceSetId);
+        Assert.Equal(larger.LicenceSetId, aggregate.OtherLicenceViews![0].LicenceSetId);
+        Assert.Equal(other.LicenceSetId, ownSetAggregate.LicenceSetId);
+    }
+
+    // The same aggregate instance can be on several copies, so the copy in a set that can replace the dropped one
+    // decides which set it references
+    [Fact]
+    public void WhenAnAggregateIsSharedWithASetOfAnotherType_ThenItReferencesTheLargerSetItIsIn()
+    {
+        var other = SetOf(Lineage, "1/2/3");
+        var smaller = SetOf(Limits, "1/2/3");
+        var firstLarger = SetOf(Limits, "1/2/3", "4/5/6");
+        var secondLarger = SetOf(Limits, "1/2/3", "7/8/9");
+        var aggregate = AggregateBuilder.An().InLicenceSet(smaller.LicenceSetId).Build();
+
+        other.Licences[0].AbstractionLimits.Aggregates = [aggregate];
+        secondLarger.Licences[0].AbstractionLimits.Aggregates = [aggregate];
+
+        LicenceSetHelper.PreferEncompassingLicenceSets([other, smaller, firstLarger, secondLarger]);
+
+        Assert.Equal(secondLarger.LicenceSetId, aggregate.LicenceSetId);
     }
 
     private static LicenceSetReference Reference(string? licenceSetId, LicenceSetType licenceSetType)

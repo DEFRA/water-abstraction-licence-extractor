@@ -242,7 +242,7 @@ public class LicenceController(
 
         if (pdfDocument == null)
         {
-            return BadRequest("Pdf document is not cached and could not be loaded to be filleted");
+            return BadRequest($"Pdf document '{request.pdfFileName}' is not cached and could not be loaded to be filleted");
         }
         
         var rawMetadata = new MetadataCollection

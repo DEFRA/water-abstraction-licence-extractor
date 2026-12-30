@@ -38,6 +38,14 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
         throw new NotImplementedException();
     }
 
+    public Task ReplaceLicenceSetsAsync(
+        LicenceSet licenceSet,
+        IReadOnlyCollection<string> replacedLicenceSetIds,
+        int processRunId)
+    {
+        throw new NotImplementedException();
+    }
+
     public async Task<int> SaveLicenceAsync(Licence licence, int processRunId)
     {
         Directory.CreateDirectory($"{outputFolder}/{licence.DmsFileId}");

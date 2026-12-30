@@ -38,7 +38,7 @@ public class LicenceSetShellUpgradeTests
             [[licenceSet]],
             [licenceSet],
             outputService,
-            new ProcessRun { ProcessRunId = 2210 });
+            2210);
 
         return outputService;
     }

@@ -162,55 +162,61 @@ public static class LicenceSetHelper
         return returnList;
     }
 
-    public static List<LicenceSet> PreferLargerLicenceSets(
-        List<LicenceSet> licenceSets,
-        LicenceSetType licenceSetType)
+    public static List<LicenceSet> PreferEncompassingLicenceSets(List<LicenceSet> licenceSets)
     {
         var returnLicenceSets = new List<LicenceSet>();
-        returnLicenceSets.AddRange(licenceSets
-            .Where(ls => ls.LicenceSetType != licenceSetType));
-        
-        var lineageLicenceSets = licenceSets
-            .Where(ls => ls.LicenceSetType == licenceSetType)
-            .ToList();
-        
-        foreach (var licenceSet in lineageLicenceSets)
+
+        var licenceSetsGroupedByType = licenceSets
+            .GroupBy(ls => ls.LicenceSetType);
+
+        foreach (var licenceSetsByType in licenceSetsGroupedByType)
         {
-            var (hasLargerEncompassingSet, _) = EncompassingLicenceSetExists(
-                lineageLicenceSets,
-                licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
+            var licenceSetType = licenceSetsByType.Key;
 
-            var encompassesOtherSet = EncompassesAnotherLicenceSet(
-                lineageLicenceSets,
-                licenceSet);
-
-            if (encompassesOtherSet)
+            if (licenceSetType != LicenceSetType.LicencesGroupedByAbstractionLimits
+                && licenceSetType != LicenceSetType.LicencesGroupedByLineage)
             {
-                foreach (var licence in licenceSet.Licences)
-                {
-                    licence.LicenceSets = licence.LicenceSets
-                        .Where(ls => ls.LicenceSetId == licenceSet.LicenceSetId
-                            || ls.LicenceSetType != LicenceSetType.LicencesGroupedByLineage)
-                        .ToArray();
-                }
-            }
-            
-            if (hasLargerEncompassingSet)
-            {
-                foreach (var licence in licenceSet.Licences)
-                {
-                    licence.LicenceSets = licence.LicenceSets
-                        .Where(ls => ls.LicenceSetId != licenceSet.LicenceSetId)
-                        .ToArray();
-                }
-            }
-            
-            if (hasLargerEncompassingSet)
-            {
+                returnLicenceSets.AddRange(licenceSetsByType);
                 continue;
             }
             
-            returnLicenceSets.Add(licenceSet);
+            var licenceSetsByTypeList = licenceSetsByType.ToList();
+         
+            foreach (var licenceSet in licenceSetsByType)
+            {
+                var (hasLargerEncompassingSet, _) = EncompassingLicenceSetExists(
+                    licenceSetsByTypeList,
+                    licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
+
+                var encompassesOtherSet = EncompassesAnotherLicenceSet(
+                    licenceSetsByTypeList,
+                    licenceSet);
+
+                if (encompassesOtherSet)
+                {
+                    foreach (var licence in licenceSet.Licences)
+                    {
+                        licence.LicenceSets = licence.LicenceSets
+                            .Where(ls => ls.LicenceSetId == licenceSet.LicenceSetId
+                                || ls.LicenceSetType != licenceSetType)
+                            .ToArray();
+                    }
+                }
+            
+                if (hasLargerEncompassingSet)
+                {
+                    foreach (var licence in licenceSet.Licences)
+                    {
+                        licence.LicenceSets = licence.LicenceSets
+                            .Where(ls => ls.LicenceSetId != licenceSet.LicenceSetId)
+                            .ToArray();
+                    }
+                    
+                    continue;
+                }
+            
+                returnLicenceSets.Add(licenceSet);
+            }
         }
         
         return returnLicenceSets;

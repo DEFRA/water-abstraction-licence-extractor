@@ -111,7 +111,6 @@ public class FileProcessSingleService(
                 fileProcessSingleRequest.FilePath,
                 lookupConfig,
                 dmsFileData,
-                naldDataLookupService,
                 naldLicence.LicenceNumber,
                 processRun);
 
@@ -132,7 +131,7 @@ public class FileProcessSingleService(
                     [licenceSets],
                     licenceSets,
                     abstractionLicenceOutputService,
-                    processRun);
+                    processRun.ProcessRunId);
 
                 ConsoleHelper.WriteLine(
                     $"INFO - {nameof(FileProcessSingleService)} - Marking process run file as complete for " +
@@ -164,9 +163,8 @@ public class FileProcessSingleService(
             }
             
             await AddCompleteProcessRunDataAsync(
-                processRun,
-                lookupConfig,
-                naldDataLookupService);
+                processRun.ProcessRunId,
+                lookupConfig);
 
             FireAndForgetDataRefresh(processRun.ProcessRunId);
             return true;
@@ -204,7 +202,6 @@ public class FileProcessSingleService(
         string pdfFilename,
         LookupConfiguration lookupConfig,
         DmsFileData dmsDataForFile,
-        INaldDataLookupService naldDataLookupService,
         string naldLicenceNumber,
         ProcessRun processRun)
     {
@@ -313,36 +310,40 @@ public class FileProcessSingleService(
         }
     }
     
-    private async Task AddCompleteProcessRunDataAsync(
-        ProcessRun processRun,
-        LookupConfiguration lookupConfiguration,
-        INaldDataLookupService naldDataLookupService)
+    private async Task AddCompleteProcessRunDataAsync(int processRunId, LookupConfiguration lookupConfiguration)
     {
         ConsoleHelper.WriteLine(
             $"INFO - {nameof(FileProcessSingleService)} - started processing all license sets at " +
             $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}");
                 
-        var allLicenceSets1 =
-            await abstractionLicenceOutputService.GetProcessRunLicenceSetsAsync(processRun.ProcessRunId);
+        var allLicenceSetsPreAdditional =
+            await abstractionLicenceOutputService.GetProcessRunLicenceSetsAsync(processRunId);
 
-        var licenceSetGroups = allLicenceSets1
+        var licenceSetGroups = allLicenceSetsPreAdditional
             .Values
             .Select(IReadOnlyList<LicenceSet> (licenceSet) => new List<LicenceSet> { licenceSet })
             .ToList();
 
-        var allLicenceSets = await AbstractionLicenceSchemaConverter.AddAdditionalLicenceSetsAsync(
-            licenceSetGroups,
-            lookupConfiguration,
-            naldDataLookupService);
+        var allLicenceSetsWithAdditional =
+            await AbstractionLicenceSchemaConverter.AddAdditionalLicenceSetsAsync(
+                licenceSetGroups,
+                lookupConfiguration,
+                naldDataLookupService);
 
         ConsoleHelper.WriteLine($"INFO - {nameof(FileProcessSingleService)} - Converted into all licence sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        AbstractionLicenceSchemaConverter.CalculateCombinedAggregates(allLicenceSets);
+        AbstractionLicenceSchemaConverter.CalculateCombinedAggregates(allLicenceSetsWithAdditional);
         
         await SharedHelper.UpdateAndSaveLicenceSetsAsync(
             licenceSetGroups,
-            allLicenceSets,
+            allLicenceSetsWithAdditional,
             abstractionLicenceOutputService,
-            processRun);
+            processRunId);
+
+        await SharedHelper.ReplaceOverridenLicenceSetsAsync(
+            allLicenceSetsPreAdditional.Values,
+            allLicenceSetsWithAdditional,
+            abstractionLicenceOutputService,
+            processRunId);
         
         ConsoleHelper.WriteLine(
             $"INFO - {nameof(FileProcessSingleService)} - completed processing all license sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");

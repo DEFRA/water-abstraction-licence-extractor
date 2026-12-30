@@ -33,10 +33,12 @@ public interface IAbstractionLicenceDatabaseWriteService
     
     public Task<int> SaveLicenceSetAsync(string licenceSetId, string shortLicenceSetId, int processRunId);
 
+    Task DeleteLicenceSetsAsync(IReadOnlyCollection<int> licenceSetIds, int processRunId);
+
     public Task UpdateLicenceAsync(
         int licenceId,
         string licenceData,
-        Guid fileId,
+        Guid? fileId,
         int processRunId,
         string status,
         string? filename,

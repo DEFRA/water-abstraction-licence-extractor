@@ -3383,6 +3383,329 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
     }
     
     [Fact]
+    public async Task FileThatWasCreatingLoadsOfAggregates()
+    {
+        // Arrange
+        
+        // Also relies on 12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf
+        const string filename = "12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf";
+
+        // Note - 1/25/04/008 is dated 27/01/2020 and only references 1/25/05/012 in licence history (and references 1/25/03/031/R02)
+        // Where as 1/25/05/044 is dated 31/03/2015 and references 1/25/05/012 in limits (and references 1/25/03/031/R01)
+        // nd 1/25/04/0009 is dated X and TODO
+        
+        var fileLicenceMapping = FileLicenceMapping;
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/03/031/R03", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12503031r03__f4aa76c4-8bb9-4226-8f15-9ed9863f232d.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12503031r03__f4aa76c4-8bb9-4226-8f15-9ed9863f232d.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/008", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/009", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/107", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504107__fe175dae-a918-4aa2-1d13-840e04fbb3bf.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504107__fe175dae-a918-4aa2-1d13-840e04fbb3bf.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/118", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504118__2b522927-6dd7-6a80-0571-ea5b3558da1b.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504118__2b522927-6dd7-6a80-0571-ea5b3558da1b.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/124", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504124__10156bd2-87b4-5c8f-f09b-b7a7b10b9c9d.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504124__10156bd2-87b4-5c8f-f09b-b7a7b10b9c9d.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/125", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504125__fa844360-dedd-ec3f-20ac-4d78233547e5.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504125__fa844360-dedd-ec3f-20ac-4d78233547e5.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/128", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504128__8fa5046a-4a3b-dc8d-2b3d-565a8cf4d2fa.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504128__8fa5046a-4a3b-dc8d-2b3d-565a8cf4d2fa.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/138", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504138__1af65530-e152-fd24-3c41-ea82a184793e.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504138__1af65530-e152-fd24-3c41-ea82a184793e.pdf"),
+                DmsPath = "Something to look for"
+            });
+        fileLicenceMapping.Add(
+            FormattingHelper.StripForComparison("1/25/04/141", NeRegionCode)!,
+            new DmsFileData
+            {
+                DestinationFileName = "12504141__67704268-173d-2ed4-2ef1-70f942e3571f.pdf",
+                FileId = GuidHelper.GetConsistentFileIdFromFilename("12504141__67704268-173d-2ed4-2ef1-70f942e3571f.pdf"),
+                DmsPath = "Something to look for"
+            });
+        
+        var (cacheService, absLicCacheService, absLicOutputService) = GeneralTestsHelper.GetFakeCacheService(
+            new FileSystemCacheService(TestConfig.CacheFolder),
+            new FileSystemAbstractionLicenceCacheService(TestConfig.CacheFolder),
+            new FileSystemAbstractionLicenceOutputService(TestConfig.CacheFolder),
+            NaldData,
+            [],
+            fileLicenceMapping);
+
+        var naldDataLookupService = new NaldDataLookupService(
+            absLicCacheService,
+            absLicOutputService,
+            new MemoryCache(new MemoryCacheOptions()));
+
+        var lookupConfiguration = await LookupConfigurationAsync(3, 3, TestConfig.PdfFolder);
+        lookupConfiguration.CacheService = cacheService;
+
+        // Act
+        var resultFull09 = await GetMatchesAsync(filename, 3, 3, cacheService: cacheService);
+        var resultFullR03 = await GetMatchesAsync("12503031r03__f4aa76c4-8bb9-4226-8f15-9ed9863f232d.pdf", 3, 3, cacheService: cacheService);
+        var resultFull08 = await GetMatchesAsync("12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf", 3, 3, cacheService: cacheService);
+        var resultFull107 = await GetMatchesAsync("12504107__fe175dae-a918-4aa2-1d13-840e04fbb3bf.pdf", 3, 3, cacheService: cacheService);
+        var resultFull118 = await GetMatchesAsync("12504118__2b522927-6dd7-6a80-0571-ea5b3558da1b.pdf", 3, 3, cacheService: cacheService);
+        var resultFull124 = await GetMatchesAsync("12504124__10156bd2-87b4-5c8f-f09b-b7a7b10b9c9d.pdf", 3, 3, cacheService: cacheService);
+        var resultFull125 = await GetMatchesAsync("12504125__fa844360-dedd-ec3f-20ac-4d78233547e5.pdf", 3, 3, cacheService: cacheService);
+        var resultFull128 = await GetMatchesAsync("12504128__8fa5046a-4a3b-dc8d-2b3d-565a8cf4d2fa.pdf", 3, 3, cacheService: cacheService);
+        var resultFull138 = await GetMatchesAsync("12504138__1af65530-e152-fd24-3c41-ea82a184793e.pdf", 3, 3, cacheService: cacheService);
+        var resultFull141 = await GetMatchesAsync("12504141__67704268-173d-2ed4-2ef1-70f942e3571f.pdf", 3, 3, cacheService: cacheService);
+        var resultFull44 = await GetMatchesAsync("12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf", 3, 3, cacheService: cacheService);
+        
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultFull09.Matches!).Count);
+        
+        var licenceSets09 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull09,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSetsR03 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFullR03,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets08 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull08,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets107 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull107,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets118 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull118,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets124 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull124,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets125 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull125,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets128 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull128,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets138 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull138,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets141 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull141,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSets44 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+            resultFull44,
+            _pdfDataExtractor,
+            -1,
+            lookupConfiguration,
+            absLicCacheService,
+            naldDataLookupService);
+        
+        var licenceSetGroups = new List<IReadOnlyList<LicenceSet>>
+        {
+            licenceSets09,
+            licenceSetsR03,
+            licenceSets08,
+            licenceSets107,
+            licenceSets118,
+            licenceSets124,
+            licenceSets125,
+            licenceSets128,
+            licenceSets138,
+            licenceSets141,
+            licenceSets44
+        };
+
+        var licenceSets = await AbstractionLicenceSchemaConverter.AddAdditionalLicenceSetsAsync(
+            licenceSetGroups,
+            lookupConfiguration,
+            naldDataLookupService);
+
+        // Assert
+        const string licenceSetIdFor08 = "LIM12503031R02-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044";
+        const string licenceSetIdFor44 = "LIM12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-12505044";
+        
+        const string aggSetIdFor08 = "12504008-LV20200127-LL-12503031R02-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
+        const string aggSetIdFor09 = "12504009-LV20160203-LL-12503031R01-12504008-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505044-6_2-C14740000";
+        const string aggSetIdFor44 = "12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000";
+        
+        Assert.Equal(2, licenceSets.Count);
+        Assert.NotNull(licenceSets[0].Licences[4].AbstractionLimits.Aggregates);
+        Assert.Single(licenceSets[0].Licences[4].AbstractionLimits.Aggregates!);
+        
+        var licenceGroupFor44 = licenceSets[0];
+        Assert.Equal(licenceSetIdFor44, licenceGroupFor44.LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceGroupFor44.LicenceSetType);
+        Assert.Equal(12, licenceGroupFor44.Licences.Length);
+        Assert.NotNull(licenceGroupFor44.AggregateSets);
+        Assert.Single(licenceGroupFor44.AggregateSets!);
+        Assert.Equal(aggSetIdFor44, licenceGroupFor44.AggregateSets![0].Id);
+        Assert.Equal(2015, licenceGroupFor44.AggregateSets![0].IssueDate!.Value.Year);
+
+        var licenceGroupFor08 = licenceSets[1];
+        Assert.Equal(licenceSetIdFor08, licenceGroupFor08.LicenceSetId);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceGroupFor08.LicenceSetType);
+        Assert.Equal(LicenceSetType.LicencesGroupedByAbstractionLimits, licenceGroupFor08.LicenceSetType);
+        Assert.Equal(11, licenceGroupFor08.Licences.Length);
+        Assert.NotNull(licenceGroupFor08.AggregateSets);
+        Assert.Equal(2, licenceGroupFor08.AggregateSets!.Length);
+        Assert.Equal(aggSetIdFor08, licenceGroupFor08.AggregateSets![0].Id);
+        Assert.Equal(2020, licenceGroupFor08.AggregateSets![0].IssueDate!.Value.Year);
+        
+        var licence08 = licenceGroupFor44.Licences[1];
+        Assert.Equal("1/25/04/008", licence08.LicenceNumber!.Value);
+        Assert.Equal(2, licence08.LicenceSets.Length);
+        Assert.Equal(licenceSetIdFor08, licence08.LicenceSets[0].LicenceSetId);
+        Assert.Equal(licenceSetIdFor44, licence08.LicenceSets[1].LicenceSetId);
+        Assert.Single(licence08.AbstractionLimits.Aggregates!);
+        Assert.Equal(aggSetIdFor08, licence08.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal("1/25/04/008", licence08.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.False(licence08.AbstractionLimits.Aggregates![0].ContainsLegalText);
+        Assert.True(licence08.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Null(licence08.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal(12, licence08.LinkedLicences.Length);
+        
+        Assert.NotNull(licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Equal(2, licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
+        Assert.Contains(licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews!, v => v.Id == aggSetIdFor44);
+        Assert.Contains(licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews!, v => v.SourceLicenceNumber == "1/25/04/009");
+        Assert.NotNull(licence08.AbstractionLimits.Aggregates[0].Discrepancies);
+        // TODO confirm the discrepancy reasons once run - they now compare against two views, not one
+
+        var licence44 = licenceGroupFor44.Licences[11];
+        Assert.Equal("1/25/05/044", licence44.LicenceNumber!.Value);
+        Assert.Equal(2, licence44.LicenceSets.Length);
+        Assert.Equal(licenceSetIdFor08, licence44.LicenceSets[0].LicenceSetId);
+        Assert.Equal(licenceSetIdFor44, licence44.LicenceSets[1].LicenceSetId);
+        Assert.Single(licence44.AbstractionLimits.Aggregates!);
+        Assert.Equal(aggSetIdFor44, licence44.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal("1/25/05/044", licence44.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.False(licence44.AbstractionLimits.Aggregates![0].ContainsLegalText);
+        Assert.True(licence44.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Null(licence44.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.NotNull(licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Equal(2, licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
+        Assert.Equal(aggSetIdFor08, licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+        Assert.Equal(aggSetIdFor09, licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Id);
+
+        var licence09 = licenceGroupFor44.Licences[2];
+        Assert.Equal("1/25/04/009", licence09.LicenceNumber!.Value);
+        Assert.Equal(2, licence09.LicenceSets.Length);
+        Assert.Equal(licenceSetIdFor08, licence09.LicenceSets[0].LicenceSetId);
+        Assert.Equal(licenceSetIdFor44, licence09.LicenceSets[1].LicenceSetId);
+        Assert.NotNull(licence09.AbstractionLimits.Aggregates);
+        Assert.Single(licence09.AbstractionLimits.Aggregates);
+        Assert.Equal(aggSetIdFor44, licence09.AbstractionLimits.Aggregates[0].Id);
+        Assert.False(licence09.AbstractionLimits.Aggregates![0].ContainsLegalText);
+        Assert.Equal(licenceSetIdFor44, licence09.AbstractionLimits.Aggregates[0].LicenceSetId);
+        Assert.Equal("1/25/05/044", licence09.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.Equal(2015, licence09.AbstractionLimits.Aggregates[0].IssueDate!.Value.Year);
+        Assert.False(licence09.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.NotNull(licence09.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.Equal("1/25/04/009", licence09.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
+        Assert.Equal(aggSetIdFor09, licence09.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Id);
+        Assert.Null(licence09.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IsAsIssued);
+        Assert.Null(licence09.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssuedDocumentView);
+        Assert.NotNull(licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Single(licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews!);
+        Assert.Equal(aggSetIdFor08, licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+    }
+    
+    [Fact]
     public async Task WhenZ_H()
     {
         // Arrange

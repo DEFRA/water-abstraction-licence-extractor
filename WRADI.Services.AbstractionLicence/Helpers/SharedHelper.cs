@@ -2,6 +2,7 @@ using System.Text.Json;
 using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Models;
+using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Helpers;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Core.AbstractionLicence.Models;
@@ -106,7 +107,7 @@ public static class SharedHelper
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,
         List<LicenceSet> allLicenceSets,
         IAbstractionLicenceOutputService outputService,
-        ProcessRun processRun)
+        int processRunId)
     {
         // NOTE - This function takes > 7 mins at 2000 files as of 2026-Aug-12
         
@@ -153,7 +154,7 @@ public static class SharedHelper
                     {
                         existingLicence = await outputService.GetLicenceAsync(
                             licenceNumber!,
-                            processRun.ProcessRunId);
+                            processRunId);
                     }
                     
                     var existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
@@ -176,7 +177,7 @@ public static class SharedHelper
                         
                         existingLicence = await outputService.GetLicenceAsync(
                             licenceLoop.DmsFileId!.Value,
-                            processRun.ProcessRunId);
+                            processRunId);
                         
                         existingLicenceId = existingLicence?.NoneSchemaData.ContainsKey("licenceId") == true
                             ? GetInt32(existingLicence.NoneSchemaData["licenceId"]!)
@@ -201,14 +202,14 @@ public static class SharedHelper
                             await outputService.UpdateLicenceAsync(
                                 licenceLoop,
                                 existingLicenceId!.Value,
-                                processRun.ProcessRunId);
+                                processRunId);
                         }
                     }
                     else
                     {
                         var licenceId = await outputService.SaveLicenceAsync(
                             licenceLoop,
-                            processRun.ProcessRunId);
+                            processRunId);
                         
                         licenceLoop.NoneSchemaData["licenceId"] = licenceId;
                     }
@@ -235,7 +236,7 @@ public static class SharedHelper
                         // Not batched as we get a 413 on the server
                         await outputService.SaveLicenceSetAsync(
                             licenceSet.Value,
-                            processRun.ProcessRunId);   
+                            processRunId);   
                     }
                 }
             }
@@ -248,6 +249,75 @@ public static class SharedHelper
         AggregateHelper.SetDiscrepancyInfo(allLicenceSets, allLicences);
     }
 
+    /// <summary>
+    /// A run that saves as it goes has already stored the sets that were later merged, and stored their licences
+    /// referencing them. Swaps those sets for the merged ones, and saves the licences as the merge left them.
+    /// </summary>
+    /// <param name="savedLicenceSets">The sets as loaded, before they were merged</param>
+    /// <param name="allLicenceSets">The sets after merging</param>
+    /// <param name="outputService"></param>
+    /// <param name="processRunId"></param>
+    public static async Task ReplaceOverridenLicenceSetsAsync(
+        IReadOnlyCollection<LicenceSet> savedLicenceSets,
+        IReadOnlyCollection<LicenceSet> allLicenceSets,
+        IAbstractionLicenceOutputService outputService,
+        int processRunId)
+    {
+        // By instance, as a merged set can have the same id as one of the sets that went into it
+        var mergedLicenceSets = allLicenceSets
+            .Where(ls => IsLimitsSet(ls) && !savedLicenceSets.Contains(ls))
+            .ToList();
+
+        var replacedLicenceSets = savedLicenceSets
+            .Where(ls => IsLimitsSet(ls) && !allLicenceSets.Contains(ls))
+            .ToList();
+
+        foreach (var mergedLicenceSet in mergedLicenceSets)
+        {
+            var licenceNumbers = mergedLicenceSet.Licences
+                .Select(l => l.LicenceNumber?.Value)
+                .ToHashSet();
+
+            var replacedIds = replacedLicenceSets
+                .Where(ls => ls.Licences.All(l => licenceNumbers.Contains(l.LicenceNumber?.Value)))
+                .Select(ls => ls.LicenceSetId)
+                .Distinct()
+                .ToList();
+
+            foreach (var licence in mergedLicenceSet.Licences)
+            {
+                if (!licence.NoneSchemaData.TryGetValue("licenceId", out var licenceId) || licenceId == null)
+                {
+                    continue;
+                }
+
+                // The id is added when a licence is read, so isn't part of the stored licence
+                var licenceToSave = licence.CloneWithAbstractionLimits(licence.AbstractionLimits);
+                
+                licenceToSave.NoneSchemaData = licence.NoneSchemaData
+                    .Where(kvp => kvp.Key != "licenceId")
+                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+
+                await outputService.UpdateLicenceAsync(
+                    licenceToSave,
+                    GetInt32(licenceId),
+                    processRunId);
+            }
+
+            // Last, as it removes the sets the licences referenced until now
+            await outputService.ReplaceLicenceSetsAsync(
+                mergedLicenceSet,
+                replacedIds,
+                processRunId);
+
+            ConsoleHelper.WriteLine($"INFO - {nameof(SharedHelper)} - {nameof(ReplaceOverridenLicenceSetsAsync)} - " +
+                $"Replaced {replacedIds.Count} licence sets with {mergedLicenceSet.LicenceSetId}");
+        }
+    }
+
+    private static bool IsLimitsSet(LicenceSet licenceSet) =>
+        licenceSet.LicenceSetType == LicenceSetType.LicencesGroupedByAbstractionLimits;
+    
     private static int GetInt32(object jsonObject)
     {
         if (jsonObject is JsonElement jsonElement)

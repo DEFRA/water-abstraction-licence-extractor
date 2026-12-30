@@ -88,6 +88,107 @@ public class PreferLargerLicenceSetsTests
             licence.LicenceSets.Select(ls => ls.LicenceSetId));
     }
 
+    // Each set holds its own copy of a shared licence, so every surviving copy needs the dropped set removing
+    [Fact]
+    public void WhenTwoLargerSetsContainADroppedSet_ThenBothOnlyReferenceTheSurvivingSets()
+    {
+        var smaller = SetOf(Limits, "1/2/3");
+        var firstLarger = SetOf(Limits, "1/2/3", "4/5/6");
+        var secondLarger = SetOf(Limits, "1/2/3", "7/8/9");
+        var droppedId = smaller.LicenceSetId;
+
+        foreach (var licenceSet in new[] { smaller, firstLarger, secondLarger })
+        {
+            licenceSet.Licences[0].LicenceSets =
+            [
+                Reference(droppedId, Limits),
+                Reference(firstLarger.LicenceSetId, Limits),
+                Reference(secondLarger.LicenceSetId, Limits)
+            ];
+        }
+
+        var result = LicenceSetHelper.PreferEncompassingLicenceSets(
+            [smaller, firstLarger, secondLarger]);
+
+        Assert.Equal([firstLarger, secondLarger], result);
+        Assert.Equal(
+            [firstLarger.LicenceSetId, secondLarger.LicenceSetId],
+            firstLarger.Licences[0].LicenceSets.Select(ls => ls.LicenceSetId));
+        Assert.Equal(
+            [firstLarger.LicenceSetId, secondLarger.LicenceSetId],
+            secondLarger.Licences[0].LicenceSets.Select(ls => ls.LicenceSetId));
+    }
+
+    [Fact]
+    public void WhenAnAggregateReferencesADroppedSet_ThenItReferencesTheLargerSetItsLicenceIsIn()
+    {
+        var smaller = SetOf(Limits, "1/2/3");
+        var firstLarger = SetOf(Limits, "1/2/3", "4/5/6");
+        var secondLarger = SetOf(Limits, "1/2/3", "7/8/9");
+        var droppedId = smaller.LicenceSetId;
+
+        foreach (var licenceSet in new[] { smaller, firstLarger, secondLarger })
+        {
+            licenceSet.Licences[0].AbstractionLimits.Aggregates =
+                [AggregateBuilder.An().InLicenceSet(droppedId).Build()];
+        }
+
+        LicenceSetHelper.PreferEncompassingLicenceSets(
+            [smaller, firstLarger, secondLarger]);
+
+        Assert.Equal(
+            firstLarger.LicenceSetId,
+            firstLarger.Licences[0].AbstractionLimits.Aggregates![0].LicenceSetId);
+        Assert.Equal(
+            secondLarger.LicenceSetId,
+            secondLarger.Licences[0].AbstractionLimits.Aggregates![0].LicenceSetId);
+    }
+
+    // The licence's own set isn't a replacement when it lacks some of the dropped set's licences
+    [Fact]
+    public void WhenAnAggregatesOwnSetDoesNotContainTheDroppedSet_ThenItReferencesTheSetThatDoes()
+    {
+        var dropped = SetOf(Limits, "1/2/3", "4/5/6");
+        var overlapping = SetOf(Limits, "1/2/3", "7/8/9");
+        var encompassing = SetOf(Limits, "1/2/3", "4/5/6", "10/11/12");
+
+        overlapping.Licences[0].AbstractionLimits.Aggregates =
+        [
+            AggregateBuilder.An().InLicenceSet(dropped.LicenceSetId).Build(),
+            AggregateBuilder.An().InLicenceSet(overlapping.LicenceSetId).Build()
+        ];
+
+        LicenceSetHelper.PreferEncompassingLicenceSets(
+            [dropped, overlapping, encompassing]);
+
+        Assert.Equal(
+            [encompassing.LicenceSetId, overlapping.LicenceSetId],
+            overlapping.Licences[0].AbstractionLimits.Aggregates!.Select(agg => agg.LicenceSetId));
+    }
+
+    [Fact]
+    public void WhenAnAggregatesViewsReferenceADroppedSet_ThenTheyReferenceTheLargerSet()
+    {
+        var smaller = SetOf(Limits, "1/2/3");
+        var larger = SetOf(Limits, "1/2/3", "4/5/6");
+        var droppedId = smaller.LicenceSetId;
+
+        var aggregate = AggregateBuilder.An()
+            .InLicenceSet(larger.LicenceSetId)
+            .Varying(AggregateBuilder.An().InLicenceSet(droppedId).BuildView())
+            .Build();
+
+        aggregate.IssuedDocumentView = AggregateBuilder.An().InLicenceSet(droppedId).BuildView();
+        aggregate.HistoricalViews = [AggregateBuilder.An().InLicenceSet(droppedId).BuildView()];
+        larger.Licences[0].AbstractionLimits.Aggregates = [aggregate];
+
+        LicenceSetHelper.PreferEncompassingLicenceSets([smaller, larger]);
+
+        Assert.Equal(larger.LicenceSetId, aggregate.OtherLicenceViews![0].LicenceSetId);
+        Assert.Equal(larger.LicenceSetId, aggregate.IssuedDocumentView.LicenceSetId);
+        Assert.Equal(larger.LicenceSetId, aggregate.HistoricalViews[0].LicenceSetId);
+    }
+
     private static LicenceSetReference Reference(string? licenceSetId, LicenceSetType licenceSetType)
     {
         return new LicenceSetReference

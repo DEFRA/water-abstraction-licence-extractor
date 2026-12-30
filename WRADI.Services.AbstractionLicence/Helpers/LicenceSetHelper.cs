@@ -181,93 +181,105 @@ public static class LicenceSetHelper
             }
             
             var licenceSetsByTypeList = licenceSetsByType.ToList();
-         
-            foreach (var licenceSet in licenceSetsByType)
+
+            var topLevelLicenceSets = licenceSetsByTypeList
+                .Where(licenceSet => !EncompassingLicenceSetExists(
+                    licenceSetsByTypeList,
+                    licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!))
+                .ToList();
+
+            var topLevelLicenceSetIds = topLevelLicenceSets
+                .Select(ls => ls.LicenceSetId)
+                .ToHashSet();
+
+            // Each set can hold its own copy of a licence, so every copy needs its references updating
+            foreach (var licence in licenceSetsByTypeList.SelectMany(ls => ls.Licences))
             {
-                var (hasLargerEncompassingSet, _) = EncompassingLicenceSetExists(
-                    licenceSetsByTypeList,
-                    licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
-
-                var encompassesOtherSet = EncompassesAnotherLicenceSet(
-                    licenceSetsByTypeList,
-                    licenceSet);
-
-                if (encompassesOtherSet)
-                {
-                    foreach (var licence in licenceSet.Licences)
-                    {
-                        licence.LicenceSets = licence.LicenceSets
-                            .Where(ls => ls.LicenceSetId == licenceSet.LicenceSetId
-                                || ls.LicenceSetType != licenceSetType)
-                            .ToArray();
-                    }
-                }
-            
-                if (hasLargerEncompassingSet)
-                {
-                    foreach (var licence in licenceSet.Licences)
-                    {
-                        licence.LicenceSets = licence.LicenceSets
-                            .Where(ls => ls.LicenceSetId != licenceSet.LicenceSetId)
-                            .ToArray();
-                    }
-                    
-                    continue;
-                }
-            
-                returnLicenceSets.Add(licenceSet);
+                licence.LicenceSets = licence.LicenceSets
+                    .Where(ls => ls.LicenceSetType != licenceSetType
+                        || topLevelLicenceSetIds.Contains(ls.LicenceSetId!))
+                    .ToArray();
             }
+
+            FixAggregateLicenceSetsAfterDroppingLicenceSets(licenceSetsByTypeList, topLevelLicenceSets);
+            returnLicenceSets.AddRange(topLevelLicenceSets);
         }
         
         return returnLicenceSets;
     }
 
-    private static (bool Exists, string? SetId) EncompassingLicenceSetExists(
-        List<LicenceSet> lineageLicenceSets,
+    private static void FixAggregateLicenceSetsAfterDroppingLicenceSets(
+        List<LicenceSet> licenceSets,
+        List<LicenceSet> topLevelLicenceSets)
+    {
+        var droppedLicenceSets = licenceSets
+            .Except(topLevelLicenceSets)
+            .ToList();
+
+        var droppedLicenceSetsById = droppedLicenceSets
+            .GroupBy(ls => ls.LicenceSetId)
+            .ToDictionary(grp => grp.Key, grp => grp.First());
+
+        // Surviving sets go first, so an aggregate shared with a dropped set prefers the surviving set it is in
+        foreach (var licenceSet in topLevelLicenceSets.Concat(droppedLicenceSets))
+        {
+            var aggregates = licenceSet.Licences
+                .SelectMany(l => l.AbstractionLimits.Aggregates ?? [])
+                .SelectMany(WithViews);
+
+            foreach (var aggregate in aggregates)
+            {
+                if (aggregate.LicenceSetId == null
+                    || !droppedLicenceSetsById.TryGetValue(aggregate.LicenceSetId, out var droppedLicenceSet))
+                {
+                    continue;
+                }
+
+                var droppedLicenceNumbers = droppedLicenceSet.Licences
+                    .Select(l => l.LicenceNumber?.Value)
+                    .ToArray();
+
+                var replacementLicenceSet = topLevelLicenceSets
+                    .Where(ls => IsEncompassingLicenceSet(ls, droppedLicenceNumbers!))
+                    .OrderBy(ls => ls == licenceSet ? 0 : 1)
+                    .First();
+
+                aggregate.LicenceSetId = replacementLicenceSet.LicenceSetId;
+            }
+        }
+    }
+
+    private static IEnumerable<Aggregate> WithViews(Aggregate aggregate)
+    {
+        var aggregates = new List<Aggregate> { aggregate };
+
+        if (aggregate.IssuedDocumentView != null)
+        {
+            aggregates.Add(aggregate.IssuedDocumentView);
+        }
+
+        aggregates.AddRange(aggregate.OtherLicenceViews ?? []);
+        aggregates.AddRange(aggregate.HistoricalViews ?? []);
+
+        return aggregates;
+    }
+
+    private static bool EncompassingLicenceSetExists(
+        List<LicenceSet> licenceSets,
         string[] mustContainLicenceNumbers)
     {
-        string? matchId = null;
-        
-        var exists = lineageLicenceSets.Any(ls =>
-        {
-            var biggerGroup = ls.Licences.Length > mustContainLicenceNumbers.Length;
-
-            if (!biggerGroup)
-            {
-                return false;
-            }
-
-            foreach (var mustContainLicenceNumber in mustContainLicenceNumbers)
-            {
-                if (ls.Licences.All(l => l.LicenceNumber?.Value != mustContainLicenceNumber))
-                {
-                    return false;
-                }
-            }
-
-            matchId = ls.LicenceSetId;
-            return true;
-        });
-
-        return (exists, matchId);
+        return licenceSets.Any(ls => IsEncompassingLicenceSet(ls, mustContainLicenceNumbers));
     }
 
-    private static bool EncompassesAnotherLicenceSet(
-        List<LicenceSet> lineageLicenceSets,
-        LicenceSet licenceSet)
+    private static bool IsEncompassingLicenceSet(
+        LicenceSet licenceSet,
+        string[] mustContainLicenceNumbers)
     {
-        var encompassesAny = lineageLicenceSets.Any(ls =>
-        {
-            var (exists, setId) = EncompassingLicenceSetExists(
-                lineageLicenceSets,
-                ls.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!);
-
-            return exists && setId == licenceSet.LicenceSetId;
-        });
-
-        return encompassesAny;
+        return licenceSet.Licences.Length > mustContainLicenceNumbers.Length
+            && mustContainLicenceNumbers.All(licenceNumber =>
+                licenceSet.Licences.Any(l => l.LicenceNumber?.Value == licenceNumber));
     }
-    
+
     private static bool AreLicenceSetsSimilarEnoughToGroup(
         string sourceLicenceSetId,
         string otherLicenceSetId,

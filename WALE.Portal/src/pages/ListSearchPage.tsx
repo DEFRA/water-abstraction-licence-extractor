@@ -44,6 +44,8 @@ function ListSearchPage() {
 
 function ListSearchPageContent({processRunId}: {processRunId: number}) {
     const {getLicenceNumber} = useFileIdMap();
+    const lastFilterKey = useRef<string | null>(null);
+
     const [pageNumber, setPageNumber] = useState(1);
     const [query, setQuery] = useState<ProcessRunQuery>({
         searchTerm: '',
@@ -124,13 +126,13 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
             currentQuery.sortField +
             currentQuery.sortAscending;
 
-            // @ts-ignore
-            if (!force && filterKey == window.lastFilterKey) {
+            // Per mount: the rows do not survive a remount, so a key that does would skip the
+            // fetch that refills them.
+            if (!force && filterKey == lastFilterKey.current) {
                 return;
             }
-            
-            // @ts-ignore
-            window.lastFilterKey = filterKey;
+
+            lastFilterKey.current = filterKey;
             
             setLoading(true);
             

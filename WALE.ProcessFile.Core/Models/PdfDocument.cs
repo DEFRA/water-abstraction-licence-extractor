@@ -26,6 +26,9 @@ public class PdfDocument(
 
     public string PdfFilename { get; } = pdfFilename;
 
+    /// Null if they weren't supplied with the document's metadata
+    public List<ImageDetails>? Images { get; set; }
+
     public Guid FileId { get; set; } = fileId;
 
     private IFileService FileService { get; } = configuration.FileService;

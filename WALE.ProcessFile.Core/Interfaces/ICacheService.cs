@@ -127,6 +127,10 @@ public interface ICacheService
     Task<HashSet<string>> GetFirstNamesAsync();
     
     Task<DmsFileData?> GetDmsFileDataAsync(string? licenceNumber);
+
+    /// By licence number, or null if they can't be read all at once.
+    Task<Dictionary<string, DmsFileData>?> GetAllDmsFileDataAsync() =>
+        Task.FromResult<Dictionary<string, DmsFileData>?>(null);
     
     Task<MetadataCollection?> FilletDocumentAsync(
         string? pdfFileName,

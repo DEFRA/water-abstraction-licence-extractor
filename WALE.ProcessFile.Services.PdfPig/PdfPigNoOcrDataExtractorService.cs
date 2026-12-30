@@ -84,6 +84,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
             
             pdfDocument.PagesMetadata = metadata.PagesMetadata;
             pdfDocument.ImagesMetadata = metadata.ImageMetadata;
+            pdfDocument.Images = metadata.Images;
             
             pdfDocument.AllDocumentLines = metadata.AllDocumentLines;
             pdfDocument.DocumentLines = await GetCachedTextLinesAsync(

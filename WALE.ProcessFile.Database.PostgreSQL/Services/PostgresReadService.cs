@@ -142,6 +142,51 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
             new { LicenceNumber = licenceNumber, ExtractType = DocumentTypes.AbstractionLicence });
     }
     
+    public async Task<Dictionary<string, DmsFileData>> GetAllDmsFileDataAsync()
+    {
+        await using var connection = GetPostgresConnection();
+
+        // Has to match on the same terms as GetDmsFileDataAsync
+        const string sql = """
+                           SELECT DISTINCT ON (lfr.license_number)
+                               lfr.license_number,
+                               lfr.permit_number,
+                               de.file_url as dms_path,
+                               concat(lower(lfr.permit_number), '__', lower(lfr.file_id), '.pdf') as destination_file_name,
+                               uuid(de.file_id) as file_id
+                           FROM public.licence_finder_result lfr
+                           JOIN public.dms_extract de
+                               ON lower(lfr.permit_number) like CONCAT(lower(de.permit_number), '%')
+                               AND de.file_id = lfr.file_id
+                               AND de.extract_type = @ExtractType
+                           WHERE
+                               lfr.license_number IS NOT NULL
+                           ORDER BY
+                               lfr.license_number;
+                           """;
+
+        var results = await QueryAsync<(
+            string LicenceNumber,
+            string PermitNumber,
+            string DmsPath,
+            string DestinationFileName,
+            Guid FileId)>(
+            connection,
+            sql,
+            0,
+            new { ExtractType = DocumentTypes.AbstractionLicence });
+
+        return results.ToDictionary(
+            result => result.LicenceNumber,
+            result => new DmsFileData
+            {
+                PermitNumber = result.PermitNumber,
+                DmsPath = result.DmsPath,
+                DestinationFileName = result.DestinationFileName,
+                FileId = result.FileId
+            });
+    }
+
     public async Task<List<DmsFileIdInformation>> GetDmsFileIdInformationAsync(Guid fileId)
     {
         await using var connection = GetPostgresConnection();

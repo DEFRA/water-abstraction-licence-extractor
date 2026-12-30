@@ -19,10 +19,7 @@ public class ApiAbstractionLicenceCacheService(HttpClient httpClient) : IAbstrac
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<List<LicenceFinderResult>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        return (await HttpHelper.ReadJsonAsync<List<LicenceFinderResult>>(response))!;
     }
     
     public Task<List<NaldLinkedLicenceRawData>> GetNaldLinkedLicenceRawDataAsync()
@@ -41,10 +38,7 @@ public class ApiAbstractionLicenceCacheService(HttpClient httpClient) : IAbstrac
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<List<NaldLinkedLicenceRawData>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        return (await HttpHelper.ReadJsonAsync<List<NaldLinkedLicenceRawData>>(response))!;
     }
 
     public async Task<NaldDataCollection> GetNaldDataAsync(
@@ -185,10 +179,7 @@ public class ApiAbstractionLicenceCacheService(HttpClient httpClient) : IAbstrac
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        var list = JsonSerializer.Deserialize<List<LicenceFinderResult>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        var list = (await HttpHelper.ReadJsonAsync<List<LicenceFinderResult>>(response))!;
         
         var tsDuration = (DateTime.UtcNow - dtStart).TotalSeconds;
         ConsoleHelper.WriteLine($"INFO - {nameof(ApiAbstractionLicenceCacheService)} - Finished getting {list.Count} licence finder results in {tsDuration} seconds");
@@ -315,10 +306,7 @@ public class ApiAbstractionLicenceCacheService(HttpClient httpClient) : IAbstrac
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        var list = JsonSerializer.Deserialize<List<NaldLicence>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        var list = (await HttpHelper.ReadJsonAsync<List<NaldLicence>>(response))!;
         
         var tsDuration = (DateTime.UtcNow - dtStart).TotalSeconds;
         ConsoleHelper.WriteLine($"INFO - {nameof(ApiAbstractionLicenceCacheService)} - Finished getting {list.Count} abstraction licences in {tsDuration} seconds");
@@ -380,9 +368,6 @@ public class ApiAbstractionLicenceCacheService(HttpClient httpClient) : IAbstrac
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<Dictionary<string, NaldLicenceNumberHistory>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        return (await HttpHelper.ReadJsonAsync<Dictionary<string, NaldLicenceNumberHistory>>(response))!;
     }
 }

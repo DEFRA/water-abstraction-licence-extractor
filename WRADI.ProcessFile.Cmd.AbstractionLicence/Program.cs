@@ -88,7 +88,7 @@ async Task ProgramAsync(IConfiguration configurationItem)
     
     // For debugging uncheck sections of the following
     filesToProcess = filesToProcess
-        //.Where(x => x.Key.Contains("12504009__65914c8d-96d6-cfb3-696b-ebaa31a18d14.pdf", StringComparison.OrdinalIgnoreCase))
+        //.Where(x => x.Key.Contains("9454ed1d-ef26-323f-1308-7dc1b13d8099", StringComparison.OrdinalIgnoreCase))
         //            || x.Key.Contains("12205074r01__026c84d5-1fd0-49a0-ad1c-80e5a66acb54.pdf", StringComparison.OrdinalIgnoreCase))
        //     || x.Key.Contains("12100052__3ac7b78d-5f02-136b-a52a-15b8148f1c12.pdf", StringComparison.OrdinalIgnoreCase))
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
@@ -534,7 +534,7 @@ ConfiguredServices ConfigureServices(
     var delayPerProcessMs =
         configurationForServices.GetValue<int?>(
             "DelayPerProcessMs")
-        ?? 200;
+        ?? 0;
 
     var apiRequestsPerSecond =
         configurationForServices.GetValue<int?>(
@@ -624,7 +624,7 @@ ConfiguredServices ConfigureServices(
     }
 
     var cacheService =
-        new ApiCacheService(httpClient);
+        new ApiCacheService(httpClient, loadDmsFileIdsUpFront: true);
 
     IAbstractionLicenceCacheService
         abstractionLicenceCacheService =
@@ -730,7 +730,7 @@ ConfiguredServices ConfigureServices(
         AbstractionLicenceOutputService = abstractionLicenceOutputService,
         NaldDataLookupService = naldDataLookupService,
         LicenceNumberService = null,
-        DmsLookupService = new DmsLookupService(),
+        DmsLookupService = new DmsLookupService(loadAllUpFront: true),
         PdfDataExtractorServices = pdfDataExtractors,
         MaxConcurrentScrapers = maxConcurrentScrapers,
         OutputFolder = outputFolder,

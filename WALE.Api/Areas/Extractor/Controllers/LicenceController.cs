@@ -7,6 +7,7 @@ using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
+using WALE.ProcessFile.Core.Models.OcrService;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Core.AbstractionLicence.Models;
 
@@ -251,6 +252,12 @@ public class LicenceController(
             ImageMetadata = pdfDocument.ImagesMetadata!,
             PagesMetadata = pdfDocument.PagesMetadata!,
             SizeBytes = pdfDocument.SizeBytes,
+            // Always the caller's next request otherwise
+            Images = await cacheService.GetImagesAsync(new OcrServiceImageDataCacheRequest
+            {
+                FileId = request.fileId,
+                NoOcrServiceName = noOcrDataExtractorService.Name
+            })
         };
         
         const string alreadyCached = "ALREADY_CACHED";

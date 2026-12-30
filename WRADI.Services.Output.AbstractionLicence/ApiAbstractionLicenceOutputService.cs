@@ -119,8 +119,7 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
 
     private Task<HttpResponseMessage> PostAsync(string path, object request)
     {
-        var json = JsonSerializer.Serialize(request, JsonHelper.GetSerializerOptions());
-        var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
+        var httpContent = HttpHelper.CreateJsonContent(request);
 
         return HttpHelper.RateLimiter.Enqueue(() =>
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));

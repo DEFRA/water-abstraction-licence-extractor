@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using SkiaSharp;
 using WALE.ProcessFile.Core.Configuration;
@@ -13,7 +14,8 @@ namespace WALE.ProcessFile.Services.Output;
 public class DatabaseOutputService(
     IDatabaseReadService databaseReadService,
     IDatabaseWriteService databaseWriteService,
-    IImageService imageService) : IOutputService
+    IImageService imageService,
+    bool saveToMatchTable = true) : IOutputService
 {
     public string? OutputFolder { get; set; } = null;
 
@@ -91,6 +93,11 @@ public class DatabaseOutputService(
     
     public async Task SaveMatchesAsync(List<MatchToSave> matches)
     {
+        if (!saveToMatchTable)
+        {
+            return;
+        }
+
         var tasks = new List<Task>();
 
         foreach (var match in matches)
@@ -110,6 +117,11 @@ public class DatabaseOutputService(
 
     public Task SaveMatchAsync(int matchesResultId, string? labelName, string? labelGroupName, LabelGroupResult data)
     {
+        if (!saveToMatchTable)
+        {
+            return Task.CompletedTask;
+        }
+
         var matchStr = JsonSerializer.Serialize(data, JsonHelper.GetSerializerOptions());
         return databaseWriteService.SaveMatchAsync(matchesResultId, labelName, labelGroupName, matchStr);
     }
@@ -135,6 +147,39 @@ public class DatabaseOutputService(
         var matchesResultStr = JsonSerializer.Serialize(matchesResult, JsonHelper.GetSerializerOptions());
 
         return databaseWriteService.SaveMatchesResultAsync(matchesResultStr, fileId, processRunId, isUpdate);
+    }
+
+    public async Task<int> SaveMatchResultWithMatchesAsync(
+        MatchesResult matchesResult,
+        Guid fileId,
+        int processRunId,
+        bool isUpdate)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(matchesResult, JsonHelper.GetSerializerOptions());
+
+        var matchesResultId = await databaseWriteService.SaveMatchesResultAsync(
+            Encoding.UTF8.GetString(json),
+            fileId,
+            processRunId,
+            isUpdate);
+
+        if (!saveToMatchTable || matchesResult.Matches is not { Count: > 0 } matches)
+        {
+            return matchesResultId;
+        }
+
+        // Each match is already in the JSON above, so is cut out of it rather than serialised again
+        using var document = JsonDocument.Parse(json);
+
+        var matchesToSave = document.RootElement
+            .GetProperty("matches")
+            .EnumerateArray()
+            .Zip(matches, (element, match) => (match.MatchedLabelName, match.LabelGroupName, element.GetRawText()))
+            .ToList();
+
+        await databaseWriteService.SaveMatchesAsync(matchesResultId, matchesToSave);
+
+        return matchesResultId;
     }
     
     public Task<List<MatchResultError>> GetProcessRunNonOkFilesAsync(

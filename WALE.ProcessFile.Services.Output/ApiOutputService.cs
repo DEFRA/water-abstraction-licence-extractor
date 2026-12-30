@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -288,24 +289,64 @@ public class ApiOutputService(HttpClient httpClient) : IOutputService
 
     public async Task<int> SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate)
     {
-        var path = "/Extractor/MatchResult/Save";
+        using var response = await PostMatchResultAsync(
+            "/Extractor/MatchResult/Save", matchesResult, fileId, processRunId, isUpdate);
 
-        var json = JsonSerializer.Serialize(new
+        response.EnsureSuccessStatusCode();
+        return int.Parse(await response.Content.ReadAsStringAsync());
+    }
+
+    public async Task<int> SaveMatchResultWithMatchesAsync(
+        MatchesResult matchesResult,
+        Guid fileId,
+        int processRunId,
+        bool isUpdate)
+    {
+        using var response = await PostMatchResultAsync(
+            "/Extractor/MatchResult/SaveWithMatches", matchesResult, fileId, processRunId, isUpdate);
+
+        // An API deployed before this endpoint existed
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            var matchesResultId = await SaveMatchResultAsync(matchesResult, fileId, processRunId, isUpdate);
+
+            if (matchesResult.Matches != null)
+            {
+                await SaveMatchesAsync(matchesResult.Matches
+                    .Select(match => new MatchToSave
+                    {
+                        MatchesResultId = matchesResultId,
+                        LabelName = match.MatchedLabelName,
+                        LabelGroupName = match.LabelGroupName,
+                        Data = match
+                    })
+                    .ToList());
+            }
+
+            return matchesResultId;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return int.Parse(await response.Content.ReadAsStringAsync());
+    }
+
+    private Task<HttpResponseMessage> PostMatchResultAsync(
+        string path,
+        MatchesResult matchesResult,
+        Guid fileId,
+        int processRunId,
+        bool isUpdate)
+    {
+        var httpContent = HttpHelper.CreateJsonContent(new
         {
             Matches = matchesResult,
             FileId = fileId,
             ProcessRunId = processRunId,
             IsUpdate = isUpdate
-        }, JsonHelper.GetSerializerOptions());
-        
-        var httpContent = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+        });
+
+        return HttpHelper.RateLimiter.Enqueue(() =>
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
-        
-        var content = await response.Content.ReadAsStringAsync();
-        response.EnsureSuccessStatusCode();
-        
-        return int.Parse(content);
     }
     
     public async Task<List<MatchResultError>> GetProcessRunNonOkFilesAsync(

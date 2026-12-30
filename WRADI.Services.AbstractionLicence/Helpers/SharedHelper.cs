@@ -171,18 +171,14 @@ public static class SharedHelper
         
         if (runHasNoSavedLicences)
         {
-            var licencesByNumberChunks = licencesByNumber.Chunk(maxConcurrentLicenceSaves);
+            // All at once, as the output service splits them into batches and limits how many it sends together
+            var licenceIds = await outputService.SaveLicencesAsync(
+                licencesByNumber.Select(PreferScraped).ToList(),
+                processRunId);
 
-            foreach (var licencesByNumberChunk in licencesByNumberChunks)
+            foreach (var (sameLicences, licenceId) in licencesByNumber.Zip(licenceIds))
             {
-                var licenceIds = await outputService.SaveLicencesAsync(
-                    licencesByNumberChunk.Select(PreferScraped).ToList(),
-                    processRunId);
-
-                foreach (var (sameLicences, licenceId) in licencesByNumberChunk.Zip(licenceIds))
-                {
-                    SetLicenceId(sameLicences, licenceId);
-                }
+                SetLicenceId(sameLicences, licenceId);
             }
         }
         else

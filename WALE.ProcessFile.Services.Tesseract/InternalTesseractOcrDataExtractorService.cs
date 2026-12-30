@@ -154,10 +154,15 @@ public class InternalTesseractOcrDataExtractorService(
                 var textLines = GetTextLinesFromPageAsync(page, token);
                 return textLines;
             }
+            catch (OperationCanceledException e)
+            {
+                ConsoleHelper.WriteLine($"ERROR - TesseractInternal - Timeout occured (OperationCanceledException) {e}");
+                throw new TimeoutException();
+            }
             catch (Exception e)
             {
                 ConsoleHelper.WriteLine($"ERROR - TesseractInternal - (Inside task run) {e}");
-                return null;
+                throw;
             }
         }, token);
         

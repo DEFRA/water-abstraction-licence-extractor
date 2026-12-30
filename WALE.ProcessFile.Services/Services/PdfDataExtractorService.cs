@@ -114,35 +114,17 @@ public class PdfDataExtractorService(
 
     public async Task SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate)
     {
-        var matchResultId = await outputService.SaveMatchResultAsync(
+        var dtStart = DateTime.Now;
+
+        matchesResult.MatchesResultId = await outputService.SaveMatchResultWithMatchesAsync(
             matchesResult,
             fileId,
             processRunId,
             isUpdate);
 
-        matchesResult.MatchesResultId = matchResultId;
-        var dtStartSaveMatches = DateTime.Now;
-
-        if (matchesResult.Matches == null)
-        {
-            return;
-        }
-
-        var matches = matchesResult.Matches
-            .Select(match => new MatchToSave
-            {
-                MatchesResultId = matchResultId,
-                LabelName = match.MatchedLabelName,
-                LabelGroupName = match.LabelGroupName,
-                Data = match
-            })
-            .ToList();
-
-        await outputService.SaveMatchesAsync(matches);
-
-        var saveDuration = (DateTime.Now - dtStartSaveMatches).TotalMilliseconds;
+        var saveDuration = (DateTime.Now - dtStart).TotalMilliseconds;
         ConsoleHelper.WriteLine(
-            $"INFO - {nameof(PdfDataExtractorService)} - Saved {matches.Count} matches {fileId} in {saveDuration}ms at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            $"INFO - {nameof(PdfDataExtractorService)} - Saved result with {matchesResult.Matches?.Count ?? 0} matches {fileId} in {saveDuration}ms at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     }
 
     private async Task<(bool ShouldStopExecution, MatchesResult? Item)> CheckExclusiveAccess(
@@ -472,7 +454,7 @@ public class PdfDataExtractorService(
             return returnResult;
         }
         
-        var allImagesInDocument = await cacheService.GetImagesAsync(
+        var allImagesInDocument = pdfDocument.Images ?? await cacheService.GetImagesAsync(
             new OcrServiceImageDataCacheRequest
             {
                 FileId = fileId,

@@ -52,6 +52,9 @@ public interface IOutputService
     
     public Task<int> SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate);
 
+    /// Also saves each match to its own row, without the matches having to be sent or serialised again.
+    public Task<int> SaveMatchResultWithMatchesAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate);
+
     public Task<int> SavePageScreenshotAsync(
         PdfDocument pdfDocument,
         int pageNumber,

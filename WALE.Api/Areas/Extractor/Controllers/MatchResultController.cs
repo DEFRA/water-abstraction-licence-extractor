@@ -28,6 +28,20 @@ public class MatchResultController(
     }
     
     [HttpPost]
+    public async Task<IActionResult> SaveWithMatchesAsync([FromBody] SaveMatchResultRequest request)
+    {
+        var matchResultId = await outputService.SaveMatchResultWithMatchesAsync(
+            request.matches!,
+            request.fileId,
+            request.processRunId,
+            request.isUpdate);
+
+        await PopulateDocumentTextAsync(request.fileId);
+
+        return Ok(matchResultId);
+    }
+    
+    [HttpPost]
     public async Task<IActionResult> SaveStubAsync([FromBody] SaveStubMatchResultRequest request)
     {
         var matchResultId = await outputService.SaveStubMatchesResultAsync(

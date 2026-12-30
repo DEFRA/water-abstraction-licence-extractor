@@ -20,6 +20,10 @@ public interface IDatabaseWriteService
     
     public Task SaveMatchAsync(int matchesResultId, string? labelName, string? labelGroupName, string data);
 
+    public Task SaveMatchesAsync(
+        int matchesResultId,
+        IReadOnlyCollection<(string? LabelName, string? LabelGroupName, string Data)> matches);
+
     public Task<int> SaveStubMatchesResultAsync(string filename, Guid fileId, int processRunId, bool isUpdate = false);
     
     Task<int> SaveErrorMatchesResultAsync(

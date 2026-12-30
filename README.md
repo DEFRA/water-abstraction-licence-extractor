@@ -31,6 +31,8 @@ Example 'PostgresConnectionString' app settings;
   "POSTGRESQL_PASSWORD": "EnvironmentAgency1"
 `
 
+Set `"SaveToMatchTable": false` in the WALE.Api settings to stop writing to the `match` table (default `true`). Nothing in this repo reads it, and `matches_result.data` holds the same data. Existing rows are left alone.
+
 To run migrations, use the WALE.Tools.Database.PostgreSQL.MigrationRunner tool.
 It now takes an optional command:
 

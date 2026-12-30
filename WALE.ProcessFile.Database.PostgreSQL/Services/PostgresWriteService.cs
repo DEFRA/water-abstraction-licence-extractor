@@ -183,6 +183,36 @@ public class PostgresWriteService(INpgsqlDataSourceProvider dataSourceProvider, 
             });
     }
 
+    public async Task SaveMatchesAsync(
+        int matchesResultId,
+        IReadOnlyCollection<(string? LabelName, string? LabelGroupName, string Data)> matches)
+    {
+        if (matches.Count == 0)
+        {
+            return;
+        }
+
+        await using var connection = GetPostgresConnection();
+        const string sql = """
+                           INSERT INTO match (matches_result_id, label_name, label_group_name, data)
+                           SELECT @MatchesResultId, m.label_name, m.label_group_name, m.data
+                           FROM unnest(@LabelNames::text[], @LabelGroupNames::text[], @Data::text[])
+                               AS m(label_name, label_group_name, data)
+                           """;
+
+        await ExecuteAsync(
+            connection,
+            sql,
+            0,
+            new
+            {
+                MatchesResultId = matchesResultId,
+                LabelNames = matches.Select(match => match.LabelName).ToArray(),
+                LabelGroupNames = matches.Select(match => match.LabelGroupName).ToArray(),
+                Data = matches.Select(match => match.Data).ToArray()
+            });
+    }
+
     public async Task<int> SaveStubMatchesResultAsync(string filename, Guid fileId, int processRunId, bool isUpdate = false)
     {
         await using var connection = GetPostgresConnection();

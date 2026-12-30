@@ -355,6 +355,11 @@ public class DatabaseCacheService(
     {
         return databaseReadService.GetDmsFileDataAsync(licenceNumber);
     }
+
+    public async Task<Dictionary<string, DmsFileData>?> GetAllDmsFileDataAsync()
+    {
+        return await databaseReadService.GetAllDmsFileDataAsync();
+    }
     
     public async Task<MetadataCollection?> FilletDocumentAsync(
         string? pdfFileName,

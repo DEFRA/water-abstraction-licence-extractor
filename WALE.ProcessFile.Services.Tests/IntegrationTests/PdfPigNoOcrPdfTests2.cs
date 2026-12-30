@@ -3717,6 +3717,90 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.NotNull(licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Equal(8, licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
         Assert.Equal(aggSetIdFor08, licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+
+        // The R03 licence is only in its own set
+        var licenceR03 = licenceGroupForR03.Licences[2];
+        Assert.Equal("1/25/03/031/R03", licenceR03.LicenceNumber!.Value);
+        Assert.Single(licenceR03.LicenceSets);
+        Assert.Equal(licenceSetIdForR03, licenceR03.LicenceSets[0].LicenceSetId);
+        Assert.Equal(12, licenceR03.LinkedLicences.Length);
+        Assert.Single(licenceR03.AbstractionLimits.Aggregates!);
+        Assert.Equal(aggSetIdForR03, licenceR03.AbstractionLimits.Aggregates![0].Id);
+        Assert.Equal(licenceSetIdForR03, licenceR03.AbstractionLimits.Aggregates[0].LicenceSetId);
+        Assert.Equal("1/25/03/031/R03", licenceR03.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+        Assert.False(licenceR03.AbstractionLimits.Aggregates[0].ContainsLegalText);
+        Assert.True(licenceR03.AbstractionLimits.Aggregates[0].IsAsIssued);
+        Assert.Null(licenceR03.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+        Assert.NotNull(licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+        Assert.Equal(2, licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
+        Assert.Equal(aggSetIdFor08, licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
+        Assert.Equal(aggSetIdFor44, licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Id);
+
+        // The rest of the licences, which like 1/25/04/009 were issued with the aggregate that 1/25/05/044 has more of
+        string[] otherLicenceNumbers =
+        [
+            "1/25/04/107", "1/25/04/118", "1/25/04/124", "1/25/04/125", "1/25/04/128", "1/25/04/138", "1/25/04/141"
+        ];
+
+        foreach (var otherLicenceNumber in otherLicenceNumbers)
+        {
+            var otherLicence = Assert.Single(licenceGroupFor44.Licences, l => l.LicenceNumber!.Value == otherLicenceNumber);
+            Assert.Equal(13, otherLicence.LinkedLicences.Length);
+            Assert.Single(otherLicence.AbstractionLimits.Aggregates!);
+            Assert.Equal(aggSetIdFor44, otherLicence.AbstractionLimits.Aggregates![0].Id);
+            Assert.Equal(licenceSetIdFor44, otherLicence.AbstractionLimits.Aggregates[0].LicenceSetId);
+            Assert.Equal("1/25/05/044", otherLicence.AbstractionLimits.Aggregates[0].SourceLicenceNumber);
+            Assert.False(otherLicence.AbstractionLimits.Aggregates[0].ContainsLegalText);
+            Assert.False(otherLicence.AbstractionLimits.Aggregates[0].IsAsIssued);
+            Assert.NotNull(otherLicence.AbstractionLimits.Aggregates[0].IssuedDocumentView);
+            Assert.Equal(otherLicenceNumber, otherLicence.AbstractionLimits.Aggregates[0].IssuedDocumentView!.SourceLicenceNumber);
+            Assert.NotNull(otherLicence.AbstractionLimits.Aggregates[0].OtherLicenceViews);
+            Assert.Equal(8, otherLicence.AbstractionLimits.Aggregates[0].OtherLicenceViews!.Length);
+            Assert.DoesNotContain(otherLicence.AbstractionLimits.Aggregates[0].OtherLicenceViews!, v => v.SourceLicenceNumber == otherLicenceNumber);
+        }
+
+        // Referenced by the documents, but we don't have a document for them
+        string[] notFoundLicenceNumbers = ["1/25/03/031/R01", "1/25/03/031/R02", "1/25/05/012"];
+
+        foreach (var notFoundLicenceNumber in notFoundLicenceNumbers)
+        {
+            var notFoundLicence = Assert.Single(licenceGroupFor44.Licences, l => l.LicenceNumber!.Value == notFoundLicenceNumber);
+            Assert.Equal(ScrapeStatus.NotFound, notFoundLicence.Status);
+            Assert.Empty(notFoundLicence.LinkedLicences);
+        }
+
+        // Which sets each licence should be in
+        string[] inBothSets =
+        [
+            "1/25/03/031/R01", "1/25/03/031/R02", "1/25/04/008", "1/25/04/009", ..otherLicenceNumbers, "1/25/05/044"
+        ];
+
+        Assert.Equal(
+            inBothSets.Append("1/25/03/031/R03").Order(),
+            licenceGroupForR03.Licences.Select(l => l.LicenceNumber!.Value).Order());
+        Assert.Equal(
+            inBothSets.Append("1/25/05/012").Order(),
+            licenceGroupFor44.Licences.Select(l => l.LicenceNumber!.Value).Order());
+
+        // Every copy of every licence should reference exactly the sets that contain it
+        foreach (var licence in licenceSets.SelectMany(ls => ls.Licences))
+        {
+            var setsContainingLicence = licenceSets
+                .Where(ls => ls.Licences.Any(l => l.LicenceNumber!.Value == licence.LicenceNumber!.Value))
+                .Select(ls => (ls.LicenceSetId, ls.LicenceSetType))
+                .OrderBy(ls => ls.LicenceSetId);
+
+            Assert.Equal(
+                setsContainingLicence,
+                licence.LicenceSets
+                    .Select(ls => (ls.LicenceSetId!, ls.LicenceSetType))
+                    .OrderBy(ls => ls.Item1));
+
+            foreach (var aggregate in licence.AbstractionLimits.Aggregates ?? [])
+            {
+                Assert.Contains(licence.LicenceSets, ls => ls.LicenceSetId == aggregate.LicenceSetId);
+            }
+        }
     }
     
     [Fact]

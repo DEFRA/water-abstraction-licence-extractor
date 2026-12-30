@@ -163,6 +163,7 @@ public static class LicenceSetHelper
     }
 
     public static List<LicenceSet> PreferEncompassingLicenceSets(List<LicenceSet> licenceSets)
+    public static List<LicenceSet> PreferEncompassingLicenceSets(List<LicenceSet> licenceSets)
     {
         var returnLicenceSets = new List<LicenceSet>();
 
@@ -182,27 +183,37 @@ public static class LicenceSetHelper
             
             var licenceSetsByTypeList = licenceSetsByType.ToList();
 
-            var topLevelLicenceSets = licenceSetsByTypeList
-                .Where(licenceSet => !EncompassingLicenceSetExists(
-                    licenceSetsByTypeList,
-                    licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!))
-                .ToList();
+            var encompassesOtherSet = EncompassesAnotherLicenceSet(
+                lineageLicenceSets,
+                licenceSet);
 
-            var topLevelLicenceSetIds = topLevelLicenceSets
-                .Select(ls => ls.LicenceSetId)
-                .ToHashSet();
-
-            // Each set can hold its own copy of a licence, so every copy needs its references updating
-            foreach (var licence in licenceSetsByTypeList.SelectMany(ls => ls.Licences))
+            if (encompassesOtherSet)
             {
-                licence.LicenceSets = licence.LicenceSets
-                    .Where(ls => ls.LicenceSetType != licenceSetType
-                        || topLevelLicenceSetIds.Contains(ls.LicenceSetId!))
-                    .ToArray();
+                foreach (var licence in licenceSet.Licences)
+                {
+                    licence.LicenceSets = licence.LicenceSets
+                        .Where(ls => ls.LicenceSetId == licenceSet.LicenceSetId
+                            || ls.LicenceSetType != LicenceSetType.LicencesGroupedByLineage)
+                        .ToArray();
+                }
             }
-
-            FixAggregateLicenceSetsAfterDroppingLicenceSets(licenceSetsByTypeList, topLevelLicenceSets);
-            returnLicenceSets.AddRange(topLevelLicenceSets);
+            
+            if (hasLargerEncompassingSet)
+            {
+                foreach (var licence in licenceSet.Licences)
+                {
+                    licence.LicenceSets = licence.LicenceSets
+                        .Where(ls => ls.LicenceSetId != licenceSet.LicenceSetId)
+                        .ToArray();
+                }
+            }
+            
+            if (hasLargerEncompassingSet)
+            {
+                continue;
+            }
+            
+            returnLicenceSets.Add(licenceSet);
         }
         
         return returnLicenceSets;

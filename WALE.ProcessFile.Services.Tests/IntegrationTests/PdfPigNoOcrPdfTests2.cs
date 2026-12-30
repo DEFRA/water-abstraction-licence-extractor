@@ -3382,7 +3382,6 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         Assert.Empty(agreedSchemaLicence.LinkedLicences);
     }
     
-    // To be resurrected at some point
     [Fact]
     public async Task FileThatWasCreatingLoadsOfAggregates()
     {
@@ -3625,7 +3624,7 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         const string aggSetIdFor44 = "12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-6_2-C14740000";
         
         Assert.Equal(5, licenceSets.Count);
-        Assert.Null(licenceSets[0].Licences[4].AbstractionLimits.Aggregates);
+        Assert.NotNull(licenceSets[0].Licences[4].AbstractionLimits.Aggregates);
         Assert.Single(licenceSets[0].Licences[4].AbstractionLimits.Aggregates!);
         
         var licenceGroupFor44 = licenceSets[0];

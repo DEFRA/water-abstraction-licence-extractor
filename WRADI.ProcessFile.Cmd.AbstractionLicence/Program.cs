@@ -261,9 +261,11 @@ async Task ProgramAsync(IConfiguration configurationItem)
         licenceSetGroups,
         allLicenceSets,
         abstractionLicenceOutputService,
-        processRun.ProcessRunId);
+        processRun.ProcessRunId,
+        runHasNoSavedLicences: true);
 
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Saved licence sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+    ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Finishing process run at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     await abstractionLicenceOutputService.FinishProcessRunAsync(processRun);
     
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Starting Licence List Data Refresh processing at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
@@ -271,8 +273,8 @@ async Task ProgramAsync(IConfiguration configurationItem)
     FireAndForgetDataRefresh(abstractionLicenceOutputService, processRun);
     
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Finished Licence List Data Refresh at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Finished processing at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+    
     ConsoleHelper.WriteLine(
         $"INFO - WALE.Cmd - Finished all in {(processRun.EndDateTimeUtc!.Value - processRun.StartDateTimeUtc!.Value).TotalSeconds} seconds - process run id {processRun.ProcessRunId}");
     

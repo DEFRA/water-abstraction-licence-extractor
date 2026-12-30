@@ -268,12 +268,12 @@ public class ApiCacheService(HttpClient httpClient, bool loadDmsFileIdsUpFront =
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
         response.EnsureSuccessStatusCode();
 
-        var responseContent = await response.Content.ReadAsStringAsync();
-        var responseJson = JsonSerializer.Deserialize<Dictionary<string, object>>(
-            responseContent,
-            JsonHelper.GetSerializerOptions());
-        
-        return responseJson!;
+        // The API replies with an empty body, so this is what it will have stored
+        return new Dictionary<string, object>
+        {
+            { "pages", pagesMetadata },
+            { "allTextFilename", "pages-all.txt" }
+        };
     }
 
     public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)

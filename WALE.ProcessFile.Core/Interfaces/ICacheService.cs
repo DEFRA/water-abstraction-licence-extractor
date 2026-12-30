@@ -1,4 +1,6 @@
+using System.Text.Json;
 using WALE.ProcessFile.Core.Configuration;
+using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Core.Models.Dms;
 using WALE.ProcessFile.Core.Models.NoOcrService;
@@ -65,10 +67,22 @@ public interface ICacheService
     public Task<Dictionary<string, object>?> SaveNoOcrPagesMetadataAsync(
         NoOcrServiceMetadataCacheRequest request,
         List<Dictionary<string, object>> pagesMetadata);
+
+    /// The string overloads on this interface take JSON that is already in the form it is stored in, so
+    /// that it doesn't have to be deserialised only to be serialised again.
+    public Task SaveNoOcrPagesMetadataAsync(
+        NoOcrServiceMetadataCacheRequest request,
+        string pagesMetadata) =>
+        SaveNoOcrPagesMetadataAsync(request, Deserialize<List<Dictionary<string, object>>>(pagesMetadata));
     
     public Task SaveNoOcrImagesMetadataAsync(
         NoOcrServiceMetadataCacheRequest request,
         ImageMetadata imagesMetadata);
+
+    public Task SaveNoOcrImagesMetadataAsync(
+        NoOcrServiceMetadataCacheRequest request,
+        string imagesMetadata) =>
+        SaveNoOcrImagesMetadataAsync(request, Deserialize<ImageMetadata>(imagesMetadata));
     
     public Task<Dictionary<int, string>> SaveNoOcrPagesTextLinesAsync(
         List<(NoOcrServicePageCacheRequest Request, string PageLines)> pages);
@@ -96,10 +110,20 @@ public interface ICacheService
     Task SaveTemporaryOcrImageTextAsync(
         OcrServiceImageTextCacheRequest request,
         List<LineAndWords> pageLines);
+
+    Task SaveTemporaryOcrImageTextAsync(
+        OcrServiceImageTextCacheRequest request,
+        string pageLines) =>
+        SaveTemporaryOcrImageTextAsync(request, Deserialize<List<LineAndWords>>(pageLines));
     
     Task SaveTemporaryOcrScreenshotTextAsync(
         OcrServiceImageTextCacheRequest request,
         List<LineAndWords> pageLines);
+
+    Task SaveTemporaryOcrScreenshotTextAsync(
+        OcrServiceImageTextCacheRequest request,
+        string pageLines) =>
+        SaveTemporaryOcrScreenshotTextAsync(request, Deserialize<List<LineAndWords>>(pageLines));
 
     Task<MetadataCollection?> GetMetadataAsync(
         Guid fileId,
@@ -140,4 +164,7 @@ public interface ICacheService
         INoOcrDataExtractorService noOcrDataExtractorService,
         INoOcrPdfDocumentService noOcrPdfDocumentService,
         INoOcrAlternativePdfDocumentService noOcrAlternativePdfDocumentService);
+
+    private static T Deserialize<T>(string json) =>
+        JsonSerializer.Deserialize<T>(json, JsonHelper.GetSerializerOptions())!;
 }

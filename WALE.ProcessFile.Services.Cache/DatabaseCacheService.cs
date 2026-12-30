@@ -188,13 +188,8 @@ public class DatabaseCacheService(
         NoOcrServiceMetadataCacheRequest request,
         List<Dictionary<string, object>> pagesMetadata)
     {
-        var existing = await databaseReadService.GetNoOcrPagesMetadataAsync(request);
+        await ThrowIfPagesMetadataExistsAsync(request);
 
-        if (!string.IsNullOrEmpty(existing))
-        {
-            throw new Exception($"There is existing ocr pages metadata for {request.FileId}");
-        }
-        
         var data = new Dictionary<string, object>
         {
             { "pages", pagesMetadata },
@@ -207,7 +202,34 @@ public class DatabaseCacheService(
         return data;
     }
 
-    public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)
+    public async Task SaveNoOcrPagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, string pagesMetadata)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pagesMetadata);
+        await ThrowIfPagesMetadataExistsAsync(request);
+
+        // The same as the other overload stores, with the pages put in as they are
+        var dataStr = $$"""{"pages":{{pagesMetadata}},"allTextFilename":"pages-all.txt"}""";
+        await databaseWriteService.SaveNoOcrPagesMetadata(request, dataStr, request.ProcessRunId);
+    }
+
+    private async Task ThrowIfPagesMetadataExistsAsync(NoOcrServiceMetadataCacheRequest request)
+    {
+        var existing = await databaseReadService.GetNoOcrPagesMetadataAsync(request);
+
+        if (!string.IsNullOrEmpty(existing))
+        {
+            throw new Exception($"There is existing ocr pages metadata for {request.FileId}");
+        }
+    }
+
+    public Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)
+    {
+        return SaveNoOcrImagesMetadataAsync(
+            request,
+            JsonSerializer.Serialize(imagesMetadata, JsonHelper.GetSerializerOptions()));
+    }
+
+    public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, string imagesMetadata)
     {
         var existing = await databaseReadService.GetNoOcrImagesMetadata(request);
 
@@ -216,8 +238,7 @@ public class DatabaseCacheService(
             return;
         }
         
-        var imagesMetadataStr = JsonSerializer.Serialize(imagesMetadata, JsonHelper.GetSerializerOptions());
-        await databaseWriteService.SaveNoOcrImagesMetadata(request, imagesMetadataStr, request.ProcessRunId);
+        await databaseWriteService.SaveNoOcrImagesMetadata(request, imagesMetadata, request.ProcessRunId);
     }
 
     public async Task<Dictionary<int, string>> SaveNoOcrPagesTextLinesAsync(
@@ -281,12 +302,26 @@ public class DatabaseCacheService(
     
     public Task SaveTemporaryOcrImageTextAsync(OcrServiceImageTextCacheRequest request, List<LineAndWords> pageLines)
     {
-        return databaseWriteService.SaveTemporaryOcrImageTextAsync(request, JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()), request.ProcessRunId); // TODO
+        return SaveTemporaryOcrImageTextAsync(
+            request,
+            JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()));
+    }
+
+    public Task SaveTemporaryOcrImageTextAsync(OcrServiceImageTextCacheRequest request, string pageLines)
+    {
+        return databaseWriteService.SaveTemporaryOcrImageTextAsync(request, pageLines, request.ProcessRunId);
     }
     
     public Task SaveTemporaryOcrScreenshotTextAsync(OcrServiceImageTextCacheRequest request, List<LineAndWords> pageLines)
     {
-        return databaseWriteService.SaveTemporaryOcrScreenshotTextAsync(request, JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()), request.ProcessRunId);
+        return SaveTemporaryOcrScreenshotTextAsync(
+            request,
+            JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()));
+    }
+
+    public Task SaveTemporaryOcrScreenshotTextAsync(OcrServiceImageTextCacheRequest request, string pageLines)
+    {
+        return databaseWriteService.SaveTemporaryOcrScreenshotTextAsync(request, pageLines, request.ProcessRunId);
     }
 
     public Task<MetadataCollection?> GetMetadataAsync(

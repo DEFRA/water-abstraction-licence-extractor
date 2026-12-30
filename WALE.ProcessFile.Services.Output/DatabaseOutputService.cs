@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using SkiaSharp;
 using WALE.ProcessFile.Core.Configuration;
@@ -123,7 +122,14 @@ public class DatabaseOutputService(
         }
 
         var matchStr = JsonSerializer.Serialize(data, JsonHelper.GetSerializerOptions());
-        return databaseWriteService.SaveMatchAsync(matchesResultId, labelName, labelGroupName, matchStr);
+        return SaveMatchAsync(matchesResultId, labelName, labelGroupName, matchStr);
+    }
+
+    public Task SaveMatchAsync(int matchesResultId, string? labelName, string? labelGroupName, string data)
+    {
+        return saveToMatchTable
+            ? databaseWriteService.SaveMatchAsync(matchesResultId, labelName, labelGroupName, data)
+            : Task.CompletedTask;
     }
 
     public Task<int> SaveStubMatchesResultAsync(string filename, Guid fileId, int processRunId, bool isUpdate = false)
@@ -146,40 +152,69 @@ public class DatabaseOutputService(
     {
         var matchesResultStr = JsonSerializer.Serialize(matchesResult, JsonHelper.GetSerializerOptions());
 
-        return databaseWriteService.SaveMatchesResultAsync(matchesResultStr, fileId, processRunId, isUpdate);
+        return SaveMatchResultAsync(matchesResultStr, fileId, processRunId, isUpdate);
     }
 
-    public async Task<int> SaveMatchResultWithMatchesAsync(
+    public Task<int> SaveMatchResultAsync(string matchesResult, Guid fileId, int processRunId, bool isUpdate)
+    {
+        return databaseWriteService.SaveMatchesResultAsync(matchesResult, fileId, processRunId, isUpdate);
+    }
+
+    public Task<int> SaveMatchResultWithMatchesAsync(
         MatchesResult matchesResult,
         Guid fileId,
         int processRunId,
         bool isUpdate)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(matchesResult, JsonHelper.GetSerializerOptions());
+        var matchesResultStr = JsonSerializer.Serialize(matchesResult, JsonHelper.GetSerializerOptions());
 
+        return SaveMatchResultWithMatchesAsync(matchesResultStr, fileId, processRunId, isUpdate);
+    }
+
+    public async Task<int> SaveMatchResultWithMatchesAsync(
+        string matchesResult,
+        Guid fileId,
+        int processRunId,
+        bool isUpdate)
+    {
         var matchesResultId = await databaseWriteService.SaveMatchesResultAsync(
-            Encoding.UTF8.GetString(json),
+            matchesResult,
             fileId,
             processRunId,
             isUpdate);
 
-        if (!saveToMatchTable || matchesResult.Matches is not { Count: > 0 } matches)
+        if (!saveToMatchTable)
         {
             return matchesResultId;
         }
 
         // Each match is already in the JSON above, so is cut out of it rather than serialised again
-        using var document = JsonDocument.Parse(json);
+        using var document = JsonDocument.Parse(matchesResult);
 
-        var matchesToSave = document.RootElement
-            .GetProperty("matches")
+        if (!document.RootElement.TryGetProperty("matches", out var matches)
+            || matches.ValueKind != JsonValueKind.Array
+            || matches.GetArrayLength() == 0)
+        {
+            return matchesResultId;
+        }
+
+        var matchesToSave = matches
             .EnumerateArray()
-            .Zip(matches, (element, match) => (match.MatchedLabelName, match.LabelGroupName, element.GetRawText()))
+            .Select(match => (
+                GetStringOrNull(match, "matchedLabelName"),
+                GetStringOrNull(match, "labelGroupName"),
+                match.GetRawText()))
             .ToList();
 
         await databaseWriteService.SaveMatchesAsync(matchesResultId, matchesToSave);
 
         return matchesResultId;
+    }
+
+    // Nulls are left out of the JSON
+    private static string? GetStringOrNull(JsonElement element, string propertyName)
+    {
+        return element.TryGetProperty(propertyName, out var value) ? value.GetString() : null;
     }
     
     public Task<List<MatchResultError>> GetProcessRunNonOkFilesAsync(
@@ -263,11 +298,16 @@ public class DatabaseOutputService(
         await imageService.UploadAsync(s3Key, new MemoryStream(data), "image/jpeg");
     }
 
-    public async Task SaveAllPagesTextAsync(List<DocumentLine> documentLines, Guid fileId, string noOcrServiceName,
+    public Task SaveAllPagesTextAsync(List<DocumentLine> documentLines, Guid fileId, string noOcrServiceName,
         int processRunId)
     {
         var documentLinesStr = JsonSerializer.Serialize(documentLines, JsonHelper.GetSerializerOptions());
-        await databaseWriteService.SaveAllPagesTextAsync(documentLinesStr, fileId, noOcrServiceName, processRunId);
+        return SaveAllPagesTextAsync(documentLinesStr, fileId, noOcrServiceName, processRunId);
+    }
+
+    public Task SaveAllPagesTextAsync(string documentLines, Guid fileId, string noOcrServiceName, int processRunId)
+    {
+        return databaseWriteService.SaveAllPagesTextAsync(documentLines, fileId, noOcrServiceName, processRunId);
     }
     
     public Task<List<ProcessRun>> GetProcessRunsAsync()

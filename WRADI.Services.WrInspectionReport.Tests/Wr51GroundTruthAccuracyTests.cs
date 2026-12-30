@@ -382,12 +382,12 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
     /// Sweeps minimumFieldsToSkipFallback to find where the cost/accuracy curve bends. 1 falls
     /// back only when the primary found nothing; 13 falls back unless Tabula resolved every grid
     /// field. Reuses the cached Azure DI results, so the sweep itself costs nothing. A case per
-    /// threshold so that they run in parallel.
+    /// threshold so that they run in parallel. 10 is left out because it is RunHarnessAsync's default,
+    /// so the cost-optimized run above already reports it.
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
     [InlineData(7)]
-    [InlineData(10)]
     [InlineData(13)]
     public async Task WhenSweepingTheCostOptimizedFallbackThreshold_ThenReportsTheAccuracyCostCurve(int threshold)
     {

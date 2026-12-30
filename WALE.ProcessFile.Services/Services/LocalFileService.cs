@@ -81,9 +81,11 @@ public class LocalFileService(string folderPath) : IFileService
         return bytes;
     }
 
+    private const int UploadDelayMs = 1;
+    
     public async Task UploadFileAsStreamAsync(string filename, Stream stream, string contentType, StorageFolder folder)
     {
-        await Task.Delay(1000);
+        await Task.Delay(UploadDelayMs);
         var filePath = Path.Combine(IngressFolderPath, filename);
         await using var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
         await stream.CopyToAsync(fileStream);
@@ -91,7 +93,7 @@ public class LocalFileService(string folderPath) : IFileService
 
     public async Task<string?> UploadFileChunkAsync(string filename, Stream stream, int chunkIndex, int totalChunks, string? uploadId = null)
     {
-        await Task.Delay(1000);
+        await Task.Delay(UploadDelayMs);
         var filePath = Path.Combine(IngressFolderPath, filename);
         var mode = chunkIndex == 0 ? FileMode.Create : FileMode.Append;
         await using var fileStream = new FileStream(filePath, mode, FileAccess.Write, FileShare.None);

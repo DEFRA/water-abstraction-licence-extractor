@@ -3493,122 +3493,36 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
         lookupConfiguration.CacheService = cacheService;
 
         // Act
-        var resultFull09 = await GetMatchesAsync(filename, 3, 3, cacheService: cacheService);
-        var resultFullR03 = await GetMatchesAsync("12503031r03__f4aa76c4-8bb9-4226-8f15-9ed9863f232d.pdf", 3, 3, cacheService: cacheService);
-        var resultFull08 = await GetMatchesAsync("12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf", 3, 3, cacheService: cacheService);
-        var resultFull107 = await GetMatchesAsync("12504107__fe175dae-a918-4aa2-1d13-840e04fbb3bf.pdf", 3, 3, cacheService: cacheService);
-        var resultFull118 = await GetMatchesAsync("12504118__2b522927-6dd7-6a80-0571-ea5b3558da1b.pdf", 3, 3, cacheService: cacheService);
-        var resultFull124 = await GetMatchesAsync("12504124__10156bd2-87b4-5c8f-f09b-b7a7b10b9c9d.pdf", 3, 3, cacheService: cacheService);
-        var resultFull125 = await GetMatchesAsync("12504125__fa844360-dedd-ec3f-20ac-4d78233547e5.pdf", 3, 3, cacheService: cacheService);
-        var resultFull128 = await GetMatchesAsync("12504128__8fa5046a-4a3b-dc8d-2b3d-565a8cf4d2fa.pdf", 3, 3, cacheService: cacheService);
-        var resultFull138 = await GetMatchesAsync("12504138__1af65530-e152-fd24-3c41-ea82a184793e.pdf", 3, 3, cacheService: cacheService);
-        var resultFull141 = await GetMatchesAsync("12504141__67704268-173d-2ed4-2ef1-70f942e3571f.pdf", 3, 3, cacheService: cacheService);
-        var resultFull44 = await GetMatchesAsync("12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf", 3, 3, cacheService: cacheService);
-        
-        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(resultFull09.Matches!).Count);
-        
-        var licenceSets09 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull09,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSetsR03 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFullR03,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets08 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull08,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets107 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull107,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets118 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull118,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets124 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull124,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets125 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull125,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets128 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull128,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets138 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull138,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets141 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull141,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSets44 = await AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
-            resultFull44,
-            _pdfDataExtractor,
-            -1,
-            lookupConfiguration,
-            absLicCacheService,
-            naldDataLookupService);
-        
-        var licenceSetGroups = new List<IReadOnlyList<LicenceSet>>
-        {
-            licenceSets09,
-            licenceSetsR03,
-            licenceSets08,
-            licenceSets107,
-            licenceSets118,
-            licenceSets124,
-            licenceSets125,
-            licenceSets128,
-            licenceSets138,
-            licenceSets141,
-            licenceSets44
-        };
+        string[] filenames =
+        [
+            filename,
+            "12503031r03__f4aa76c4-8bb9-4226-8f15-9ed9863f232d.pdf",
+            "12504008__a9196f4f-0124-5f68-73d9-cdeaf2406539.pdf",
+            "12504107__fe175dae-a918-4aa2-1d13-840e04fbb3bf.pdf",
+            "12504118__2b522927-6dd7-6a80-0571-ea5b3558da1b.pdf",
+            "12504124__10156bd2-87b4-5c8f-f09b-b7a7b10b9c9d.pdf",
+            "12504125__fa844360-dedd-ec3f-20ac-4d78233547e5.pdf",
+            "12504128__8fa5046a-4a3b-dc8d-2b3d-565a8cf4d2fa.pdf",
+            "12504138__1af65530-e152-fd24-3c41-ea82a184793e.pdf",
+            "12504141__67704268-173d-2ed4-2ef1-70f942e3571f.pdf",
+            "12505044__60331a5a-3bef-5e4f-4787-412521e086ca.pdf"
+        ];
+
+        // Each file is independent up to AddAdditionalLicenceSetsAsync, and one at a time this is the
+        // slowest test in the project. WhenAll keeps the order, which the assertions rely on.
+        var results = await Task.WhenAll(filenames.Select(name =>
+            Task.Run(() => GetMatchesAsync(name, 3, 3, cacheService: cacheService))));
+
+        Assert.Equal(13, GeneralTestsHelper.ExcludeSomeMatches(results[0].Matches!).Count);
+
+        var licenceSetGroups = (await Task.WhenAll(results.Select(result =>
+            Task.Run(() => AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+                result,
+                _pdfDataExtractor,
+                -1,
+                lookupConfiguration,
+                absLicCacheService,
+                naldDataLookupService))))).ToList<IReadOnlyList<LicenceSet>>();
 
         var licenceSets = await AbstractionLicenceSchemaConverter.AddAdditionalLicenceSetsAsync(
             licenceSetGroups,

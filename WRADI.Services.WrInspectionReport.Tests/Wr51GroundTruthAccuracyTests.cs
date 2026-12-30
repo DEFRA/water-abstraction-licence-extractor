@@ -381,9 +381,15 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
 
     /// Sweeps minimumFieldsToSkipFallback to find where the cost/accuracy curve bends. 1 falls
     /// back only when the primary found nothing; 13 falls back unless Tabula resolved every grid
-    /// field. Reuses the cached Azure DI results, so the sweep itself costs nothing.
-    [Fact]
-    public async Task WhenSweepingTheCostOptimizedFallbackThreshold_ThenReportsTheAccuracyCostCurve()
+    /// field. Reuses the cached Azure DI results, so the sweep itself costs nothing. A case per
+    /// threshold so that they run in parallel.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(7)]
+    [InlineData(10)]
+    [InlineData(13)]
+    public async Task WhenSweepingTheCostOptimizedFallbackThreshold_ThenReportsTheAccuracyCostCurve(int threshold)
     {
         if (string.IsNullOrEmpty(TestConfig.AiServicesEndpoint) || string.IsNullOrEmpty(TestConfig.AiServicesKey))
         {
@@ -394,21 +400,18 @@ public class Wr51GroundTruthAccuracyTests(ITestOutputHelper testOutputHelper)
             return;
         }
 
-        foreach (var threshold in new[] { 1, 4, 7, 10, 13 })
-        {
-            var primaryTableExtractorService = new TabulaTableExtractorService(CacheService);
-            var fallbackTableExtractorService = new AzureAiServicesDocumentIntelligenceTableExtractorService(
-                TestConfig.AiServicesEndpoint,
-                TestConfig.AiServicesKey,
-                CacheService);
+        var primaryTableExtractorService = new TabulaTableExtractorService(CacheService);
+        var fallbackTableExtractorService = new AzureAiServicesDocumentIntelligenceTableExtractorService(
+            TestConfig.AiServicesEndpoint,
+            TestConfig.AiServicesKey,
+            CacheService);
 
-            testOutputHelper.WriteLine($"\n=== minimumFieldsToSkipFallback = {threshold} ===");
-            await RunHarnessAsync(
-                primaryTableExtractorService,
-                outputSuffix: $"-cost-optimized-t{threshold}",
-                fallbackTableExtractorService,
-                threshold);
-        }
+        testOutputHelper.WriteLine($"\n=== minimumFieldsToSkipFallback = {threshold} ===");
+        await RunHarnessAsync(
+            primaryTableExtractorService,
+            outputSuffix: $"-cost-optimized-t{threshold}",
+            fallbackTableExtractorService,
+            threshold);
     }
 
     /// Satisfies PdfDataExtractorService's non-null requirement without enabling table matching.

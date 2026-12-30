@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Xunit;
 using DatabaseHttpHelper = WALE.ProcessFile.Database.PostgreSQL.Helpers.HttpHelper;
 using ServicesHttpHelper = WALE.ProcessFile.Services.Helpers.HttpHelper;
@@ -16,19 +15,18 @@ public class HttpHelperRateLimitTests
     {
         DatabaseHttpHelper.SetMaxRequestsPerSecond(2);
 
-        var stopwatch = Stopwatch.StartNew();
-
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 2; i++)
         {
             await DatabaseHttpHelper.RateLimiter.Enqueue(() => Task.CompletedTask);
         }
 
-        stopwatch.Stop();
+        // At 2/sec a third call has to wait out the second; at 50/sec it finishes at once.
+        var thirdCall = DatabaseHttpHelper.RateLimiter.Enqueue(() => Task.CompletedTask);
+        var finishedFirst = await Task.WhenAny(thirdCall, Task.Delay(200));
 
-        // Four calls at 2/sec cannot clear inside the first second; at 50/sec they finish at once.
-        Assert.True(
-            stopwatch.ElapsedMilliseconds > 900,
-            $"4 calls at 2/sec took {stopwatch.ElapsedMilliseconds}ms, so the rate was not applied");
+        Assert.False(
+            ReferenceEquals(finishedFirst, thirdCall),
+            "A third call at 2/sec finished within 200ms, so the rate was not applied");
     }
 
     [Fact]

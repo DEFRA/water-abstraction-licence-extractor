@@ -6,7 +6,10 @@
 
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
-      <UserSecretsId>5763047b-d2e0-4885-a69c-4e37caa29be4</UserSecretsId>
+        <UserSecretsId>5763047b-d2e0-4885-a69c-4e37caa29be4</UserSecretsId>
+        
+        <!-- These tests allocate heavily in parallel, and workstation GC leaves most cores waiting -->
+        <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
     <ItemGroup>

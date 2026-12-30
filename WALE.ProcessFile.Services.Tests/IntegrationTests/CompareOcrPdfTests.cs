@@ -20,7 +20,6 @@ using WALE.ProcessFile.Services.Tests.Helper;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
-using WRADI.DocumentType.AbstractionLicence.Formats;
 using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
@@ -63,12 +62,6 @@ public class CompareOcrPdfTests
     private static readonly IAbstractionLicenceCacheService DatabaseCacheService =
         new DatabaseAbstractionLicenceCacheService(ReadService, null!);
     
-    private static async Task<ILicenceNumberService> GetLicenceNumbersAsync(short regionCode)
-    {
-        var allNaldData = await DatabaseCacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-        return new AbstractionLicenceNumber(allNaldData.AbstractionAndImpoundmentLicences!, []);
-    }
-
     private static readonly INaldDataLookupService NaldDataLookupService;
     private static readonly ICacheService CacheService = new FileSystemCacheService(TestConfig.CacheFolder);
     private static readonly IAbstractionLicenceCacheService AbsLicCacheService;
@@ -176,7 +169,7 @@ public class CompareOcrPdfTests
             TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
-            await GetLicenceNumbersAsync((short)regionCode),
+            await SharedLicenceNumbers.GetAsync(DatabaseCacheService),
             null,
             null,
             new DmsLookupService(),

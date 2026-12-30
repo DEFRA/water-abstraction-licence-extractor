@@ -1,54 +1,17 @@
-using System.Collections.Concurrent;
 using WALE.ProcessFile.Core.Helpers;
 using WRADI.Core.AbstractionLicence.Interfaces;
-using WRADI.Core.AbstractionLicence.Models;
-using WRADI.DocumentType.AbstractionLicence.Formats;
 
 namespace WALE.ProcessFile.Services.Tests.Helper;
 
 public class BaseFixture : IDisposable
 {
-    private readonly ConcurrentDictionary<short, List<NaldLicence>> _licencesAlternateFormatValues = [];
-
-    private readonly SemaphoreSlim _setupLicenceNumbersLock = new(1, 1);
     private readonly SemaphoreSlim _firstNamesLock = new(1, 1);
-    
-    private ILicenceNumberService? _licenceNumberService;
-    
-    public async Task<ILicenceNumberService> GetLicenceNumbersServiceAsync(
+
+    public Task<ILicenceNumberService> GetLicenceNumbersServiceAsync(
         short regionCode,
         IAbstractionLicenceCacheService cacheService)
     {
-        if (_licenceNumberService != null)
-        {
-            return _licenceNumberService;
-        }
-
-        await _setupLicenceNumbersLock.WaitAsync();
-        
-        try
-        {
-            if (_licenceNumberService != null)
-            {
-                return _licenceNumberService;
-            }
-            
-            if (!_licencesAlternateFormatValues.TryGetValue(regionCode, out var licences))
-            {
-                var allNaldData = await cacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-                licences = allNaldData.AbstractionAndImpoundmentLicences!;
-
-                _licencesAlternateFormatValues.TryAdd(regionCode, licences);
-            }
-
-            _licenceNumberService = new AbstractionLicenceNumber(licences, []);
-            return _licenceNumberService;
-            
-        }
-        finally
-        {
-            _setupLicenceNumbersLock.Release();
-        }
+        return SharedLicenceNumbers.GetAsync(cacheService);
     }
     
     public async Task<HashSet<string>> FirstNamesCsvTask()

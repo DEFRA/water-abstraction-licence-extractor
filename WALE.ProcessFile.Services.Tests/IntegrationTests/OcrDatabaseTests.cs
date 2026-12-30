@@ -19,7 +19,6 @@ using WALE.ProcessFile.Services.Tests.Helper;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
-using WRADI.DocumentType.AbstractionLicence.Formats;
 using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
@@ -88,12 +87,6 @@ public class OcrDatabaseTests
         NaldDataLookupService = new NaldDataLookupService(AbsLicCacheService, AbsLicOutputService, memoryCache);
     }
     
-    private static async Task<ILicenceNumberService> GetLicenceNumbersAsync(short regionCode)
-    {
-        var allNaldData = await AbsLicCacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-        return new AbstractionLicenceNumber(allNaldData.AbstractionAndImpoundmentLicences!, []);
-    }
-    
     private readonly IPdfDataExtractorService _pdfDataExtractorCombined = new PdfDataExtractorService(
         new PdfPigNoOcrDataExtractorService(),
         new List<IOcrDataExtractorService>
@@ -121,7 +114,7 @@ public class OcrDatabaseTests
                 TestFileService.For(PdfFolder),
                 CacheService,
                 OutputService,
-                await GetLicenceNumbersAsync(3),
+                await SharedLicenceNumbers.GetAsync(AbsLicCacheService),
                 null,
                 null,
                 new DmsLookupService(),
@@ -141,7 +134,7 @@ public class OcrDatabaseTests
     [Fact(Skip = "NeedsReworkingNowWeUseApi")]
     public async Task Uncached_Then_Changed()
     {
-        await GetLicenceNumbersAsync(3);
+        await SharedLicenceNumbers.GetAsync(AbsLicCacheService);
         
         var filename = "14460030853 licence effective 24.07.2005";
         var someGuid = Guid.NewGuid(); // TODO

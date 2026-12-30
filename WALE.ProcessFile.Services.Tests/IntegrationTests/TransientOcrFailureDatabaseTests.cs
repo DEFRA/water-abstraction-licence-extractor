@@ -16,11 +16,11 @@ using WALE.ProcessFile.Services.Docnet;
 using WALE.ProcessFile.Services.Output;
 using WALE.ProcessFile.Services.PdfPig;
 using WALE.ProcessFile.Services.Services;
+using WALE.ProcessFile.Services.Tests.Helper;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Core.AbstractionLicence.Models;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
-using WRADI.DocumentType.AbstractionLicence.Formats;
 using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
@@ -150,12 +150,6 @@ public class TransientOcrFailureDatabaseTests
             MessageQueueService);
     }
 
-    private static async Task<ILicenceNumberService> GetLicenceNumbersAsync(short regionCode)
-    {
-        var allNaldData = await AbsLicCacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-        return new AbstractionLicenceNumber(allNaldData.AbstractionAndImpoundmentLicences!, []);
-    }
-
     private static async Task<LookupConfiguration> LookupConfigurationAsync()
     {
         return new LookupConfiguration(
@@ -164,7 +158,7 @@ public class TransientOcrFailureDatabaseTests
             TestFileService.For(TestConfig.PdfFolder),
             CacheService,
             OutputService,
-            await GetLicenceNumbersAsync(RegionCode),
+            await SharedLicenceNumbers.GetAsync(AbsLicCacheService),
             null,
             null,
             new DmsLookupService(),

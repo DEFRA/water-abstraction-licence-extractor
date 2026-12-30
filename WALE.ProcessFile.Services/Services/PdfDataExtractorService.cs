@@ -1341,7 +1341,7 @@ public class PdfDataExtractorService(
                             labelPositionIndex);
 
                     // Earlier matches can share their words with the document's lines, and this can change them
-                    DocumentLineWrapped.ForgetText(wrappedLines);
+                    DocumentLineWrapped.DropTextCache(wrappedLines);
                 }
                 
                 if (labelIsInDocumentLines && labelGroupMatchResult.Count == 0)

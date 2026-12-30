@@ -207,7 +207,7 @@ public static class FindLabelGroupMatchesHelper
                             labelPositionIndex);
 
                     // Matching can change the words on any of the lines, i.e. to take out text the label excludes
-                    DocumentLineWrapped.ForgetText(lines);
+                    DocumentLineWrapped.DropTextCache(lines);
 
                     returnList = labelGroupResults;
 

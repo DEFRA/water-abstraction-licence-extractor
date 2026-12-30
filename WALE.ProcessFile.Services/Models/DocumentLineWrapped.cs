@@ -10,7 +10,7 @@ public class DocumentLineWrapped
     private string? _text;
     private string? _textWithNextLine;
 
-    /// The line's text, kept as every label is checked against every line. ForgetText must be called after
+    /// The line's text, kept as every label is checked against every line. DropTextCache must be called after
     /// anything that could have changed a line's words
     public string Text => _text ??= Line!.Text;
 
@@ -22,7 +22,7 @@ public class DocumentLineWrapped
             : Text;
     }
 
-    public static void ForgetText(IReadOnlyList<DocumentLineWrapped>? lines)
+    public static void DropTextCache(IReadOnlyList<DocumentLineWrapped>? lines)
     {
         foreach (var line in lines ?? [])
         {

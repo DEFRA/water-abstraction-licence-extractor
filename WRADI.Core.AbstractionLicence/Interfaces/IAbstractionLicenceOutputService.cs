@@ -37,7 +37,10 @@ public interface IAbstractionLicenceOutputService
     
     Task<List<Licence>> GetLicencesAsync(int processRunId, int skip, int take);
 
-    Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery);
+    Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false);
 
     Task<Dictionary<string, LicenceSet>> GetProcessRunLicenceSetsAsync(int processRunId);
     

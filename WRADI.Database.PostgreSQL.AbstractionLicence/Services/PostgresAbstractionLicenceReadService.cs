@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Database.PostgreSQL.Helpers;
@@ -930,6 +931,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                     SELECT count(*)
                     FROM licence_list_item run_total
                     WHERE run_total.process_run_id = ranked.process_run_id
+                      AND run_total.scrape_status = 'Ok'
                 ) AS RunLicenceCount,
             """);
 
@@ -955,6 +957,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                 WHERE licence.licence_id = ranked.licence_id
             ) version ON true
             WHERE lower(ranked.licence_number) = @LicenceNumber
+              AND ranked.scrape_status = 'Ok'
             ORDER BY ranked.process_run_id DESC;
             """);
 
@@ -1000,6 +1003,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             JOIN licence ON licence.licence_id = ranked.licence_id
             WHERE
                 lower(ranked.licence_number) = @LicenceNumber
+                AND ranked.scrape_status = 'Ok'
                 AND ranked.process_run_id = ANY(@ProcessRunIds);
             """;
 
@@ -1212,7 +1216,8 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
 
     public async Task<List<Licence>> GetLicencesSearchAsync(
         int processRunId,
-        ProcessRunQuery query)
+        ProcessRunQuery query,
+        bool includeNotScraped = false)
     {
         await using var connection = GetPostgresConnection();
 
@@ -1225,12 +1230,17 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             FROM licence
             WHERE
                 process_run_id = @ProcessRunId
-                AND status = 'Ok'
+                AND status = ANY(@ScrapeStatuses)
             """);
 
         var parameters = new DynamicParameters();
 
         parameters.Add("ProcessRunId", processRunId);
+        parameters.Add(
+            "ScrapeStatuses",
+            includeNotScraped
+                ? new[] { nameof(ScrapeStatus.Ok), nameof(ScrapeStatus.NotScraped) }
+                : [nameof(ScrapeStatus.Ok)]);
         parameters.Add("Skip", query.Skip);
         parameters.Add("Take", query.Take);
 
@@ -3693,6 +3703,8 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
 
     /// Filter lists are drawn from here too, or they offer values no estate row carries - 344
     /// of 1,413 licence set ids locally, an older run's set not being the newest one's.
+    /// Only licences that were read: a NotScraped row in a newer run would otherwise outrank,
+    /// and so hide, the last real extraction.
     private static string NewestPerLicence(int? processRunId) =>
         $"""
          SELECT
@@ -3702,7 +3714,8 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                  ORDER BY process_run_id DESC
              ) AS estate_rank
          FROM licence_list_item
-         {(processRunId.HasValue ? "WHERE process_run_id = @ProcessRunId" : string.Empty)}
+         WHERE scrape_status = 'Ok'
+         {(processRunId.HasValue ? "AND process_run_id = @ProcessRunId" : string.Empty)}
          """;
 
     public async Task<List<string>> GetLicenceListDistinctIssuersAsync(int? processRunId)
@@ -3735,11 +3748,11 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
         await using var connection = GetPostgresConnection();
 
         const string sql =
-            """
+            $"""
             SELECT DISTINCT region_id
             FROM licence_list_item
             WHERE process_run_id = @ProcessRunId
-              AND status = 'Live'
+            {ListedInRun}
               AND region_id IS NOT NULL
             ORDER BY region_id;
             """;
@@ -3784,6 +3797,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
             """
             SELECT DISTINCT process_run_id
             FROM licence_list_item
+            WHERE scrape_status = 'Ok'
             ORDER BY process_run_id DESC;
             """;
 
@@ -4230,6 +4244,26 @@ private async Task<
     }
     
     
+    /// Live licences that were read, plus every licence that was not scraped - those are nearly
+    /// all revoked or expired, so requiring Live of them too would hide them. One since read in
+    /// the same run is left out, as its old row stays behind when the file id changes.
+    private const string ListedInRun =
+        """
+              AND (
+                  (licence_list_item.scrape_status = 'Ok' AND licence_list_item.status = 'Live')
+                  OR (
+                      licence_list_item.scrape_status = 'NotScraped'
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM licence_list_item scraped
+                          WHERE scraped.process_run_id = licence_list_item.process_run_id
+                            AND scraped.licence_number = licence_list_item.licence_number
+                            AND scraped.scrape_status = 'Ok'
+                      )
+                  )
+              )
+        """;
+
     internal const string LicenceListItemColumns =
         """
             licence_list_item_id AS LicenceListItemId,
@@ -4255,6 +4289,7 @@ private async Task<
             region_id AS RegionId,
             means_found AS MeansFound,
             status AS Status,
+            scrape_status AS ScrapeStatus,
             purposes_count AS PurposesCount,
             points_count AS PointsCount,
             purposes AS Purposes,
@@ -4315,12 +4350,19 @@ private async Task<
             """
             FROM licence_list_item
             WHERE process_run_id = @ProcessRunId
-              AND status = 'Live'
             """);
+        sql.AppendLine(ListedInRun);
 
         var parameters = new DynamicParameters();
 
         parameters.Add("ProcessRunId", processRunId);
+
+        ReadSqlHelper.AddStringFilter(
+            sql,
+            parameters,
+            "scrape_status",
+            "ScrapeStatus",
+            query.ScrapeStatus);
 
         AddLicenceListItemFilters(
             sql,
@@ -4445,6 +4487,7 @@ private async Task<
                         count(DISTINCT file_id) AS document_count,
                         count(*) AS run_count
                     FROM licence_list_item
+                    WHERE scrape_status = 'Ok'
                     GROUP BY lower(licence_number)
                 ) documents
                     ON documents.licence_number = lower(ranked.licence_number)

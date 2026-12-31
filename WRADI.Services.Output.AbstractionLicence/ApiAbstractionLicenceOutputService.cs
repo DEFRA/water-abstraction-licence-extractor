@@ -393,7 +393,10 @@ public class ApiAbstractionLicenceOutputService(HttpClient httpClient) : IAbstra
         return JsonSerializer.Deserialize<List<Licence>>(content, JsonHelper.GetSerializerOptions())!;
     }
 
-    public Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery)
+    public Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false)
     {
         throw new NotImplementedException();
     }

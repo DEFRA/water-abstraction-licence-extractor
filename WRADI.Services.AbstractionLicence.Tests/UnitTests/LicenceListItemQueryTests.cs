@@ -61,7 +61,8 @@ public class LicenceListItemQueryTests
             ShortLicenceSetId = "GR-GR-G",
             LinkedLicencesType = "NaldOnly",
             VerificationType = "NoVerifications",
-            LicenceNumbers = ["01/117"]
+            LicenceNumbers = ["01/117"],
+            ScrapeStatus = "NotScraped"
         };
 
         var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
@@ -84,6 +85,20 @@ public class LicenceListItemQueryTests
 
         Assert.Empty(
             count.Parameters.ParameterNames.Except(page.Parameters.ParameterNames));
+    }
+
+    [Fact]
+    public void WhenListingARun_ThenNotScrapedLicencesAreListedWithoutHavingToBeLive()
+    {
+        var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
+            175,
+            new ProcessRunQuery());
+
+        Assert.Matches(
+            @"scrape_status = 'Ok' AND licence_list_item\.status = 'Live'\)\s+OR \(\s+licence_list_item\.scrape_status = 'NotScraped'",
+            page.Sql);
+
+        Assert.DoesNotContain("@ScrapeStatus", page.Sql);
     }
 
     [Theory]

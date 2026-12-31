@@ -81,7 +81,14 @@ public class LicenceEstateQueryTests
         var ranked = RankedRows(page.Sql);
 
         Assert.DoesNotContain("@", ranked);
-        Assert.DoesNotMatch(@"(?i)\b(and|where)\b", ranked);
+
+        // Leaving out licences that were never read is the one exception: a NotScraped row in a
+        // newer run would hide the last real extraction.
+        Assert.Equal(
+            "scrape_status = 'Ok'",
+            Assert.Single(Regex.Matches(ranked, @"(?i)\bwhere\b(.+)")).Groups[1].Value.Trim());
+
+        Assert.DoesNotMatch(@"(?i)\band\b", ranked);
     }
 
     [Fact]

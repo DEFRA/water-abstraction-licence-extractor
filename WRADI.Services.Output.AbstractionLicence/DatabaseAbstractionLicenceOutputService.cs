@@ -429,9 +429,15 @@ public class DatabaseAbstractionLicenceOutputService(
         throw new NotImplementedException();
     }
 
-    public async Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery)
+    public async Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false)
     {
-        return await databaseReadService.GetLicencesSearchAsync(processRunId, processRunQuery);
+        return await databaseReadService.GetLicencesSearchAsync(
+            processRunId,
+            processRunQuery,
+            includeNotScraped);
     }
 
     public async Task<Dictionary<string, LicenceSet>> GetLicenceSetsAsync(int processRunId, List<Licence> allLicences)

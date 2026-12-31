@@ -40,7 +40,10 @@ public class UiProcessRunService(
             };
             var stopwatch = new Stopwatch();
             stopwatch.Start();
-            var processRunRawDataList = await GetProcessRunRawDataList(processRunId, query);
+            var processRunRawDataList = await GetProcessRunRawDataList(
+                processRunId,
+                query,
+                includeNotScraped: true);
             ConsoleHelper.WriteLine($"UpdateLicenceListProcessRunAsync - started - processRunId-{processRunId} for {processRunRawDataList.Count} licences at {DateTime.UtcNow}");
 
             await UpdateLicenceListRepo(processRunRawDataList);
@@ -74,7 +77,10 @@ public class UiProcessRunService(
             LicenceNumbers = licenceNumbers
         };
 
-        var processRunRawDataList = await GetProcessRunRawDataList(processRunId, query);
+        var processRunRawDataList = await GetProcessRunRawDataList(
+            processRunId,
+            query,
+            includeNotScraped: true);
         await UpdateLicenceListRepo(processRunRawDataList);
         
         stopwatch.Stop();
@@ -85,14 +91,18 @@ public class UiProcessRunService(
     
     public async Task<IReadOnlyList<OutputListDataItem>> GetProcessRunRawDataList(
         int processRunId,
-        ProcessRunQuery query)
+        ProcessRunQuery query,
+        bool includeNotScraped = false)
     {
         var verificationsBySectionTask =
             abstractionLicenceOutputService.GetVerificationLookupsBySectionNameAsync(processRunId);
         var licenceNumberFlagReasonsTask =
             abstractionLicenceOutputService.GetLicenceNumberFlagReasonsAsync(processRunId);
         
-        var licences = await abstractionLicenceOutputService.GetLicencesSearchAsync(processRunId, query);
+        var licences = await abstractionLicenceOutputService.GetLicencesSearchAsync(
+            processRunId,
+            query,
+            includeNotScraped);
         var licenceSets =
             await abstractionLicenceOutputService.GetLicenceSetsAsync(processRunId, licences);
         
@@ -100,7 +110,8 @@ public class UiProcessRunService(
         var licenceNumberFlagReasons = await licenceNumberFlagReasonsTask;
         
         var paginationOutputLines = licences
-            .Where(licence => licence.Status == ScrapeStatus.Ok)
+            .Where(licence => licence.Status == ScrapeStatus.Ok
+                || (includeNotScraped && licence.Status == ScrapeStatus.NotScraped))
             .Select(licence => JsOutputHelper.ToOutputLine(
                 licence,
                 licenceSets))

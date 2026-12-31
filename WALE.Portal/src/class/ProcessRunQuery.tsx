@@ -21,4 +21,5 @@ export type ProcessRunQuery = {
     sortAscending?: boolean;
     licenceNumbers?: string[];
     verificationSections?: string[];
+    scrapeStatus?: string;
 };

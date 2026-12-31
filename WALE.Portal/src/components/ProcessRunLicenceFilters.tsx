@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProcessRunQuery } from "../class/ProcessRunQuery.tsx";
 import type { OutputListDataItemKey} from "../utils/types.ts";
-import type { RegionOption } from "../api/generated/apiClient.ts";
+import { ScrapeStatus, type RegionOption } from "../api/generated/apiClient.ts";
 import { VERIFICATION_SECTIONS } from "../utils/verificationSections.ts";
 
 type ProcessRunLicenceFiltersProps = {
@@ -14,6 +14,7 @@ type ProcessRunLicenceFiltersProps = {
     setPageNumber: (pageNumber: number) => void;
     showSingles: boolean;
     hideFilterRow?: boolean;
+    showScrapeStatusFilter?: boolean;
     onToggleSingles: (checked: boolean) => void;
 };
 
@@ -26,6 +27,7 @@ export function ProcessRunLicenceFilters({
                                              issueDates,
                                              setPageNumber,
                                              hideFilterRow,
+                                             showScrapeStatusFilter,
                                          }: ProcessRunLicenceFiltersProps) {
     const [pendingQuery, setPendingQuery] = useState<ProcessRunQuery>(query);
 
@@ -74,7 +76,8 @@ export function ProcessRunLicenceFilters({
             linkedLicencesType: undefined,
             ShortLicenceSetId: undefined,
             verificationType: undefined,
-            verificationSections: undefined
+            verificationSections: undefined,
+            scrapeStatus: undefined
         };
 
         setPendingQuery(clearedQuery);
@@ -140,6 +143,22 @@ export function ProcessRunLicenceFilters({
                     <option value="">All</option>
                     <option value="true">Flagged</option>
                 </select>
+
+                {showScrapeStatusFilter && <select
+                    className={!pendingQuery.scrapeStatus ? "" : "filter-active"}
+                    title="Scrape status"
+                    value={pendingQuery.scrapeStatus ?? ""}
+                    onChange={e =>
+                        updatePendingQuery(
+                            "scrapeStatus",
+                            e.target.value === "" ? undefined : e.target.value
+                        )
+                    }
+                >
+                    <option value="">Any scrape</option>
+                    <option value={ScrapeStatus.Ok}>Scraped</option>
+                    <option value={ScrapeStatus.NotScraped}>Not scraped</option>
+                </select>}
             </td>
 
             <td>

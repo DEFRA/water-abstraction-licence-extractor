@@ -131,7 +131,10 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
         throw new NotImplementedException();
     }
 
-    public Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery)
+    public Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false)
     {
         throw new NotImplementedException();
     }

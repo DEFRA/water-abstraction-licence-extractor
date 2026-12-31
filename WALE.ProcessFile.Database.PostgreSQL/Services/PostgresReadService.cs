@@ -672,6 +672,7 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                                    COUNT(*) FILTER (WHERE status = 'Live') AS live_licence_count
                                FROM licence_list_item
                                WHERE process_run_id = process_run.process_run_id
+                                 AND scrape_status = 'Ok'
                            ) licences
                            WHERE end_date_time_utc IS NOT NULL;
                            """;

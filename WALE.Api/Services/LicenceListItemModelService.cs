@@ -83,6 +83,7 @@ public class LicenceListItemModelService
             RegionId = source.regionId,
             MeansFound = source.meansFound,
             Status = source.status,
+            ScrapeStatus = source.scrapeStatus,
             IsLicenceNumberFlagged = source.isLicenceNumberFlagged,
             LicenceNumberFlagReason = source.licenceNumberFlagReason,
 
@@ -143,6 +144,7 @@ public class LicenceListItemModelService
             regionId = licence.RegionId,
             meansFound = licence.MeansFound,
             status = licence.Status,
+            scrapeStatus = licence.ScrapeStatus,
             isLicenceNumberFlagged = licence.IsLicenceNumberFlagged,
             licenceNumberFlagReason = licence.LicenceNumberFlagReason,
 

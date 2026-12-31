@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dapper;
 using Npgsql;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Database.PostgreSQL.Helpers;
 using WALE.ProcessFile.Database.PostgreSQL.Services;
@@ -1029,6 +1030,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 region_id,
                 means_found,
                 status,
+                scrape_status,
                 purposes_count,
                 points_count,
                 purposes,
@@ -1071,6 +1073,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 @RegionId,
                 @MeansFound,
                 @Status,
+                @ScrapeStatus,
                 @PurposesCount,
                 @PointsCount,
                 @Purposes,
@@ -1115,6 +1118,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 region_id = EXCLUDED.region_id,
                 means_found = EXCLUDED.means_found,
                 status = EXCLUDED.status,
+                scrape_status = EXCLUDED.scrape_status,
                 purposes_count = EXCLUDED.purposes_count,
                 points_count = EXCLUDED.points_count,
                 purposes = EXCLUDED.purposes,
@@ -1165,6 +1169,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
             item.RegionId,
             item.MeansFound,
             item.Status,
+            ScrapeStatus = item.ScrapeStatus.ToString(),
             summary.PurposesCount,
             summary.PointsCount,
             item.Purposes,
@@ -1902,7 +1907,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 searchText);
     }
 
-    private static void ValidateItem(
+    internal static void ValidateItem(
         UpsertLicenceListItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -1914,14 +1919,26 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 nameof(item));
         }
 
-        if (item.FileId == Guid.Empty)
+        // Most licences that were not scraped have no document, leaving the licence number as
+        // the only thing that identifies the row.
+        if (item.ScrapeStatus == ScrapeStatus.NotScraped)
+        {
+            if (string.IsNullOrWhiteSpace(item.LicenceNumber))
+            {
+                throw new ArgumentException(
+                    "LicenceNumber must not be empty when the licence was not scraped.",
+                    nameof(item));
+            }
+        }
+        else if (item.FileId == Guid.Empty)
         {
             throw new ArgumentException(
                 "FileId must not be empty.",
                 nameof(item));
         }
 
-        if (string.IsNullOrWhiteSpace(item.Filename))
+        if (item.ScrapeStatus != ScrapeStatus.NotScraped
+            && string.IsNullOrWhiteSpace(item.Filename))
         {
             throw new ArgumentException(
                 "Filename must not be empty.",

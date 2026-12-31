@@ -1,4 +1,4 @@
-import {OutputListDataItem} from "../api/generated/apiClient.ts";
+import {OutputListDataItem, ScrapeStatus} from "../api/generated/apiClient.ts";
 import {
     getVerificationTypeBackgroundColor,
     getVerificationTypeInitials,
@@ -11,6 +11,7 @@ import LicenceSetsList from "./LicenceSetsList";
 import LinkedLicencesList from "./LinkedLicencesList";
 import LicenceNumberFlagTag from "./LicenceNumberFlagTag";
 import {getVerificationSectionsToDisplay, isSingleItemSection} from "../utils/verificationSections.ts";
+import NotScrapedTag from "./NotScrapedTag.tsx";
 import NaldTag from "./NaldTag.tsx";
 import DocumentTag from "./DocumentTag.tsx";
 
@@ -29,8 +30,9 @@ interface OutputItemTableRowProps {
 }
 
 function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, lookUpHref, linkToEstate, onOpenReport, onOpenLicenceSetReport, showSingles, verificationSections}: OutputItemTableRowProps) {
+    const notScraped = item.scrapeStatus === ScrapeStatus.NotScraped;
     const sectionVerifications = item.licenceSectionVerifications ?? [];
-    const sectionsToDisplay = getVerificationSectionsToDisplay(
+    const sectionsToDisplay = notScraped ? [] : getVerificationSectionsToDisplay(
         sectionVerifications.map(section => section.licenceSectionName),
         verificationSections);
 
@@ -82,12 +84,13 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
                 )}
             </td>
             <td id={dashesIfNullOrEmpty(item.licenceNumber)} style={{position: 'relative'}}>
-                <a href="#"
+                {notScraped ? <span>{dashesIfNullOrEmpty(item.licenceNumber)}</span> : <a href="#"
                    onClick={(e) => {
                        e.preventDefault();
                        onOpenReport(item.fileId!, item.licenceId!, item.matchesResultId!);
                    }}
-                   dangerouslySetInnerHTML={{ __html: dashesIfNullOrEmpty(item.licenceNumber) }} />
+                   dangerouslySetInnerHTML={{ __html: dashesIfNullOrEmpty(item.licenceNumber) }} />}
+                <NotScrapedTag scrapeStatus={item.scrapeStatus} status={item.status}/>
                 {item.isLicenceNumberFlagged && <LicenceNumberFlagTag reason={item.licenceNumberFlagReason}/>}
                 {onLookUp && (
                     <a href={lookUpHref ?? '#'}
@@ -129,7 +132,7 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
                     <span>--</span>
                 )}
             </td>
-            <td>{(item.ocr ? "True" : "False")}</td>
+            <td>{notScraped ? "--" : (item.ocr ? "True" : "False")}</td>
             <td>
                 <strong>Doc:</strong><br /> {dashesIfNullOrEmpty(item.issueDate)}
                 {item.isIssueDateFlagged && <span title="Issue date mismatch with NALD"> 🚩</span>}
@@ -138,7 +141,7 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
             </td>
             <td>{dashesIfNullOrEmpty(item.issuer)}</td>
             <td>{dashesIfNullOrEmpty(item.regionName)}</td>
-            <td>{(item.meansFound ? "True" : "False")}</td>
+            <td>{notScraped ? "--" : (item.meansFound ? "True" : "False")}</td>
             <td>
                 <LinkedLicencesList
                     item={item}

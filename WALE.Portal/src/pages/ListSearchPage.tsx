@@ -22,6 +22,7 @@ import RefreshLicenceListData from "../components/RefreshLicenceListData";
 import ExportLicenceEstate from "../components/ExportLicenceEstate.tsx";
 import LicenceFinderAction from "../components/LicenceFinderAction";
 import PageNotifications from "../components/PageNotifications";
+import LoadingSpinner from "../components/LoadingSpinner";
 import {FileIdMapProvider, useFileIdMap} from "../utils/useFileIdMap.tsx";
 
 function ListSearchPage() {
@@ -95,47 +96,48 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
     const [issueDates, setIssueDates] = useState<string[]>([]);
     const [shortLicenceIds, setShortLicenceIds] = useState<string[]>([]);
     const fetchOutputList = useCallback(async (force: boolean = false) => {
+        const currentQuery: ProcessRunQuery = {
+            ...query,
+            searchTerm: query.searchTerm?.trim() || "N/A",
+            skip: (pageNumber - 1) * query.take,
+            take: query.take
+        };
+
+        let filterKey = processRunId +
+            (currentQuery.searchTerm ?? '') +
+            '' +
+            currentQuery.skip +
+            currentQuery.take +
+            currentQuery.issuer +
+            currentQuery.regionId +
+            currentQuery.limitsEmpty +
+            currentQuery.aggregatesFilter +
+            currentQuery.aggregatePrimaryTypeFilter +
+            currentQuery.ocrScan +
+            currentQuery.purposesEmpty +
+            currentQuery.pointsEmpty +
+            currentQuery.issueYear +
+            currentQuery.meansFound +
+            currentQuery.isLicenceNumberFlagged +
+            currentQuery.isIssueDateFlagged +
+            currentQuery.ShortLicenceSetId +
+            currentQuery.linkedLicencesType +
+            currentQuery.verificationType +
+            currentQuery.verificationSections +
+            currentQuery.scrapeStatus +
+        currentQuery.sortField +
+        currentQuery.sortAscending;
+
+        // Outside the try, as its finally would end the loading state of the fetch still running.
+        // Per mount: the rows do not survive a remount, so a key that does would skip the
+        // fetch that refills them.
+        if (!force && filterKey == lastFilterKey.current) {
+            return;
+        }
+
+        lastFilterKey.current = filterKey;
+
         try {
-            const currentQuery: ProcessRunQuery = {
-                ...query,
-                searchTerm: query.searchTerm?.trim() || "N/A",
-                skip: (pageNumber - 1) * query.take,
-                take: query.take
-            };
-
-            let filterKey = processRunId +
-                (currentQuery.searchTerm ?? '') +
-                '' +
-                currentQuery.skip +
-                currentQuery.take +
-                currentQuery.issuer +
-                currentQuery.regionId +
-                currentQuery.limitsEmpty +
-                currentQuery.aggregatesFilter +
-                currentQuery.aggregatePrimaryTypeFilter +
-                currentQuery.ocrScan +
-                currentQuery.purposesEmpty +
-                currentQuery.pointsEmpty +
-                currentQuery.issueYear +
-                currentQuery.meansFound +
-                currentQuery.isLicenceNumberFlagged +
-                currentQuery.isIssueDateFlagged +
-                currentQuery.ShortLicenceSetId +
-                currentQuery.linkedLicencesType +
-                currentQuery.verificationType +
-                currentQuery.verificationSections +
-                currentQuery.scrapeStatus +
-            currentQuery.sortField +
-            currentQuery.sortAscending;
-
-            // Per mount: the rows do not survive a remount, so a key that does would skip the
-            // fetch that refills them.
-            if (!force && filterKey == lastFilterKey.current) {
-                return;
-            }
-
-            lastFilterKey.current = filterKey;
-            
             setLoading(true);
             
             const listDataItems = await waleApiClient.getProcessRunList(
@@ -326,7 +328,6 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
         });
     }, [outputList, modals, updateModalOutputItem]);
     
-    if (loading) return <div className="container"><p>Loading...</p></div>;
     if (error) return <div className="container error"><p>Error: {error}</p></div>;
 
     // @ts-ignore
@@ -384,6 +385,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
             {activeTab === 'licences' && (
                 <div id="licences">
                     <RefreshLicenceListData processRunId={processRunId} />
+                    {loading ? <LoadingSpinner text="Loading licences..."/> : <>
                     <div style={{ clear: 'both', display: 'block', width: '100%', marginTop: '10px' }}>
                    
                         <Paging
@@ -434,11 +436,13 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                         </tbody>
                         <tfoot><LicencesTableFooters cumulativeTotals={cumulativeFilterCounts} totals={totals}/></tfoot>
                     </table>
+                    </>}
                 </div>
             )}
 
             {activeTab === 'licenceSets' && (
                 <div id="licenceSets">
+                    {loading ? <LoadingSpinner text="Loading licence sets..."/> : (
                     <table style={{'marginTop': '30px', 'width': '100%'}}>
                         <thead><LicenceSetsTableHeaders/></thead>
                         <LicenceSetsTableBody 
@@ -449,6 +453,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                         />
                         <tfoot><LicenceSetsTableFooters totals={licenceSetsTotals}/></tfoot>
                     </table>
+                    )}
                 </div>
             )}
 

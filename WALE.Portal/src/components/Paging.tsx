@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PageControls from './PageControls';
 
 type PagingProps = {
     pageNumber: number;
@@ -24,15 +25,6 @@ export default function Paging({
                                    onClear
                                }: PagingProps) {
     const [searchText, setSearchText] = useState(searchTerm);
-
-    const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
-
-    const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const newPageSize = Number(e.target.value);
-
-        setPageSize(newPageSize);
-        setPageNumber(1);
-    };
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchText(e.target.value);
@@ -110,76 +102,13 @@ export default function Paging({
                 {totalLicences} licence(s) found
             </div>
 
-            {totalPages > 0 && (
-                <div style={{ textAlign: 'right' }}>
-                    Page {pageNumber} of {totalPages}&nbsp;&nbsp;&nbsp;
-
-                    <label>
-                        Page size:{' '}
-                        <select
-                            value={pageSize}
-                            onChange={handlePageSizeChange}
-                            style={{ width: '60px' }}
-                        >
-                            <option value={10}>10</option>
-                            <option value={100}>100</option>
-                            <option value={500}>500</option>
-                            <option value={1000}>1000</option>
-                        </select>
-                    </label>
-
-                    &nbsp;&nbsp;&nbsp;
-
-                    {pageNumber > 1 && (
-                        <>
-                            <a
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setPageNumber(pageNumber - 1);
-                                }}
-                            >
-                                Prev
-                            </a>
-                            {' | '}
-                        </>
-                    )}
-
-                    {pages.map((page) => (
-                        <span key={page}>
-                            {page === pageNumber ? (
-                                <strong>{page}</strong>
-                            ) : (
-                                <a
-                                    href="#"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        setPageNumber(page);
-                                    }}
-                                >
-                                    {page}
-                                </a>
-                            )}
-                            {' '}
-                        </span>
-                    ))}
-
-                    {totalPages > pageNumber && (
-                        <>
-                            {' | '}
-                            <a
-                                href="#"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    setPageNumber(pageNumber + 1);
-                                }}
-                            >
-                                Next
-                            </a>
-                        </>
-                    )}
-                </div>
-            )}
+            <PageControls
+                pageNumber={pageNumber}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                setPageNumber={setPageNumber}
+                setPageSize={setPageSize}
+            />
         </div>
     );
 }

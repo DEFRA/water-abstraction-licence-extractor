@@ -14,6 +14,7 @@ import {useListPageTitle} from "../utils/useListPageTitle.ts";
 import {useReportModals} from "../utils/useReportModals.ts";
 import {ReportModalContainer} from "../components/ReportModalContainer";
 import Paging from "../components/Paging.tsx";
+import PageControls from "../components/PageControls.tsx";
 import type {ProcessRunQuery} from "../class/ProcessRunQuery.tsx";
 import ProcessRunLicenceFilters from "../components/ProcessRunLicenceFilters";
 import {usePendingQuery} from "../utils/usePendingQuery.ts";
@@ -75,6 +76,10 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
         scrapeStatus: undefined
     });
     const pending = usePendingQuery(query, setQuery, setPageNumber);
+    const setPageSize = (value: number) => {
+        setPageNumber(1);
+        setQuery(previous => ({...previous, take: value, skip: 0}));
+    };
     const [outputList, setOutputList] = useState<OutputListDataItem[]>([]);
     const [cumulativeFilterCounts, setCumulativeFilterCounts] = useState<CumulativeFilterCounts | undefined>(undefined);
     const [loading, setLoading] = useState(true);
@@ -383,14 +388,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                             pageSize={query.take}
                             searchTerm={query.searchTerm ?? ''}
                             setPageNumber={setPageNumber}
-                            setPageSize={(value) => {
-                                setPageNumber(1);
-                                setQuery(previous => ({
-                                    ...previous,
-                                    take: value,
-                                    skip: 0
-                                }));
-                            }}
+                            setPageSize={setPageSize}
                             onApply={pending.applyAll}
                             onClear={pending.clearAll}
                         />
@@ -421,7 +419,23 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                                 />
                             ))}
                             </tbody>
-                            <tfoot><LicencesTableFooters cumulativeTotals={cumulativeFilterCounts} totals={totals}/></tfoot>
+                            <tfoot>
+                                {totalPages > 0 && (
+                                    <tr>
+                                        <td colSpan={14}>
+                                            <PageControls
+                                                pageNumber={pageNumber}
+                                                totalPages={totalPages}
+                                                pageSize={query.take}
+                                                setPageNumber={setPageNumber}
+                                                setPageSize={setPageSize}
+                                                scrollToTop
+                                            />
+                                        </td>
+                                    </tr>
+                                )}
+                                <LicencesTableFooters cumulativeTotals={cumulativeFilterCounts} totals={totals}/>
+                            </tfoot>
                         </table>
                     </div>
                     </>}

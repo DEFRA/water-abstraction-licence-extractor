@@ -9,6 +9,7 @@ import LicencesTableRow from "../components/LicencesTableRow";
 import ProcessRunLicenceFilters from "../components/ProcessRunLicenceFilters";
 import {usePendingQuery} from "../utils/usePendingQuery.ts";
 import Paging from "../components/Paging.tsx";
+import PageControls from "../components/PageControls.tsx";
 import {useReportModals} from "../utils/useReportModals.ts";
 import {ReportModalContainer} from "../components/ReportModalContainer";
 import {LICENCE_QUEUES} from "../utils/licenceQueues";
@@ -56,6 +57,8 @@ export default function LicencesPage() {
     const pageNumber = Math.floor(query.skip / query.take) + 1;
     const setPageNumber = (value: number) =>
         setQuery(previous => ({...previous, skip: (value - 1) * previous.take}));
+    const setPageSize = (value: number) =>
+        setQuery(previous => ({...previous, take: value, skip: 0}));
     const pending = usePendingQuery(query, setQuery, setPageNumber);
 
     const [records, setRecords] = useState<OutputListDataItem[]>([]);
@@ -287,7 +290,7 @@ export default function LicencesPage() {
                         pageSize={query.take}
                         searchTerm={query.searchTerm ?? ''}
                         setPageNumber={setPageNumber}
-                        setPageSize={(value) => setQuery(previous => ({...previous, take: value, skip: 0}))}
+                        setPageSize={setPageSize}
                         onApply={pending.applyAll}
                         onClear={pending.clearAll}
                     />}
@@ -348,6 +351,15 @@ export default function LicencesPage() {
                             ))}
                         </tbody>
                     </table>
+
+                    {lookedUpLicence === undefined && <PageControls
+                        pageNumber={pageNumber}
+                        totalPages={totalPages}
+                        pageSize={query.take}
+                        setPageNumber={setPageNumber}
+                        setPageSize={setPageSize}
+                        scrollToTop
+                    />}
                 </div>
             )}
 

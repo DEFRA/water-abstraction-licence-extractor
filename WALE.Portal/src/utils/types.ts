@@ -21,11 +21,6 @@ export interface FilterConfig {
     subField?: string;
 }
 
-export interface SortConfig {
-    field: OutputListDataItemKey;
-    ascending: boolean;
-}
-
 export interface ReportModal {
     id: number;
     type: 'report' | 'licenceSet';

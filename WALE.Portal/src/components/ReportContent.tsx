@@ -349,7 +349,7 @@ export function ReportContent({ fileId, licenceId, matchesResultId, hideBackLink
 
                         {!hideBackLink && (
                             <h1 id="backLink">
-                                <a href="/list">Back to all licences</a>
+                                <a href={`/listSearch?processRunId=${processRunId}`}>Back to all licences</a>
                             </h1>
                         )}
                     </div>

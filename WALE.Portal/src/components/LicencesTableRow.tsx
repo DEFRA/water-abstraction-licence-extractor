@@ -73,7 +73,7 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
     return (
         <tr style={{backgroundColor: oddRow ? '#F6F6F6' : '#FAFAFA'}}>
             <td style={{textAlign: 'center', position: 'relative'}}>
-                <img src={item.thumbnailUrl} width={80} />
+                {!notScraped && item.thumbnailUrl && <img src={item.thumbnailUrl} width={80} />}
                 {onToggleExpand && (
                     <button
                         onClick={onToggleExpand}

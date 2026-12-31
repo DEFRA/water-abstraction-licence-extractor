@@ -1,7 +1,7 @@
 import {Aggregate, OutputListDataItem, OutputListDataItemLicenceSet} from "../api/generated/apiClient.ts";
 import {useEffect, useState, useMemo, type ReactNode} from "react";
 import {getLicenceSetTypeClass} from "../utils/licenceSetTypeUtils.ts";
-import {hasReport} from "../utils/licenceReports.ts";
+import {hasReport, wasNotRead} from "../utils/licenceReports.ts";
 
 interface LicenceSetsTableBodyProps {
     data: OutputListDataItem[];
@@ -177,7 +177,7 @@ function renderListRow(
         <tr key={`${licenceSetId}-0`} style={{backgroundColor}} className={`indent-level-${indentLevel}`}>
             <td rowSpan={licencesInSet.length} style={{textAlign: 'center'}}>
                 {licencesInSet.map((item, _) => (
-                    !!item.thumbnailUrl ? (
+                    !!item.thumbnailUrl && !wasNotRead(item) ? (
                         <img src={item.thumbnailUrl} width={80}/>
                     ) : <div style={{'display': 'inline-block', 'width': '80px', 'color': '#888'}}>...</div>
                 ))}

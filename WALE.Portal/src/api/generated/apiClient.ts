@@ -357,6 +357,39 @@ export class Client {
     /**
      * @return OK
      */
+    getAllFileData(): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/Dms/GetAllFileData";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAllFileData(_response);
+        });
+    }
+
+    protected processGetAllFileData(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     getFileIds(): Promise<void> {
         let url_ = this.baseUrl + "/Extractor/Dms/GetFileIds";
         url_ = url_.replace(/[?&]$/, "");
@@ -1627,6 +1660,43 @@ export class Client {
     /**
      * @return OK
      */
+    saveLicences(body: SaveLicencesRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/Licence/SaveLicences";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSaveLicences(_response);
+        });
+    }
+
+    protected processSaveLicences(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @return OK
+     */
     update(body: UpdateLicenceRequest): Promise<void> {
         let url_ = this.baseUrl + "/Extractor/Licence/Update";
         url_ = url_.replace(/[?&]$/, "");
@@ -1684,6 +1754,43 @@ export class Client {
     }
 
     protected processSaveLicenceSet(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    replaceLicenceSets(body: ReplaceLicenceSetsRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/Licence/ReplaceLicenceSets";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processReplaceLicenceSets(_response);
+        });
+    }
+
+    protected processReplaceLicenceSets(response: Response): Promise<void> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -2215,6 +2322,43 @@ export class Client {
     }
 
     protected processSave3(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * @return OK
+     */
+    saveWithMatches(body: SaveMatchResultRequest): Promise<void> {
+        let url_ = this.baseUrl + "/Extractor/MatchResult/SaveWithMatches";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSaveWithMatches(_response);
+        });
+    }
+
+    protected processSaveWithMatches(response: Response): Promise<void> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -4083,7 +4227,7 @@ export class Client {
      * @param processRunId (optional) 
      * @return OK
      */
-    getMatchesResult(fileId: string | undefined, processRunId: number | undefined): Promise<MatchesResult2> {
+    getMatchesResult(fileId: string | undefined, processRunId: number | undefined): Promise<MatchesResult> {
         let url_ = this.baseUrl + "/BFF/FileData/GetMatchesResult?";
         if (fileId === null)
             throw new globalThis.Error("The parameter 'fileId' cannot be null.");
@@ -4107,14 +4251,14 @@ export class Client {
         });
     }
 
-    protected processGetMatchesResult(response: Response): Promise<MatchesResult2> {
+    protected processGetMatchesResult(response: Response): Promise<MatchesResult> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
             return response.text().then((_responseText) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = MatchesResult2.fromJS(resultData200);
+            result200 = MatchesResult.fromJS(resultData200);
             return result200;
             });
         } else if (status !== 200 && status !== 204) {
@@ -4122,7 +4266,7 @@ export class Client {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<MatchesResult2>(null as any);
+        return Promise.resolve<MatchesResult>(null as any);
     }
 
     /**
@@ -4258,7 +4402,7 @@ export class Client {
      * @param matchesResultId (optional) 
      * @return OK
      */
-    getMatchesResultByMatchesResultId(matchesResultId: number | undefined): Promise<MatchesResult2> {
+    getMatchesResultByMatchesResultId(matchesResultId: number | undefined): Promise<MatchesResult> {
         let url_ = this.baseUrl + "/BFF/FileData/GetMatchesResultByMatchesResultId?";
         if (matchesResultId === null)
             throw new globalThis.Error("The parameter 'matchesResultId' cannot be null.");
@@ -4278,14 +4422,14 @@ export class Client {
         });
     }
 
-    protected processGetMatchesResultByMatchesResultId(response: Response): Promise<MatchesResult2> {
+    protected processGetMatchesResultByMatchesResultId(response: Response): Promise<MatchesResult> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
             return response.text().then((_responseText) => {
             let result200: any = null;
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = MatchesResult2.fromJS(resultData200);
+            result200 = MatchesResult.fromJS(resultData200);
             return result200;
             });
         } else if (status !== 200 && status !== 204) {
@@ -4293,7 +4437,7 @@ export class Client {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<MatchesResult2>(null as any);
+        return Promise.resolve<MatchesResult>(null as any);
     }
 
     /**
@@ -8133,7 +8277,8 @@ export class Aggregate implements IAggregate {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -8175,7 +8320,8 @@ export class Aggregate implements IAggregate {
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
             this.sourceLicenceVersionId = _data["sourceLicenceVersionId"];
-            this.issuedDate = _data["issuedDate"] ? new Date(_data["issuedDate"].toString()) : undefined as any;
+            this.issueDate = _data["issueDate"] ? new Date(_data["issueDate"].toString()) : undefined as any;
+            this.effectiveDate = _data["effectiveDate"] ? new Date(_data["effectiveDate"].toString()) : undefined as any;
             this.isExplicitlyAggregate = _data["isExplicitlyAggregate"];
             this.primaryType = _data["primaryType"];
             this.subType = _data["subType"];
@@ -8243,7 +8389,8 @@ export class Aggregate implements IAggregate {
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
         data["sourceLicenceVersionId"] = this.sourceLicenceVersionId;
-        data["issuedDate"] = this.issuedDate ? this.issuedDate.toISOString() : undefined as any;
+        data["issueDate"] = this.issueDate ? this.issueDate.toISOString() : undefined as any;
+        data["effectiveDate"] = this.effectiveDate ? this.effectiveDate.toISOString() : undefined as any;
         data["isExplicitlyAggregate"] = this.isExplicitlyAggregate;
         data["primaryType"] = this.primaryType;
         data["subType"] = this.subType;
@@ -8300,7 +8447,8 @@ export interface IAggregate {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -8326,7 +8474,7 @@ export interface IAggregate {
 
 export class AggregateDifference implements IAggregateDifference {
     name?: AggregateDifferenceName;
-    detail?: string[];
+    details?: AggregateDifferenceDetailLine[];
 
     [key: string]: any;
 
@@ -8346,10 +8494,10 @@ export class AggregateDifference implements IAggregateDifference {
                     this[property] = _data[property];
             }
             this.name = _data["name"];
-            if (Array.isArray(_data["detail"])) {
-                this.detail = [] as any;
-                for (let item of _data["detail"])
-                    this.detail!.push(item);
+            if (Array.isArray(_data["details"])) {
+                this.details = [] as any;
+                for (let item of _data["details"])
+                    this.details!.push(AggregateDifferenceDetailLine.fromJS(item));
             }
         }
     }
@@ -8368,10 +8516,10 @@ export class AggregateDifference implements IAggregateDifference {
                 data[property] = this[property];
         }
         data["name"] = this.name;
-        if (Array.isArray(this.detail)) {
-            data["detail"] = [];
-            for (let item of this.detail)
-                data["detail"].push(item);
+        if (Array.isArray(this.details)) {
+            data["details"] = [];
+            for (let item of this.details)
+                data["details"].push(item ? item.toJSON() : undefined as any);
         }
         return data;
     }
@@ -8379,7 +8527,67 @@ export class AggregateDifference implements IAggregateDifference {
 
 export interface IAggregateDifference {
     name?: AggregateDifferenceName;
-    detail?: string[];
+    details?: AggregateDifferenceDetailLine[];
+
+    [key: string]: any;
+}
+
+export class AggregateDifferenceDetailLine implements IAggregateDifferenceDetailLine {
+    message?: string | undefined;
+    arguments?: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IAggregateDifferenceDetailLine) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.message = _data["message"];
+            if (Array.isArray(_data["arguments"])) {
+                this.arguments = [] as any;
+                for (let item of _data["arguments"])
+                    this.arguments!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): AggregateDifferenceDetailLine {
+        data = typeof data === 'object' ? data : {};
+        let result = new AggregateDifferenceDetailLine();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["message"] = this.message;
+        if (Array.isArray(this.arguments)) {
+            data["arguments"] = [];
+            for (let item of this.arguments)
+                data["arguments"].push(item);
+        }
+        return data;
+    }
+}
+
+export interface IAggregateDifferenceDetailLine {
+    message?: string | undefined;
+    arguments?: string[];
 
     [key: string]: any;
 }
@@ -8410,6 +8618,7 @@ export enum AggregateDifferenceName {
     IsOlder = "IsOlder",
     IsOlderButOtherwiseIdentical = "IsOlderButOtherwiseIdentical",
     MissingIssuedDate = "MissingIssuedDate",
+    EffectiveDatesAreDifferent = "EffectiveDatesAreDifferent",
 }
 
 export class AggregateDiscrepancies implements IAggregateDiscrepancies {
@@ -8479,7 +8688,8 @@ export class AggregateView implements IAggregateView {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -8527,7 +8737,8 @@ export class AggregateView implements IAggregateView {
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
             this.sourceLicenceVersionId = _data["sourceLicenceVersionId"];
-            this.issuedDate = _data["issuedDate"] ? new Date(_data["issuedDate"].toString()) : undefined as any;
+            this.issueDate = _data["issueDate"] ? new Date(_data["issueDate"].toString()) : undefined as any;
+            this.effectiveDate = _data["effectiveDate"] ? new Date(_data["effectiveDate"].toString()) : undefined as any;
             this.isExplicitlyAggregate = _data["isExplicitlyAggregate"];
             this.primaryType = _data["primaryType"];
             this.subType = _data["subType"];
@@ -8601,7 +8812,8 @@ export class AggregateView implements IAggregateView {
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
         data["sourceLicenceVersionId"] = this.sourceLicenceVersionId;
-        data["issuedDate"] = this.issuedDate ? this.issuedDate.toISOString() : undefined as any;
+        data["issueDate"] = this.issueDate ? this.issueDate.toISOString() : undefined as any;
+        data["effectiveDate"] = this.effectiveDate ? this.effectiveDate.toISOString() : undefined as any;
         data["isExplicitlyAggregate"] = this.isExplicitlyAggregate;
         data["primaryType"] = this.primaryType;
         data["subType"] = this.subType;
@@ -8660,7 +8872,8 @@ export interface IAggregateView {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -8691,7 +8904,8 @@ export class AggregateView2 implements IAggregateView2 {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -8739,7 +8953,8 @@ export class AggregateView2 implements IAggregateView2 {
             this.licenceSetId = _data["licenceSetId"];
             this.sourceLicenceNumber = _data["sourceLicenceNumber"];
             this.sourceLicenceVersionId = _data["sourceLicenceVersionId"];
-            this.issuedDate = _data["issuedDate"] ? new Date(_data["issuedDate"].toString()) : undefined as any;
+            this.issueDate = _data["issueDate"] ? new Date(_data["issueDate"].toString()) : undefined as any;
+            this.effectiveDate = _data["effectiveDate"] ? new Date(_data["effectiveDate"].toString()) : undefined as any;
             this.isExplicitlyAggregate = _data["isExplicitlyAggregate"];
             this.primaryType = _data["primaryType"];
             this.subType = _data["subType"];
@@ -8813,7 +9028,8 @@ export class AggregateView2 implements IAggregateView2 {
         data["licenceSetId"] = this.licenceSetId;
         data["sourceLicenceNumber"] = this.sourceLicenceNumber;
         data["sourceLicenceVersionId"] = this.sourceLicenceVersionId;
-        data["issuedDate"] = this.issuedDate ? this.issuedDate.toISOString() : undefined as any;
+        data["issueDate"] = this.issueDate ? this.issueDate.toISOString() : undefined as any;
+        data["effectiveDate"] = this.effectiveDate ? this.effectiveDate.toISOString() : undefined as any;
         data["isExplicitlyAggregate"] = this.isExplicitlyAggregate;
         data["primaryType"] = this.primaryType;
         data["subType"] = this.subType;
@@ -8872,7 +9088,8 @@ export interface IAggregateView2 {
     licenceSetId?: string | undefined;
     sourceLicenceNumber?: string | undefined;
     sourceLicenceVersionId?: string | undefined;
-    issuedDate?: Date | undefined;
+    issueDate?: Date | undefined;
+    effectiveDate?: Date | undefined;
     isExplicitlyAggregate?: boolean | undefined;
     primaryType?: PrimaryType;
     subType?: NullableOfSubType | undefined;
@@ -10125,6 +10342,50 @@ export interface IInspectionReportFinderResult {
     otherReference?: string | undefined;
     disclosureStatus?: string | undefined;
     processRunId?: number;
+
+    [key: string]: any;
+}
+
+export class JsonElement implements IJsonElement {
+
+    [key: string]: any;
+
+    constructor(data?: IJsonElement) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): JsonElement {
+        data = typeof data === 'object' ? data : {};
+        let result = new JsonElement();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+}
+
+export interface IJsonElement {
 
     [key: string]: any;
 }
@@ -12356,134 +12617,6 @@ export class MatchesResult implements IMatchesResult {
 }
 
 export interface IMatchesResult {
-    regionCode?: number;
-    matches?: LabelGroupResult2[] | undefined;
-    numberOfPages?: number;
-    scannedFile?: boolean;
-    servicesUsed?: string[];
-    servicesFailed?: OcrServiceFailure[];
-    pages?: PdfPage[];
-    errorMessage?: string | undefined;
-    additionalInformation?: any | undefined;
-    filename?: string | undefined;
-    matchesResultId?: number;
-    fileId?: string;
-    status?: ScrapeStatus;
-
-    [key: string]: any;
-}
-
-export class MatchesResult2 implements IMatchesResult2 {
-    regionCode?: number;
-    matches?: LabelGroupResult2[] | undefined;
-    numberOfPages?: number;
-    scannedFile?: boolean;
-    servicesUsed?: string[];
-    servicesFailed?: OcrServiceFailure[];
-    pages?: PdfPage[];
-    errorMessage?: string | undefined;
-    additionalInformation?: any | undefined;
-    filename?: string | undefined;
-    matchesResultId?: number;
-    fileId?: string;
-    status?: ScrapeStatus;
-
-    [key: string]: any;
-
-    constructor(data?: IMatchesResult2) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.regionCode = _data["regionCode"];
-            if (Array.isArray(_data["matches"])) {
-                this.matches = [] as any;
-                for (let item of _data["matches"])
-                    this.matches!.push(LabelGroupResult2.fromJS(item));
-            }
-            this.numberOfPages = _data["numberOfPages"];
-            this.scannedFile = _data["scannedFile"];
-            if (Array.isArray(_data["servicesUsed"])) {
-                this.servicesUsed = [] as any;
-                for (let item of _data["servicesUsed"])
-                    this.servicesUsed!.push(item);
-            }
-            if (Array.isArray(_data["servicesFailed"])) {
-                this.servicesFailed = [] as any;
-                for (let item of _data["servicesFailed"])
-                    this.servicesFailed!.push(OcrServiceFailure.fromJS(item));
-            }
-            if (Array.isArray(_data["pages"])) {
-                this.pages = [] as any;
-                for (let item of _data["pages"])
-                    this.pages!.push(PdfPage.fromJS(item));
-            }
-            this.errorMessage = _data["errorMessage"];
-            this.additionalInformation = _data["additionalInformation"];
-            this.filename = _data["filename"];
-            this.matchesResultId = _data["matchesResultId"];
-            this.fileId = _data["fileId"];
-            this.status = _data["status"];
-        }
-    }
-
-    static fromJS(data: any): MatchesResult2 {
-        data = typeof data === 'object' ? data : {};
-        let result = new MatchesResult2();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["regionCode"] = this.regionCode;
-        if (Array.isArray(this.matches)) {
-            data["matches"] = [];
-            for (let item of this.matches)
-                data["matches"].push(item ? item.toJSON() : undefined as any);
-        }
-        data["numberOfPages"] = this.numberOfPages;
-        data["scannedFile"] = this.scannedFile;
-        if (Array.isArray(this.servicesUsed)) {
-            data["servicesUsed"] = [];
-            for (let item of this.servicesUsed)
-                data["servicesUsed"].push(item);
-        }
-        if (Array.isArray(this.servicesFailed)) {
-            data["servicesFailed"] = [];
-            for (let item of this.servicesFailed)
-                data["servicesFailed"].push(item ? item.toJSON() : undefined as any);
-        }
-        if (Array.isArray(this.pages)) {
-            data["pages"] = [];
-            for (let item of this.pages)
-                data["pages"].push(item ? item.toJSON() : undefined as any);
-        }
-        data["errorMessage"] = this.errorMessage;
-        data["additionalInformation"] = this.additionalInformation;
-        data["filename"] = this.filename;
-        data["matchesResultId"] = this.matchesResultId;
-        data["fileId"] = this.fileId;
-        data["status"] = this.status;
-        return data;
-    }
-}
-
-export interface IMatchesResult2 {
     regionCode?: number;
     matches?: LabelGroupResult2[] | undefined;
     numberOfPages?: number;
@@ -14817,6 +14950,70 @@ export interface IRenameRequest {
     [key: string]: any;
 }
 
+export class ReplaceLicenceSetsRequest implements IReplaceLicenceSetsRequest {
+    licenceSet?: string | undefined;
+    replacedLicenceSetIds?: string[];
+    processRunId?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IReplaceLicenceSetsRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.licenceSet = _data["licenceSet"];
+            if (Array.isArray(_data["replacedLicenceSetIds"])) {
+                this.replacedLicenceSetIds = [] as any;
+                for (let item of _data["replacedLicenceSetIds"])
+                    this.replacedLicenceSetIds!.push(item);
+            }
+            this.processRunId = _data["processRunId"];
+        }
+    }
+
+    static fromJS(data: any): ReplaceLicenceSetsRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReplaceLicenceSetsRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["licenceSet"] = this.licenceSet;
+        if (Array.isArray(this.replacedLicenceSetIds)) {
+            data["replacedLicenceSetIds"] = [];
+            for (let item of this.replacedLicenceSetIds)
+                data["replacedLicenceSetIds"].push(item);
+        }
+        data["processRunId"] = this.processRunId;
+        return data;
+    }
+}
+
+export interface IReplaceLicenceSetsRequest {
+    licenceSet?: string | undefined;
+    replacedLicenceSetIds?: string[];
+    processRunId?: number;
+
+    [key: string]: any;
+}
+
 export class SaveAllPagesTextRequest implements ISaveAllPagesTextRequest {
     fileId?: string;
     documentLines?: string | undefined;
@@ -15153,6 +15350,66 @@ export interface ISaveLicenceSetsRequest {
     [key: string]: any;
 }
 
+export class SaveLicencesRequest implements ISaveLicencesRequest {
+    licences?: string[];
+    processRunId?: number;
+
+    [key: string]: any;
+
+    constructor(data?: ISaveLicencesRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["licences"])) {
+                this.licences = [] as any;
+                for (let item of _data["licences"])
+                    this.licences!.push(item);
+            }
+            this.processRunId = _data["processRunId"];
+        }
+    }
+
+    static fromJS(data: any): SaveLicencesRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new SaveLicencesRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.licences)) {
+            data["licences"] = [];
+            for (let item of this.licences)
+                data["licences"].push(item);
+        }
+        data["processRunId"] = this.processRunId;
+        return data;
+    }
+}
+
+export interface ISaveLicencesRequest {
+    licences?: string[];
+    processRunId?: number;
+
+    [key: string]: any;
+}
+
 export class SaveMatchesRequest implements ISaveMatchesRequest {
     matches?: MatchToSave[] | undefined;
 
@@ -15271,7 +15528,7 @@ export interface ISaveMatchRequest {
 
 export class SaveMatchResultRequest implements ISaveMatchResultRequest {
     fileId?: string;
-    matches?: MatchesResult | undefined;
+    matches?: JsonElement;
     processRunId?: number;
     isUpdate?: boolean;
 
@@ -15293,7 +15550,7 @@ export class SaveMatchResultRequest implements ISaveMatchResultRequest {
                     this[property] = _data[property];
             }
             this.fileId = _data["fileId"];
-            this.matches = _data["matches"] ? MatchesResult.fromJS(_data["matches"]) : undefined as any;
+            this.matches = _data["matches"] ? JsonElement.fromJS(_data["matches"]) : undefined as any;
             this.processRunId = _data["processRunId"];
             this.isUpdate = _data["isUpdate"];
         }
@@ -15322,7 +15579,7 @@ export class SaveMatchResultRequest implements ISaveMatchResultRequest {
 
 export interface ISaveMatchResultRequest {
     fileId?: string;
-    matches?: MatchesResult | undefined;
+    matches?: JsonElement;
     processRunId?: number;
     isUpdate?: boolean;
 

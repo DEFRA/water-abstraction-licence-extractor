@@ -7,7 +7,7 @@ import {getImageUrl, getPdfUrl} from '../utils/images';
 import type {
     IDocumentLineWordCoordinates,
     ILabelGroupResult,
-    IMatchesResult2,
+    IMatchesResult,
     IPdfPage,
 } from '../api/generated/apiClient';
 import type {
@@ -122,7 +122,7 @@ export function InspectionReportVerificationModal(
     const [draft, setDraft] = useState('');
     const [draftError, setDraftError] = useState<string | null>(null);
 
-    const [reportData, setReportData] = useState<IMatchesResult2 | null>(null);
+    const [reportData, setReportData] = useState<IMatchesResult | null>(null);
     const [matchesLoading, setMatchesLoading] = useState(true);
 
     const [highlightBoxes, setHighlightBoxes] = useState<FieldBox[]>([]);
@@ -139,7 +139,7 @@ export function InspectionReportVerificationModal(
         setReportData(null);
 
         waleApiClient.matchesResultString(record.fileId)
-            .then(text => setReportData(text ? JSON.parse(text) as IMatchesResult2 : null))
+            .then(text => setReportData(text ? JSON.parse(text) as IMatchesResult : null))
             .catch(() => setReportData(null))
             .finally(() => setMatchesLoading(false));
     }, [record.fileId]);

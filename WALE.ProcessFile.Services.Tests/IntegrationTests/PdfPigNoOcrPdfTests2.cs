@@ -2977,11 +2977,11 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
             licence08.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Select(r => r.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder],
-            licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.MissingLinkedLicences, AggregateDifferenceName.AdditionalLinkedLicences],
+            licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Select(d => d.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder],
-            licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
+            licence08.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences.Select(d => d.Name));
 
         var licence44 = licenceGroupFor44.Licences[11];
         Assert.Equal("1/25/05/044", licence44.LicenceNumber!.Value);
@@ -3002,8 +3002,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
             licence44.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Select(r => r.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer],
-            licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer, AggregateDifferenceName.MissingLinkedLicences, AggregateDifferenceName.AdditionalLinkedLicences],
+            licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Select(d => d.Name));
         Assert.Equal(
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer],
             licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![1].Differences.Take(2).Select(d => d.Name));
@@ -3647,8 +3647,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
             licence44.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Select(r => r.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer],
-            licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer, AggregateDifferenceName.MissingLinkedLicences, AggregateDifferenceName.AdditionalLinkedLicences],
+            licence44.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Select(d => d.Name));
 
         var licence09 = licenceGroupFor44.Licences[3];
         Assert.Equal("1/25/04/009", licence09.LicenceNumber!.Value);
@@ -3673,11 +3673,11 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.IsNewer, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
             licence09.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Select(r => r.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer],
-            licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsNewer, AggregateDifferenceName.MissingLinkedLicences, AggregateDifferenceName.AdditionalLinkedLicences],
+            licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Select(d => d.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder],
-            licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![8].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences],
+            licence09.AbstractionLimits.Aggregates[0].OtherLicenceViews![8].Differences.Select(d => d.Name));
 
         // The R03 licence is only in its own set
         var licenceR03 = licenceGroupForR03.Licences[2];
@@ -3704,8 +3704,8 @@ public class PdfPigNoOcrPdfTests2(StandaloneFixture2 fixture)
             [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder],
             licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Take(2).Select(d => d.Name));
         Assert.Equal(
-            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder],
-            licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews![9].Differences.Take(2).Select(d => d.Name));
+            [AggregateDifferenceName.EffectiveDatesAreDifferent, AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences],
+            licenceR03.AbstractionLimits.Aggregates[0].OtherLicenceViews![9].Differences.Select(d => d.Name));
 
         // The rest of the licences, which like 1/25/04/009 keep their own aggregate as it is more recent than 1/25/05/044's
         string[] otherLicenceNumbers =

@@ -1614,7 +1614,9 @@ public class PdfPigNoOcrPdfTests
         Assert.Null(licence1.AbstractionLimits.Aggregates[0].IssuedDocumentView);
         Assert.NotNull(licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews);
         Assert.Equal("12505044-LV20150401-LL-12503031R01-12504008-12504009-12504107-12504118-12504124-12504125-12504128-12504138-12504141-12505012-C14740000", licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Id);
-        Assert.Equal(AggregateDifferenceName.IsOlder, licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences[0].Name);
+        Assert.Equal(
+            [AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
+            licence1.AbstractionLimits.Aggregates[0].OtherLicenceViews![0].Differences.Select(d => d.Name));
 
         Assert.Equal(12, licence1.LinkedLicences.Length);
         
@@ -1697,7 +1699,9 @@ public class PdfPigNoOcrPdfTests
         Assert.Equal(2015, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssueDate!.Value.Year);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IsAsIssued);
         Assert.Null(licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.IssuedDocumentView);
-        Assert.Equal(AggregateDifferenceName.IsOlder, licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences[0].Name);
+        Assert.Equal(
+            [AggregateDifferenceName.IsOlder, AggregateDifferenceName.AdditionalLinkedLicences, AggregateDifferenceName.MissingLinkedLicences],
+            licence2.AbstractionLimits.Aggregates[0].IssuedDocumentView!.Differences.Select(d => d.Name));
         Assert.Equal(
             [AggregateDifferenceName.IsNewer, AggregateDifferenceName.MissingLinkedLicences, AggregateDifferenceName.AdditionalLinkedLicences],
             licence2.AbstractionLimits.Aggregates[0].Discrepancies!.Reasons.Select(r => r.Name));

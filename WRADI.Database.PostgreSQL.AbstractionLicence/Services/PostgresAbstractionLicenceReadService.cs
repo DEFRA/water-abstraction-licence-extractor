@@ -1242,7 +1242,7 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
         parameters.Add(
             "ScrapeStatuses",
             includeNotScraped
-                ? new[] { nameof(ScrapeStatus.Ok), nameof(ScrapeStatus.NotScraped) }
+                ? new[] { nameof(ScrapeStatus.Ok), nameof(ScrapeStatus.NotScraped), nameof(ScrapeStatus.NotFound) }
                 : [nameof(ScrapeStatus.Ok)]);
         parameters.Add("Skip", query.Skip);
         parameters.Add("Take", query.Take);
@@ -3750,12 +3750,12 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
     {
         await using var connection = GetPostgresConnection();
 
-        const string sql =
+        var sql =
             $"""
             SELECT DISTINCT region_id
             FROM licence_list_item
             WHERE process_run_id = @ProcessRunId
-            {ListedInRun}
+            {ListedInRun(null)}
               AND region_id IS NOT NULL
             ORDER BY region_id;
             """;
@@ -4250,12 +4250,18 @@ private async Task<
     /// Live licences that were read, plus every licence that was not scraped - those are nearly
     /// all revoked or expired, so requiring Live of them too would hide them. One since read in
     /// the same run is left out, as its old row stays behind when the file id changes.
-    private const string ListedInRun =
-        """
+    /// There are about a thousand NotFound licences in a run, so they are only listed when asked for.
+    private static string ListedInRun(string? scrapeStatus)
+    {
+        var unreadStatus = scrapeStatus == nameof(ScrapeStatus.NotFound)
+            ? nameof(ScrapeStatus.NotFound)
+            : nameof(ScrapeStatus.NotScraped);
+
+        return $"""
               AND (
                   (licence_list_item.scrape_status = 'Ok' AND licence_list_item.status = 'Live')
                   OR (
-                      licence_list_item.scrape_status = 'NotScraped'
+                      licence_list_item.scrape_status = '{unreadStatus}'
                       AND NOT EXISTS (
                           SELECT 1
                           FROM licence_list_item scraped
@@ -4266,6 +4272,7 @@ private async Task<
                   )
               )
         """;
+    }
 
     internal const string LicenceListItemColumns =
         """
@@ -4354,7 +4361,7 @@ private async Task<
             FROM licence_list_item
             WHERE process_run_id = @ProcessRunId
             """);
-        sql.AppendLine(ListedInRun);
+        sql.AppendLine(ListedInRun(query.ScrapeStatus));
 
         var parameters = new DynamicParameters();
 

@@ -133,12 +133,14 @@ public static class JsOutputHelper
                 })
                 .ToArray() ?? [];
 
+            var wasNotRead = outputLine.ScrapeStatus is ScrapeStatus.NotScraped or ScrapeStatus.NotFound;
+
             var listRow = new OutputListDataItem
             {
                 processRunId = processRunId,
                 filename = filenameNoExtension,
-                // Most licences that were not scraped have no document at all
-                fileId = outputLine.ScrapeStatus == ScrapeStatus.NotScraped
+                // Most licences that were not read have no document at all
+                fileId = wasNotRead
                     ? outputLine.DmsFileId ?? Guid.Empty
                     : outputLine.DmsFileId!.Value,
                 licenceId = outputLine.LicenceId,
@@ -169,7 +171,7 @@ public static class JsOutputHelper
             };
 
             // Nothing was extracted, so there is nothing to verify
-            if (outputLine.ScrapeStatus == ScrapeStatus.NotScraped)
+            if (wasNotRead)
             {
                 listData.Add(listRow);
                 continue;

@@ -1921,7 +1921,9 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
 
         // Most licences that were not scraped have no document, leaving the licence number as
         // the only thing that identifies the row.
-        if (item.ScrapeStatus == ScrapeStatus.NotScraped)
+        var wasNotRead = item.ScrapeStatus is ScrapeStatus.NotScraped or ScrapeStatus.NotFound;
+
+        if (wasNotRead)
         {
             if (string.IsNullOrWhiteSpace(item.LicenceNumber))
             {
@@ -1937,7 +1939,7 @@ public class PostgresAbstractionLicenceWriteService(INpgsqlDataSourceProvider da
                 nameof(item));
         }
 
-        if (item.ScrapeStatus != ScrapeStatus.NotScraped
+        if (!wasNotRead
             && string.IsNullOrWhiteSpace(item.Filename))
         {
             throw new ArgumentException(

@@ -1699,9 +1699,15 @@ public static class AbstractionLicenceSchemaConverter
 
                         if (!alreadyHave)
                         {
+                            var dmsFileData = await lookupConfiguration.DmsLookupService.GetDmsFileDataAsync(
+                                linkedLicenceLevel2.LicenceNumber,
+                                lookupConfiguration.CacheService);
+
                             var newLicenceLevel2 = new Licence
                             {
-                                Status = ScrapeStatus.NotScraped,
+                                // The same status as a direct link gives it, as another file can link to it directly
+                                Status = LinkedLicenceDecisions.MissingDocumentStatus(dmsFileData)
+                                    ?? ScrapeStatus.NotScraped,
                                 LicenceNumber = new ValueWithConfidence<string>
                                 {
                                     Value = linkedLicenceLevel2.LicenceNumber

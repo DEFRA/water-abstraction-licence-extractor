@@ -11,12 +11,14 @@ namespace WRADI.Services.AbstractionLicence.Tests.UnitTests;
 public class NotScrapedListDataTests
 {
     /// The shape a second-level linked licence is stored in: no filename, usually no file id.
-    [Fact]
-    public void WhenALicenceWasNotScrapedAndHasNoDocument_ThenItIsStillListed()
+    [Theory]
+    [InlineData(ScrapeStatus.NotScraped)]
+    [InlineData(ScrapeStatus.NotFound)]
+    public void WhenALicenceWasNotReadAndHasNoDocument_ThenItIsStillListed(ScrapeStatus status)
     {
         var licence = new Licence
         {
-            Status = ScrapeStatus.NotScraped,
+            Status = status,
             LicenceNumber = new ValueWithConfidence<string> { Value = "01/001" },
             NaldStatus = NaldLicenceStatus.Revoked
         };
@@ -24,7 +26,7 @@ public class NotScrapedListDataTests
         var row = Assert.Single(
             JsOutputHelper.ToListData([JsOutputHelper.ToOutputLine(licence, [])], 1, []));
 
-        Assert.Equal(ScrapeStatus.NotScraped, row.scrapeStatus);
+        Assert.Equal(status, row.scrapeStatus);
         Assert.Equal("01/001", row.licenceNumber);
         Assert.Equal("Dead", row.status);
         Assert.Equal(Guid.Empty, row.fileId);
@@ -34,8 +36,10 @@ public class NotScrapedListDataTests
     [Theory]
     [InlineData(ScrapeStatus.NotScraped, "01/001", true)]
     [InlineData(ScrapeStatus.NotScraped, null, false)]
+    [InlineData(ScrapeStatus.NotFound, "01/001", true)]
+    [InlineData(ScrapeStatus.NotFound, null, false)]
     [InlineData(ScrapeStatus.Ok, "01/001", false)]
-    public void WhenAListRowHasNoDocument_ThenItIsOnlySavedForANumberedLicenceThatWasNotScraped(
+    public void WhenAListRowHasNoDocument_ThenItIsOnlySavedForANumberedLicenceThatWasNotRead(
         ScrapeStatus scrapeStatus,
         string? licenceNumber,
         bool expectedValid)

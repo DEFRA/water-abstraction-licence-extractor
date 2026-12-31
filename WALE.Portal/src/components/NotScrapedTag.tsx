@@ -8,12 +8,16 @@ interface NotScrapedTagProps {
 
 /// The list otherwise holds only live licences, so the status is shown where it is not Live.
 export function NotScrapedTag({scrapeStatus, status, filename}: NotScrapedTagProps) {
-    if (scrapeStatus !== ScrapeStatus.NotScraped) {
+    const notFound = scrapeStatus === ScrapeStatus.NotFound;
+
+    if (scrapeStatus !== ScrapeStatus.NotScraped && !notFound) {
         return null;
     }
 
     // Only a file this run tried to read has a filename here
-    const reason = filename
+    const reason = notFound
+        ? "Referenced by another licence, but no document was found for it"
+        : filename
         ? "Its document was skipped because it has too many pages or images"
         : "Referenced by another licence, but its own document was not scraped in this run";
 
@@ -30,7 +34,7 @@ export function NotScrapedTag({scrapeStatus, status, filename}: NotScrapedTagPro
                 fontFamily: "sans-serif",
                 whiteSpace: "nowrap"
             }}>
-                Not scraped{status && status !== "Live" ? ` \u00B7 ${status}` : ""}
+                {notFound ? "Not found" : "Not scraped"}{status && status !== "Live" && !(notFound && status === "Not Found") ? ` \u00B7 ${status}` : ""}
             </span>
         </div>
     );

@@ -102,6 +102,20 @@ public class LicenceListItemQueryTests
     }
 
     [Theory]
+    [InlineData(null, false)]
+    [InlineData("Ok", false)]
+    [InlineData("NotScraped", false)]
+    [InlineData("NotFound", true)]
+    public void WhenListingARun_ThenNotFoundLicencesAreOnlyListedWhenAskedFor(string? scrapeStatus, bool expected)
+    {
+        var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
+            175,
+            new ProcessRunQuery { ScrapeStatus = scrapeStatus });
+
+        Assert.Equal(expected, page.Sql.Contains("scrape_status = 'NotFound'"));
+    }
+
+    [Theory]
     [InlineData(true, "ASC NULLS FIRST")]
     [InlineData(false, "DESC NULLS LAST")]
     public void WhenSortingByVerified_ThenOrdersByLatestNonDeletedVerificationWithUnverifiedAsOldest(

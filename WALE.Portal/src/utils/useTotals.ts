@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { OutputListDataItem, ScrapeStatus } from '../api/generated/apiClient';
+import { OutputListDataItem } from '../api/generated/apiClient';
 import type {OutputListDataItemKey} from "./types.ts";
+import {wasNotRead} from "./licenceReports.ts";
 import {isVerificationSectionEmpty, isVerificationSectionSelected, VERIFICATION_SECTIONS} from "./verificationSections.ts";
 
 export interface Totals {
@@ -134,7 +135,7 @@ function countNonEmptyVerificationTypes(data: OutputListDataItem[], verification
             });
         }
 
-        if (verificationType === "Flagged" && item.scrapeStatus !== ScrapeStatus.NotScraped) {
+        if (verificationType === "Flagged" && !wasNotRead(item)) {
             count += VERIFICATION_SECTIONS.filter(sectionName =>
                 isVerificationSectionSelected(sectionName, verificationSections)
                 && isVerificationSectionEmpty(item, sectionName)

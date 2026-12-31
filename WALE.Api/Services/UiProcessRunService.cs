@@ -112,7 +112,7 @@ public class UiProcessRunService(
         
         var paginationOutputLines = licences
             .Where(licence => licence.Status == ScrapeStatus.Ok
-                || (includeNotScraped && licence.Status == ScrapeStatus.NotScraped))
+                || (includeNotScraped && licence.Status is ScrapeStatus.NotScraped or ScrapeStatus.NotFound))
             .Select(licence => JsOutputHelper.ToOutputLine(
                 licence,
                 licenceSets))

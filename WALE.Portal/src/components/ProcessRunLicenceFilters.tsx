@@ -155,9 +155,10 @@ export function ProcessRunLicenceFilters({
                         )
                     }
                 >
-                    <option value="">Any scrape</option>
+                    <option value="">Scraped + not scraped</option>
                     <option value={ScrapeStatus.Ok}>Scraped</option>
                     <option value={ScrapeStatus.NotScraped}>Not scraped</option>
+                    <option value={ScrapeStatus.NotFound}>Not found</option>
                 </select>}
             </td>
 

@@ -1,4 +1,4 @@
-import {OutputListDataItem, ScrapeStatus} from "../api/generated/apiClient.ts";
+import {OutputListDataItem} from "../api/generated/apiClient.ts";
 import {
     getVerificationTypeBackgroundColor,
     getVerificationTypeInitials,
@@ -12,6 +12,7 @@ import LinkedLicencesList from "./LinkedLicencesList";
 import LicenceNumberFlagTag from "./LicenceNumberFlagTag";
 import {getVerificationSectionsToDisplay, isSingleItemSection} from "../utils/verificationSections.ts";
 import NotScrapedTag from "./NotScrapedTag.tsx";
+import {wasNotRead} from "../utils/licenceReports.ts";
 import NaldTag from "./NaldTag.tsx";
 import DocumentTag from "./DocumentTag.tsx";
 
@@ -30,7 +31,7 @@ interface OutputItemTableRowProps {
 }
 
 function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, lookUpHref, linkToEstate, onOpenReport, onOpenLicenceSetReport, showSingles, verificationSections}: OutputItemTableRowProps) {
-    const notScraped = item.scrapeStatus === ScrapeStatus.NotScraped;
+    const notScraped = wasNotRead(item);
     const sectionVerifications = item.licenceSectionVerifications ?? [];
     const sectionsToDisplay = notScraped ? [] : getVerificationSectionsToDisplay(
         sectionVerifications.map(section => section.licenceSectionName),

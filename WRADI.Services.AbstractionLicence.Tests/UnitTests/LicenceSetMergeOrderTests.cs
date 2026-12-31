@@ -74,6 +74,82 @@ public class LicenceSetMergeOrderTests
         Assert.Same(scraped, Assert.Single(licenceSet.Licences));
     }
 
+    /// 401 links to 402, which links to 403, which links to 404. So 404 is reached through a chain from the file of
+    /// 401, and directly from the file of 403.
+    [Theory]
+    [InlineData(false, true, ScrapeStatus.NotFound)]
+    [InlineData(false, false, ScrapeStatus.NotFound)]
+    [InlineData(true, true, ScrapeStatus.Ok)]
+    [InlineData(true, false, ScrapeStatus.Ok)]
+    public async Task WhenALicenceIsLinkedDirectlyAndThroughAChain_ThenItsStatusIsTheSameInAnyOrder(
+        bool hasDocument,
+        bool chainFirst,
+        ScrapeStatus expected)
+    {
+        const string chainedLicenceNumber = "2/26/32/404";
+
+        var files = new Dictionary<string, MatchesResult>
+        {
+            ["2/26/32/401"] = FileLinkingTo("2/26/32/401", "2/26/32/402"),
+            ["2/26/32/402"] = FileLinkingTo("2/26/32/402", "2/26/32/403"),
+            ["2/26/32/403"] = FileLinkingTo("2/26/32/403", chainedLicenceNumber),
+            [chainedLicenceNumber] = FileLinkingTo(chainedLicenceNumber)
+        };
+
+        var documents = files.Keys.Where(number => hasDocument || number != chainedLicenceNumber).ToHashSet();
+        var lookupConfiguration = LookupConfiguration(documents);
+
+        var chained = await LicenceSetsFromAsync("2/26/32/401");
+        var direct = await LicenceSetsFromAsync("2/26/32/403");
+
+        // Otherwise the order could not matter
+        Assert.Contains(chained.SelectMany(ls => ls.Licences), IsChainedLicence);
+        Assert.Contains(direct.SelectMany(ls => ls.Licences), IsChainedLicence);
+
+        var result = await AbstractionLicenceSchemaConverter.AddAdditionalLicenceSetsAsync(
+            chainFirst ? [chained, direct] : [direct, chained],
+            lookupConfiguration,
+            NaldWithNoData());
+
+        Assert.All(
+            result.SelectMany(ls => ls.Licences).Where(IsChainedLicence),
+            licence => Assert.Equal(expected, licence.Status));
+
+        bool IsChainedLicence(Licence licence) => licence.LicenceNumber?.Value == chainedLicenceNumber;
+
+        Task<List<LicenceSet>> LicenceSetsFromAsync(string licenceNumber) =>
+            AbstractionLicenceSchemaConverter.ToLicenceSetsAsync(
+                files[licenceNumber],
+                new TestPdfDataExtractorService(files),
+                -1,
+                lookupConfiguration,
+                null!,
+                NaldWithNoData(),
+                dmsDataForFile: new DmsFileData());
+    }
+
+    private static MatchesResult FileLinkingTo(string licenceNumber, params string[] linkedLicenceNumbers) => new()
+    {
+        Filename = licenceNumber,
+        Status = ScrapeStatus.Ok,
+        RegionCode = RegionCode,
+        Matches =
+        [
+            new LabelGroupResult
+            {
+                LabelGroupName = "LicenceNumber",
+                Text = PdfPigNoOcrPdfTests.TextToLines(licenceNumber)
+            },
+            ..linkedLicenceNumbers.Select(linkedLicenceNumber => new LabelGroupResult
+            {
+                LabelGroupName = "LinkedLicenceNumber",
+                LabelStartPageNumber = 2,
+                LabelStartLineNumber = 10,
+                Text = PdfPigNoOcrPdfTests.TextToLines(linkedLicenceNumber)
+            })
+        ]
+    };
+
     private static IReadOnlyList<LicenceSet> GroupFromFileOf(string scrapedLicenceNumber) =>
     [
         SetOf(LicenceNumbers
@@ -129,12 +205,21 @@ public class LicenceSetMergeOrderTests
         return nald;
     }
 
-    private static LookupConfiguration LookupConfiguration()
+    private static LookupConfiguration LookupConfiguration(HashSet<string>? licencesWithDocuments = null)
     {
         var dms = A.Fake<IDmsLookupService>();
 
         A.CallTo(() => dms.GetDmsFileDataAsync(A<string?>._, A<ICacheService>._))
-            .Returns((DmsFileData?)null);
+            .ReturnsLazily((string? licenceNumber, ICacheService _) =>
+                licencesWithDocuments?.Contains(licenceNumber ?? string.Empty) == true
+                    ? new DmsFileData
+                    {
+                        DestinationFileName = licenceNumber,
+                        DmsPath = licenceNumber,
+                        FileId = Guid.NewGuid(),
+                        PermitNumber = licenceNumber
+                    }
+                    : null);
 
         return new LookupConfiguration(
             [],

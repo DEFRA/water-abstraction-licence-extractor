@@ -1226,7 +1226,7 @@ public static class AbstractionLicenceSchemaConverter
 
                         var view = AggregateView.FromAggregate(
                             agg,
-                            reasonsExpanded.ToArray(),
+                            AggregateDifference.InOrderOfImportance(reasonsExpanded),
                             likeness);
                         
                         return (view, AggregateViewHelper.GetViewKey(agg, licence));

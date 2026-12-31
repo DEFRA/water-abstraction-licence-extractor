@@ -506,7 +506,7 @@ public static class AggregateHelper
             };
         }
         
-        return (percentageLikeness, uniqueReasons);
+        return (percentageLikeness, AggregateDifference.InOrderOfImportance(uniqueReasons));
     }
     
     public const string OtherViewKey = "Other";
@@ -664,7 +664,7 @@ public static class AggregateHelper
                     $"{aggregate.Id} is a superset of its views"));*/
             }
             
-            returnDiscrepancy.Reasons = groupedNewReasons.ToArray();
+            returnDiscrepancy.Reasons = AggregateDifference.InOrderOfImportance(groupedNewReasons);
         }
 
         return returnDiscrepancy;

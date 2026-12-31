@@ -18,7 +18,8 @@ public class UiProcessRunService(
     ILicenceListItemModelService licenceListItemModelService,
     ILicenceListRepository licenceListRepository,
     IOutputService outputService,
-    IHubContext<ProcessHub> hubContext) 
+    IHubContext<ProcessHub> hubContext,
+    TimeProvider? timeProvider = null)
     : IUiProcessRunService
 {
     // An empty name clears back to the generated description rather than storing a blank.
@@ -175,7 +176,7 @@ public class UiProcessRunService(
                 catch (Exception exception) when (attempt < maxRetries)
                 {
                     ConsoleHelper.WriteLine(
-                        $"DataRefresh - ERROR - Exception on update - {exception.Message} on count of  {processedCount} data items processed");
+                        $"DataRefresh - ERROR - Exception on update - {exception.Message} on count of {processedCount} data items processed");
 
                     attempt++;
 
@@ -183,12 +184,16 @@ public class UiProcessRunService(
                         Math.Pow(2, attempt));
 
                     await Task.Delay(
-                        delay);
+                        delay,
+                        timeProvider ?? TimeProvider.System);
                 }
                 catch (Exception exception)
                 {
-                       ConsoleHelper.WriteLine(
-                        $"DataRefresh - ERROR - Final Exception on update - {exception.Message} on count of  {processedCount} data items processed");
+                    ConsoleHelper.WriteLine(
+                        $"DataRefresh - ERROR - Final Exception on update - {exception.Message} on count of {processedCount} data items processed");
+
+                    // Retries are used up, so fail the refresh instead of looping or reporting it complete
+                    throw;
                 }
             }
         }

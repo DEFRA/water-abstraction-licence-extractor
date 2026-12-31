@@ -51,16 +51,16 @@ public class LocalFileService(string folderPath) : IFileService
                 .ToList());
     }
 
-    public Task<Stream?> GetFileAsStreamAsync(string filename, bool readIntoMemory)
+    public Task<(Stream? Stream, Exception? Exception)> GetFileAsStreamAsync(string filename, bool readIntoMemory)
     {
         var path = $"{IngressFolderPath}{filename}";
+        var stream = File.Open(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
         
-        return Task.FromResult<Stream?>(
-            File.Open(
-                path,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read));
+        return Task.FromResult<(Stream? Stream, Exception? Exception)>((stream, null));
     }
 
     public async Task<byte[]> GetFileAsBytesAsync(string filename, int chunkIndex, int chunkSize)

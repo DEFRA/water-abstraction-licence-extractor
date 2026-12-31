@@ -3,6 +3,7 @@ using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
 using WALE.ProcessFile.Core.Enums;
+using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -2195,14 +2196,23 @@ public static class AbstractionLicenceSchemaConverter
             ConsoleHelper.WriteLine(
                 $"ERROR - {nameof(AbstractionLicenceSchemaConverter)} - {dmsFileData!.FileId} had error, releasing lock. {ex}");
 
+            var scrapeStatus = ex switch
+            {
+                OcrServiceTransientException => ScrapeStatus.TransientError,
+                TooManyImagesException or TooManyPagesException => ScrapeStatus.NotScraped,
+                _ => ScrapeStatus.Error
+            };
+
             await lookupConfiguration.OutputService.SaveErrorMatchesResultAsync(
                 destinationFileName!,
                 dmsFileData.FileId,
                 processRunId,
-                ex.ToString(),
-                lookupConfiguration.UseLockExclusivity);
+                $"(Via linked licence lookup) {ex}",
+                lookupConfiguration.UseLockExclusivity,
+                scrapeStatus);
 
-            throw;
+            // Don't kill the parent licence that called it by rethrowing this error
+            return null;
         }
 
         if (relatedFileMatches.StopExecution)

@@ -477,6 +477,26 @@ public class PostgresWriteService(INpgsqlDataSourceProvider dataSourceProvider, 
         return request;
     }
 
+    public async Task DeleteNoOcrPagesMetadataAsync(NoOcrServiceMetadataCacheRequest request)
+    {
+        await using var connection = GetPostgresConnection();
+        const string sql = """
+                           DELETE FROM no_ocr_pages_metadata_cache
+                           WHERE file_id = @FileId
+                             AND no_ocr_service_name = @NoOcrServiceName;
+                           """;
+
+        await ExecuteAsync(
+            connection,
+            sql,
+            0,
+            new
+            {
+                request.FileId,
+                request.NoOcrServiceName
+            });
+    }
+
     public async Task SaveDocumentTextAsync(
         Guid fileId,
         string sourceService,

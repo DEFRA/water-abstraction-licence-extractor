@@ -124,7 +124,7 @@ public static class ConvertWordInspectionReportsToPdf
             {
                 var path = Path.Combine(workingDirectory, key);
 
-                await using var source = await fileService.GetFileAsStreamAsync(key, false);
+                await using var source = (await fileService.GetFileAsStreamAsync(key, false)).Stream;
 
                 if (source == null)
                 {
@@ -134,7 +134,7 @@ public static class ConvertWordInspectionReportsToPdf
 
                 await using (var destination = File.Create(path))
                 {
-                    await source.CopyToAsync(destination);
+                    await source.CopyToAsync(destination, _);
                 }
 
                 lock (downloaded) { downloaded.Add(path); }

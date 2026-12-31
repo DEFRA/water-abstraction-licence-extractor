@@ -41,6 +41,8 @@ public interface IDatabaseWriteService
     Task SaveNoOcrImagesMetadata(NoOcrServiceMetadataCacheRequest request, string imagesMetadataStr, int processRunId);
     
     Task<NoOcrServiceMetadataCacheRequest> SaveNoOcrPagesMetadata(NoOcrServiceMetadataCacheRequest request, string dataStr, int processRunId);
+
+    Task DeleteNoOcrPagesMetadataAsync(NoOcrServiceMetadataCacheRequest request);
    
     Task SaveAllPagesTextAsync(string documentLinesStr, Guid fileId, string noOcrServiceName, int processRunId);
 

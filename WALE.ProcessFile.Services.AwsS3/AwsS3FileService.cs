@@ -177,7 +177,7 @@ public class AwsS3FileService(
         }
     }
     
-    public async Task<Stream?> GetFileAsStreamAsync(string filename, bool readIntoMemory)
+    public async Task<(Stream? Stream, Exception? Exception)> GetFileAsStreamAsync(string filename, bool readIntoMemory)
     {
         var client = GetS3Client();
 
@@ -192,14 +192,14 @@ public class AwsS3FileService(
 
             if (!readIntoMemory)
             {
-                return file.ResponseStream;                
+                return (file.ResponseStream, null);
             }
 
             var memoryStream = new MemoryStream();
             await file.ResponseStream.CopyToAsync(memoryStream);
             
             memoryStream.Position = 0;
-            return memoryStream;
+            return (memoryStream, null);
         }
         catch (AmazonS3Exception exception)
             when (exception.StatusCode == HttpStatusCode.NotFound
@@ -207,7 +207,7 @@ public class AwsS3FileService(
         {
             // The work list is built from licence_finder_result without checking the bucket, so a
             // row can name a file that is not there.
-            return null;
+            return (null, exception);
         }
     }
 

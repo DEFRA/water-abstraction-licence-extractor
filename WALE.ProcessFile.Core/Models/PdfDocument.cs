@@ -47,18 +47,19 @@ public class PdfDocument(
 
     int SkipFileIfMoreThenImages { get; set; } = configuration.SkipFileWhenMoreThenImages;
 
-    public async Task<IInternalPdfDocument?> OpenInternalDocumentAsync()
+    public async Task<(IInternalPdfDocument? Document, Exception? Exception)> OpenInternalDocumentAsync()
     {
         if (InternalDocument != null)
         {
-            return InternalDocument;
+            return (InternalDocument, null);
         }
 
-        InternalDocument = await NoOcrPdfDocumentService.GetPdfDocumentAsync(FileService, PdfFilename);
+        var (document, exception) = await NoOcrPdfDocumentService.GetPdfDocumentAsync(FileService, PdfFilename);
+        InternalDocument = document;
 
         if (InternalDocument == null)
         {
-            return null;
+            return (null, exception);
         }
         
         SizeBytes = InternalDocument.SizeBytes;
@@ -72,7 +73,7 @@ public class PdfDocument(
         }
         
         AlternativeImageProvider = NoOcrAlternativePdfDocumentService.GetAlternativeImageProvider();
-        return InternalDocument;
+        return (InternalDocument, null);
     }
 
     [field: AllowNull, MaybeNull]
@@ -147,9 +148,11 @@ public class PdfDocument(
     {
         if (FromCache && InternalDocument == null)
         {
-            if (await OpenInternalDocumentAsync() == null)
+            var (document, exception) = await OpenInternalDocumentAsync();
+
+            if (document == null)
             {
-                throw new Exception("Could not open internal document");
+                throw new Exception($"Could not open internal document - {exception}", exception);
             }
         }
 

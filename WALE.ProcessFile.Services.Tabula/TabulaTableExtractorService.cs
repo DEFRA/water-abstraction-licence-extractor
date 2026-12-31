@@ -70,7 +70,7 @@ public class TabulaTableExtractorService(ICacheService cacheService) : ITableExt
             : null;
 
         var document = openedFromBytes
-            ?? (await pdfDocument.OpenInternalDocumentAsync())?.UnderlyingDocument
+            ?? (await OpenInternalDocumentAsync(pdfDocument))?.UnderlyingDocument
                 as UglyToad.PdfPig.PdfDocument
             ?? throw new Exception("Tabula can only be used when provider is PdfPig");
         
@@ -148,6 +148,12 @@ public class TabulaTableExtractorService(ICacheService cacheService) : ITableExt
         return tables;
     }
 
+    private static async Task<IInternalPdfDocument?> OpenInternalDocumentAsync(PdfDocument pdfDocument)
+    {
+        var (document, _) = await pdfDocument.OpenInternalDocumentAsync();
+        return document;
+    }
+    
     private static DocumentTable ToOcrTable(
         Table table,
         int pageNumber,

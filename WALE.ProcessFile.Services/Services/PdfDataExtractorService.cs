@@ -285,7 +285,7 @@ public class PdfDataExtractorService(
         var dtStart = DateTime.Now;
         var additionalInformationStore = new Dictionary<string, object?>();
         
-        var pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
+        var (pdfDocument, exception) = await noOcrDataExtractorService.GetPdfDocumentAsync(
             pdfFileName,
             fileId,
             outputService,
@@ -298,8 +298,8 @@ public class PdfDataExtractorService(
 
         if (pdfDocument == null)
         {
-            returnResult.ErrorMessage = "Could not open pdf document";
-            ConsoleHelper.WriteLine($"ERROR - {nameof(PdfDataExtractorService)} - Could not open pdf document '{pdfFileName}'");
+            returnResult.ErrorMessage = $"Could not open pdf document - {exception.Message}";
+            ConsoleHelper.WriteLine($"ERROR - {nameof(PdfDataExtractorService)} - Could not open pdf document '{pdfFileName}' - {exception}");
             
             return returnResult;
         }

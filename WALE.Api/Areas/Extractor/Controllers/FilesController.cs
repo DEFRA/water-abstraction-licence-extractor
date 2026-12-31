@@ -33,12 +33,12 @@ public class FilesController(IFileService fileService) : Controller
         
         var data = await fileService.GetFileAsStreamAsync(filename, false);
 
-        if (data == null)
+        if (data.Stream == null)
         {
-            return NotFound();
+            return NotFound(data.Exception?.ToString());
         }
         
-        return File(data, IngressFormats.ContentTypeForFile(filename));
+        return File(data.Stream, IngressFormats.ContentTypeForFile(filename));
     }
     
     [HttpGet]

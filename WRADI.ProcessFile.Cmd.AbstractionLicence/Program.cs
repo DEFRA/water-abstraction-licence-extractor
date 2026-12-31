@@ -88,7 +88,7 @@ async Task ProgramAsync(IConfiguration configurationItem)
     
     // For debugging uncheck sections of the following
     filesToProcess = filesToProcess
-        //.Where(x => x.Key.Contains("9454ed1d-ef26-323f-1308-7dc1b13d8099", StringComparison.OrdinalIgnoreCase))
+        //.Where(x => x.Key.Contains("ne0260032023r01", StringComparison.OrdinalIgnoreCase))
         //            || x.Key.Contains("12205074r01__026c84d5-1fd0-49a0-ad1c-80e5a66acb54.pdf", StringComparison.OrdinalIgnoreCase))
        //     || x.Key.Contains("12100052__3ac7b78d-5f02-136b-a52a-15b8148f1c12.pdf", StringComparison.OrdinalIgnoreCase))
         //.Where(x => x.Key.Contains("12301001", StringComparison.OrdinalIgnoreCase))
@@ -671,7 +671,7 @@ ConfiguredServices ConfigureServices(
         var tesseractOcrSparse =
             new TesseractOcrDataExtractorService(
                 tessDataPrefix,
-                WALE.ProcessFile.Core.Enums.PageSegMode
+                PageSegMode
                     .SparseTextOsd,
                 cacheService,
                 outputService,
@@ -683,7 +683,7 @@ ConfiguredServices ConfigureServices(
         var tesseractOcrDefault =
             new TesseractOcrDataExtractorService(
                 tessDataPrefix,
-                WALE.ProcessFile.Core.Enums.PageSegMode.Auto,
+                PageSegMode.Auto,
                 cacheService,
                 outputService,
                 dotnetPath,

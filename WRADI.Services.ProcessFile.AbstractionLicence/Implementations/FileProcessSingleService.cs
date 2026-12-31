@@ -278,7 +278,7 @@ public class FileProcessSingleService(
         {
             ConsoleHelper.WriteLine($"FATAL ERROR - {nameof(FileProcessSingleService)} - {pdfFilename} threw " +
                 $"fatal error - {ex}");
-
+            
             // The result is already saved Ok by this point, so without this the file reads as a
             // clean success in matches_result. Always Error, never TransientError: a transient OCR
             // failure is caught above and rethrown, so it cannot reach here.
@@ -289,8 +289,7 @@ public class FileProcessSingleService(
                     dmsDataForFile.FileId,
                     processRun.ProcessRunId,
                     ex.ToString(),
-                    lookupConfig.UseLockExclusivity,
-                    ScrapeStatus.Error);
+                    lookupConfig.UseLockExclusivity);
             }
             catch (Exception saveEx)
             {

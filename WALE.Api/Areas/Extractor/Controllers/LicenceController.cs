@@ -196,12 +196,13 @@ public class LicenceController(
         }
         
         PdfDocument? pdfDocument;
+        Exception? exception;
 
         // Both exceptions are control flow: the pipeline skips these files on purpose, so they
         // must not escape as a 500.
         try
         {
-            pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
+            (pdfDocument, exception) = await noOcrDataExtractorService.GetPdfDocumentAsync(
                 request.pdfFileName!,
                 request.fileId,
                 outputService,
@@ -240,10 +241,22 @@ public class LicenceController(
                 Detail = ex.Message
             });
         }
-
+        catch (Exception ex)
+        {
+            var typeName = ex.GetType().Name;
+            var isNotFound = typeName.Contains("NotFound", StringComparison.InvariantCultureIgnoreCase)
+                || typeName.Contains("NoSuchKey", StringComparison.InvariantCultureIgnoreCase);
+            
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = isNotFound ? FilletSkippedResponse.NotFound : FilletSkippedResponse.Unknown,
+                Detail = ex.Message
+            });
+        }
+        
         if (pdfDocument == null)
         {
-            return BadRequest($"Pdf document '{request.pdfFileName}' is not cached and could not be loaded to be filleted");
+            return BadRequest($"Pdf document '{request.pdfFileName}' is not cached and could not be loaded to be filleted. {exception}");
         }
         
         var rawMetadata = new MetadataCollection

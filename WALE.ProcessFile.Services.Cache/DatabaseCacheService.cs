@@ -188,7 +188,7 @@ public class DatabaseCacheService(
         NoOcrServiceMetadataCacheRequest request,
         List<Dictionary<string, object>> pagesMetadata)
     {
-        await ThrowIfPagesMetadataExistsAsync(request);
+        await DeleteIfPagesMetadataExistsAsync(request);
 
         var data = new Dictionary<string, object>
         {
@@ -205,21 +205,16 @@ public class DatabaseCacheService(
     public async Task SaveNoOcrPagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, string pagesMetadata)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pagesMetadata);
-        await ThrowIfPagesMetadataExistsAsync(request);
+        await DeleteIfPagesMetadataExistsAsync(request);
 
         // The same as the other overload stores, with the pages put in as they are
         var dataStr = $$"""{"pages":{{pagesMetadata}},"allTextFilename":"pages-all.txt"}""";
         await databaseWriteService.SaveNoOcrPagesMetadata(request, dataStr, request.ProcessRunId);
     }
 
-    private async Task ThrowIfPagesMetadataExistsAsync(NoOcrServiceMetadataCacheRequest request)
+    private Task DeleteIfPagesMetadataExistsAsync(NoOcrServiceMetadataCacheRequest request)
     {
-        var existing = await databaseReadService.GetNoOcrPagesMetadataAsync(request);
-
-        if (!string.IsNullOrEmpty(existing))
-        {
-            throw new Exception($"There is existing ocr pages metadata for {request.FileId}");
-        }
+        return databaseWriteService.DeleteNoOcrPagesMetadataAsync(request);
     }
 
     public Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)

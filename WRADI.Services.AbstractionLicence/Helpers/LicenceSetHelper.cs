@@ -162,6 +162,35 @@ public static class LicenceSetHelper
         return returnList;
     }
 
+    /// <summary>
+    /// Files are processed in a random order, and each builds its own copy of a set, in which only some of the
+    /// licences may be scraped. Only one copy of a set is kept, so any licence in it that was scraped for another
+    /// copy is swapped in, otherwise the order decides which scraped licences are lost.
+    /// </summary>
+    public static void ReplacePlaceholdersWithScrapedLicences(
+        List<LicenceSet> licenceSets,
+        List<IReadOnlyList<LicenceSet>> licenceSetGroups)
+    {
+        var scrapedLicencesByNumber = licenceSetGroups
+            .SelectMany(licenceSetGroup => licenceSetGroup)
+            .SelectMany(licenceSet => licenceSet.Licences)
+            .Where(licence => licence.Status == ScrapeStatus.Ok
+                && !string.IsNullOrEmpty(licence.LicenceNumber?.Value))
+            .GroupBy(licence => licence.LicenceNumber!.Value!)
+            .ToDictionary(grp => grp.Key, grp => grp.First());
+
+        foreach (var licenceSet in licenceSets)
+        {
+            licenceSet.Licences = licenceSet.Licences
+                .Select(licence => licence.Status == ScrapeStatus.Ok
+                    ? licence
+                    : scrapedLicencesByNumber.GetValueOrDefault(
+                        licence.LicenceNumber?.Value ?? string.Empty,
+                        licence))
+                .ToArray();
+        }
+    }
+
     public static List<LicenceSet> PreferEncompassingLicenceSets(List<LicenceSet> licenceSets)
     {
         var returnLicenceSets = new List<LicenceSet>();

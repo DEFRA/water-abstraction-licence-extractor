@@ -5463,6 +5463,16 @@ public static class AbstractionLicenceSchemaConverter
 
         LogStep("Incoming links and set references");
 
+        // After the above, as it copies the sets and aggregates of the placeholders on to the scraped licences
+        LicenceSetHelper.ReplacePlaceholdersWithScrapedLicences(distinctLicenceSets, licenceSetGroups);
+
+        allLicencesIncludingDuplicates = distinctLicenceSets
+            .SelectMany(ls => ls.Licences)
+            .Distinct()
+            .ToList();
+
+        LogStep("Placeholders replaced with scraped licences");
+
         LinkedLicenceAssertions.FixNowIncorrectDiscrepancies(allLicencesIncludingDuplicates);
         
         LinkedLicenceAssertions.FixNoLicenceSetWithoutLicenceHavingLinkedLicence(allLicencesIncludingDuplicates);

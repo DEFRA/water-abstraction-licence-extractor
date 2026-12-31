@@ -14081,6 +14081,7 @@ export class ProcessRun implements IProcessRun {
     successCount?: number;
     status?: string | undefined;
     filesProcessed?: number;
+    distinctFilesProcessed?: number;
     filesErrored?: number;
     filesTransientErrored?: number;
     filesNonOk?: number;
@@ -14088,6 +14089,7 @@ export class ProcessRun implements IProcessRun {
     filesUnfinished?: number;
     licenceCount?: number;
     liveLicenceCount?: number;
+    linkedLicenceCount?: number;
     documentType?: string;
 
     [key: string]: any;
@@ -14116,6 +14118,7 @@ export class ProcessRun implements IProcessRun {
             this.successCount = _data["successCount"];
             this.status = _data["status"];
             this.filesProcessed = _data["filesProcessed"];
+            this.distinctFilesProcessed = _data["distinctFilesProcessed"];
             this.filesErrored = _data["filesErrored"];
             this.filesTransientErrored = _data["filesTransientErrored"];
             this.filesNonOk = _data["filesNonOk"];
@@ -14123,6 +14126,7 @@ export class ProcessRun implements IProcessRun {
             this.filesUnfinished = _data["filesUnfinished"];
             this.licenceCount = _data["licenceCount"];
             this.liveLicenceCount = _data["liveLicenceCount"];
+            this.linkedLicenceCount = _data["linkedLicenceCount"];
             this.documentType = _data["documentType"];
         }
     }
@@ -14149,6 +14153,7 @@ export class ProcessRun implements IProcessRun {
         data["successCount"] = this.successCount;
         data["status"] = this.status;
         data["filesProcessed"] = this.filesProcessed;
+        data["distinctFilesProcessed"] = this.distinctFilesProcessed;
         data["filesErrored"] = this.filesErrored;
         data["filesTransientErrored"] = this.filesTransientErrored;
         data["filesNonOk"] = this.filesNonOk;
@@ -14156,6 +14161,7 @@ export class ProcessRun implements IProcessRun {
         data["filesUnfinished"] = this.filesUnfinished;
         data["licenceCount"] = this.licenceCount;
         data["liveLicenceCount"] = this.liveLicenceCount;
+        data["linkedLicenceCount"] = this.linkedLicenceCount;
         data["documentType"] = this.documentType;
         return data;
     }
@@ -14171,6 +14177,7 @@ export interface IProcessRun {
     successCount?: number;
     status?: string | undefined;
     filesProcessed?: number;
+    distinctFilesProcessed?: number;
     filesErrored?: number;
     filesTransientErrored?: number;
     filesNonOk?: number;
@@ -14178,6 +14185,7 @@ export interface IProcessRun {
     filesUnfinished?: number;
     licenceCount?: number;
     liveLicenceCount?: number;
+    linkedLicenceCount?: number;
     documentType?: string;
 
     [key: string]: any;

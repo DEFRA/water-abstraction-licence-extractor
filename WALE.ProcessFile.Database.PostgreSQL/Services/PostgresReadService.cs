@@ -623,13 +623,16 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                                success_count,
                                COALESCE(NULLIF(dispatched.dispatched, 0), files.distinct_documents)
                                    AS FilesProcessed,
+                               COALESCE(NULLIF(dispatched.distinct_dispatched, 0), files.distinct_documents)
+                                   AS DistinctFilesProcessed,
                                files.files_errored AS FilesErrored,
                                files.files_transient_errored AS FilesTransientErrored,
                                files.files_non_ok AS FilesNonOk,
                                files.files_skipped AS FilesSkipped,
                                files.files_unfinished AS FilesUnfinished,
                                licences.licence_count AS LicenceCount,
-                               licences.live_licence_count AS LiveLicenceCount
+                               licences.live_licence_count AS LiveLicenceCount,
+                               linked.linked_licence_count AS LinkedLicenceCount
                            FROM process_run
                            -- One scan per table rather than one per figure: a correlated subquery
                            -- per figure costs 3.5s over 85 runs, these two laterals 1.1s.
@@ -662,7 +665,10 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                            -- number_of_files cannot change instead. The Cmd runner wrote none
                            -- before it recorded each file, so those runs count documents.
                            CROSS JOIN LATERAL (
-                               SELECT COUNT(*) AS dispatched
+                               SELECT
+                                   COUNT(*) AS dispatched,
+                                   COUNT(DISTINCT lower(left(right(file_name, 40), 36)))
+                                       AS distinct_dispatched
                                FROM process_run_file
                                WHERE process_run_id = process_run.process_run_id
                            ) dispatched
@@ -674,6 +680,24 @@ public class PostgresReadService(INpgsqlDataSourceProvider dataSourceProvider)
                                WHERE process_run_id = process_run.process_run_id
                                  AND scrape_status = 'Ok'
                            ) licences
+                           -- Matched on the document id that ends each file name (id + ".pdf"), as a document
+                           -- shared by two licence suffixes is only read under one of the names.
+                           CROSS JOIN LATERAL (
+                               SELECT COUNT(*) AS linked_licence_count
+                               FROM licence_list_item item
+                               LEFT JOIN (
+                                   SELECT DISTINCT
+                                       lower(left(right(file_name, 40), 36))
+                                           AS file_id
+                                   FROM process_run_file
+                                   WHERE process_run_id = process_run.process_run_id
+                               ) given ON given.file_id = item.file_id::text
+                               WHERE item.process_run_id = process_run.process_run_id
+                                 AND item.scrape_status = 'Ok'
+                                 AND given.file_id IS NULL
+                                 -- Without a file list there is nothing to tell them apart by
+                                 AND dispatched.dispatched > 0
+                           ) linked
                            WHERE end_date_time_utc IS NOT NULL;
                            """;
 

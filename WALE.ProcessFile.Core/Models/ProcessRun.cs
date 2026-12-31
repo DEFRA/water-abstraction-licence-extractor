@@ -20,6 +20,9 @@ public class ProcessRun
 
     public int FilesProcessed { get; set; }
 
+    /// FilesProcessed with a document shared by several licences counted once
+    public int DistinctFilesProcessed { get; set; }
+
     public int FilesErrored { get; set; }
 
     public int FilesTransientErrored { get; set; }
@@ -33,6 +36,9 @@ public class ProcessRun
     public int LicenceCount { get; set; }
 
     public int LiveLicenceCount { get; set; }
+
+    /// Read by following a link from another licence, so not one of the files the run was given
+    public int LinkedLicenceCount { get; set; }
     
     public string DocumentType { get; set; } = "AbstractionLicence";
 }

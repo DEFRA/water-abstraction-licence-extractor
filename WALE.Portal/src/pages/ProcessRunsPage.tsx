@@ -3,6 +3,7 @@ import {ProcessRun} from "../api/generated/apiClient.ts";
 import {useState, useEffect, useMemo} from 'react'
 import {waleApiClient} from '../api/apiClient';
 import ProcessRunListItem from '../components/ProcessRunListItem.tsx';
+import LoadingSpinner from '../components/LoadingSpinner';
 import {DOCUMENT_TYPES, processRunDocumentType} from '../utils/processRunUtils.ts';
 
 function ProcessRunsPage() {
@@ -43,7 +44,7 @@ function ProcessRunsPage() {
         [processRuns, activeTab]
     );
 
-    if (loading) return <div className="container"><p>Loading...</p></div>;
+    if (loading) return <LoadingSpinner text="Loading process runs..."/>;
     if (error) return <div className="container error"><p>Error: {error}</p></div>;
 
     return (

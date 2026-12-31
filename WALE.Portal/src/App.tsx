@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import {EnvironmentHeader} from "./components/EnvironmentHeader.tsx";
+import LoadingSpinner from "./components/LoadingSpinner";
 
 const ProcessRunsPage = lazy(() => import("./pages/ProcessRunsPage"));
 const ListPage = lazy(() => import("./pages/ListPage"));
@@ -14,7 +15,7 @@ function App() {
     return (
         <BrowserRouter>
             <EnvironmentHeader/>
-            <Suspense fallback={<div>Loading…</div>}>
+            <Suspense fallback={<LoadingSpinner text="Loading..."/>}>
                 <Routes>
                     <Route path="/" element={<ProcessRunsPage />} />
                     <Route path="/list" element={<ListPage />} />

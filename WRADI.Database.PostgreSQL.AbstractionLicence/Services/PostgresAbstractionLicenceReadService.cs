@@ -4253,15 +4253,18 @@ private async Task<
     /// There are about a thousand NotFound licences in a run, so they are only listed when asked for.
     private static string ListedInRun(string? scrapeStatus)
     {
-        var unreadStatus = scrapeStatus == nameof(ScrapeStatus.NotFound)
-            ? nameof(ScrapeStatus.NotFound)
-            : nameof(ScrapeStatus.NotScraped);
+        var unreadStatuses = scrapeStatus switch
+        {
+            ProcessRunQuery.AllScrapeStatuses => "'NotScraped', 'NotFound'",
+            nameof(ScrapeStatus.NotFound) => "'NotFound'",
+            _ => "'NotScraped'"
+        };
 
         return $"""
               AND (
                   (licence_list_item.scrape_status = 'Ok' AND licence_list_item.status = 'Live')
                   OR (
-                      licence_list_item.scrape_status = '{unreadStatus}'
+                      licence_list_item.scrape_status IN ({unreadStatuses})
                       AND NOT EXISTS (
                           SELECT 1
                           FROM licence_list_item scraped
@@ -4372,7 +4375,7 @@ private async Task<
             parameters,
             "scrape_status",
             "ScrapeStatus",
-            query.ScrapeStatus);
+            query.ScrapeStatus == ProcessRunQuery.AllScrapeStatuses ? null : query.ScrapeStatus);
 
         AddLicenceListItemFilters(
             sql,

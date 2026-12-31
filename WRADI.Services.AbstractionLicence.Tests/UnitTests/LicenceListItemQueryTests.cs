@@ -95,7 +95,7 @@ public class LicenceListItemQueryTests
             new ProcessRunQuery());
 
         Assert.Matches(
-            @"scrape_status = 'Ok' AND licence_list_item\.status = 'Live'\)\s+OR \(\s+licence_list_item\.scrape_status = 'NotScraped'",
+            @"scrape_status = 'Ok' AND licence_list_item\.status = 'Live'\)\s+OR \(\s+licence_list_item\.scrape_status IN \('NotScraped'\)",
             page.Sql);
 
         Assert.DoesNotContain("@ScrapeStatus", page.Sql);
@@ -106,13 +106,25 @@ public class LicenceListItemQueryTests
     [InlineData("Ok", false)]
     [InlineData("NotScraped", false)]
     [InlineData("NotFound", true)]
+    [InlineData("All", true)]
     public void WhenListingARun_ThenNotFoundLicencesAreOnlyListedWhenAskedFor(string? scrapeStatus, bool expected)
     {
         var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
             175,
             new ProcessRunQuery { ScrapeStatus = scrapeStatus });
 
-        Assert.Equal(expected, page.Sql.Contains("scrape_status = 'NotFound'"));
+        Assert.Equal(expected, page.Sql.Contains("'NotFound'"));
+    }
+
+    [Fact]
+    public void WhenListingAllOfARun_ThenNoSingleScrapeStatusIsFilteredOn()
+    {
+        var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
+            175,
+            new ProcessRunQuery { ScrapeStatus = ProcessRunQuery.AllScrapeStatuses });
+
+        Assert.Contains("scrape_status IN ('NotScraped', 'NotFound')", page.Sql);
+        Assert.DoesNotContain("@ScrapeStatus", page.Sql);
     }
 
     [Theory]

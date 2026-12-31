@@ -49,7 +49,10 @@ public class ProcessRunQuery
 
     public string[]? VerificationSections { get; init; }
 
-    /// Ok, NotScraped or NotFound. The first two when empty. Only the run-scoped licence list applies it.
+    /// For every status. Leaving ScrapeStatus empty leaves out NotFound.
+    public const string AllScrapeStatuses = "All";
+
+    /// Ok, NotScraped, NotFound or All. The first two when empty. Only the run-scoped licence list applies it.
     public string? ScrapeStatus { get; init; }
 
     /// Memberwise so a subclass survives the copy with its own fields - LicenceEstateQuery is one.

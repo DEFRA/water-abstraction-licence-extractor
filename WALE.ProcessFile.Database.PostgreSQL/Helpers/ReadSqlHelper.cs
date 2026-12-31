@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Dapper;
 
 namespace WALE.ProcessFile.Database.PostgreSQL.Helpers;
@@ -7,6 +8,24 @@ namespace WALE.ProcessFile.Database.PostgreSQL.Helpers;
 public static class ReadSqlHelper
 {
     private static readonly string[] VerificationSections = ["Linked Licences", "Aggregates", "Definition of Year"];
+
+    /// search_text is licence numbers parted by spaces, so a space is never a separator: if it
+    /// were, a term could match the end of one number run into the start of the next.
+    private const string Separator = "[^[:alnum:] ]";
+
+    /// Any separator can be left out of the term, but one that is typed has to be there: 12/100
+    /// finds 12/1/00 and not 1/21/00.
+    private static string SearchPattern(string searchTerm)
+    {
+        // Slashes stay at the ends, where they narrow a search such as /R01.
+        var term = Regex.Replace(searchTerm, @"^[^\p{L}\p{Nd}/]+|[^\p{L}\p{Nd}/]+$", string.Empty);
+
+        var parts = Regex
+            .Split(term, @"[^\p{L}\p{Nd}]+")
+            .Select(part => string.Join($"{Separator}*", part.ToCharArray()));
+
+        return string.Join($"{Separator}+", parts);
+    }
 
     public static void AddSearchTermFilter(
         StringBuilder sql,
@@ -18,16 +37,37 @@ public static class ReadSqlHelper
             return;
         }
 
+        sql.AppendLine("  AND search_text ~* @SearchPattern");
+
+        parameters.Add(
+            "SearchPattern",
+            SearchPattern(searchTerm));
+    }
+
+    /// Puts a licence whose number, or a linked one, is exactly the term before partial matches.
+    public static void AddSearchTermOrdering(
+        StringBuilder sql,
+        DynamicParameters parameters,
+        string searchTerm)
+    {
+        // array_position scores only a whole token, so a substring search ties every row at
+        // NULL and LIMIT/OFFSET then slices arbitrarily: paging /R01 gave 646 rows, 644
+        // distinct.
         sql.AppendLine(
-            """
-              AND search_text ILIKE '%' || @SearchTerm || '%'
+            $"""
+            ORDER BY
+                array_position(
+                    string_to_array(lower(regexp_replace(search_text, '{Separator}', '', 'g')), ' '),
+                    lower(@SearchTerm)
+                ) ASC NULLS LAST,
+                licence_number ASC
             """);
 
         parameters.Add(
             "SearchTerm",
-            searchTerm.Trim());
+            string.Concat(searchTerm.Where(char.IsLetterOrDigit)));
     }
-    
+
     public static void AddStringFilter(
         StringBuilder sql,
         DynamicParameters parameters,

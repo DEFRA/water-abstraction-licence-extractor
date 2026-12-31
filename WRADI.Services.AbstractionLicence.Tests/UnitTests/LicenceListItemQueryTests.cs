@@ -87,6 +87,54 @@ public class LicenceListItemQueryTests
             count.Parameters.ParameterNames.Except(page.Parameters.ParameterNames));
     }
 
+    /// Runs the pattern here rather than in the database, so its one POSIX class is swapped for
+    /// the .NET spelling.
+    [Theory]
+    [InlineData("1/21/00/001", "1/21/00/001", true)]
+    [InlineData("12100001", "1/21/00/001", true)]
+    [InlineData("121/00/001", "1/21/00/001", true)]
+    [InlineData("1/2100/001", "1/21/00/001", true)]
+    [InlineData("1/21/00001", "1/21/00/001", true)]
+    [InlineData("1-2100-001", "1/21/00/001", true)]
+    [InlineData(" 1 2100 001. ", "1/21/00/001", true)]
+    [InlineData("ne027/0024094", "NE/027/0024/094", true)]
+    [InlineData("090G", "2/27/10/090(G)", true)]
+    [InlineData("2100/001", "9/99 1/21/00/001", true)]
+    [InlineData("12/100/001", "1/21/00/001", false)]
+    [InlineData("1/210/0001", "1/21/00/001", false)]
+    [InlineData("/R01", "1/21/00/R01", true)]
+    [InlineData("/R01", "1/21/00R01", false)]
+    [InlineData("0011/22", "1/21/00/001 1/22/03/007", false)]
+    [InlineData("001122", "1/21/00/001 1/22/03/007", false)]
+    public void WhenSearching_ThenSeparatorsCanBeLeftOutButNotMisplaced(
+        string searchTerm,
+        string searchText,
+        bool expected)
+    {
+        var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
+            175,
+            new ProcessRunQuery { SearchTerm = searchTerm });
+
+        Assert.Contains("AND search_text ~* @SearchPattern", page.Sql);
+
+        var pattern = page.Parameters
+            .Get<string>("SearchPattern")
+            .Replace("[:alnum:]", @"\p{L}\p{Nd}");
+
+        Assert.Equal(expected, Regex.IsMatch(searchText, pattern, RegexOptions.IgnoreCase));
+    }
+
+    [Fact]
+    public void WhenSearching_ThenAnExactNumberIsRankedFirstHoweverItsSeparatorsAreTyped()
+    {
+        var page = PostgresAbstractionLicenceReadService.BuildLicenceListItemPageQuery(
+            175,
+            new ProcessRunQuery { SearchTerm = "1/2100/001" });
+
+        Assert.Contains("lower(regexp_replace(search_text, '[^[:alnum:] ]', '', 'g'))", page.Sql);
+        Assert.Equal("12100001", page.Parameters.Get<string>("SearchTerm"));
+    }
+
     [Fact]
     public void WhenListingARun_ThenNotScrapedLicencesAreListedWithoutHavingToBeLive()
     {

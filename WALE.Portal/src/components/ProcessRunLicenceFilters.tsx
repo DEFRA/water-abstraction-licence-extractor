@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import type { ProcessRunQuery } from "../class/ProcessRunQuery.tsx";
+import type { PendingQuery } from "../utils/usePendingQuery.ts";
 import type { OutputListDataItemKey} from "../utils/types.ts";
 import { ScrapeStatus, type RegionOption } from "../api/generated/apiClient.ts";
 import { VERIFICATION_SECTIONS } from "../utils/verificationSections.ts";
@@ -10,8 +10,7 @@ type ProcessRunLicenceFiltersProps = {
     shortLicenceIds?: string[];
     issueDates?: string[];
     query: ProcessRunQuery;
-    setQuery: React.Dispatch<React.SetStateAction<ProcessRunQuery>>;
-    setPageNumber: (pageNumber: number) => void;
+    pending: PendingQuery;
     showSingles: boolean;
     hideFilterRow?: boolean;
     showScrapeStatusFilter?: boolean;
@@ -20,21 +19,14 @@ type ProcessRunLicenceFiltersProps = {
 
 export function ProcessRunLicenceFilters({
                                              query,
-                                             setQuery,
+                                             pending: {pendingQuery, setPendingQuery, applyQuery},
                                              issuers,
                                              regions,
                                              shortLicenceIds,
                                              issueDates,
-                                             setPageNumber,
                                              hideFilterRow,
                                              showScrapeStatusFilter,
                                          }: ProcessRunLicenceFiltersProps) {
-    const [pendingQuery, setPendingQuery] = useState<ProcessRunQuery>(query);
-
-    useEffect(() => {
-        setPendingQuery(query);
-    }, [query]);
-
     const updatePendingQuery = <K extends keyof ProcessRunQuery>(
         key: K,
         value: ProcessRunQuery[K]
@@ -45,44 +37,6 @@ export function ProcessRunLicenceFilters({
         }));
     };
 
-    const applyQuery = (queryToApply: ProcessRunQuery) => {
-        setPageNumber(1);
-        setQuery(prev => ({
-            ...prev,
-            ...queryToApply,
-            skip: 0
-        }));
-    };
-
-    const applyFilters = () => {
-        applyQuery(pendingQuery);
-    };
-
-    const clearFilters = () => {
-        const clearedQuery: ProcessRunQuery = {
-            ...pendingQuery,
-            purposesEmpty: undefined,
-            pointsEmpty: undefined,
-            limitsEmpty: undefined,
-            aggregatesFilter: undefined,
-            aggregatePrimaryTypeFilter: undefined,
-            ocrScan: undefined,
-            issueYear: undefined,
-            issuer: undefined,
-            regionId: undefined,
-            meansFound: undefined,
-            isLicenceNumberFlagged: undefined,
-            isIssueDateFlagged: undefined,
-            linkedLicencesType: undefined,
-            ShortLicenceSetId: undefined,
-            verificationType: undefined,
-            verificationSections: undefined,
-            scrapeStatus: undefined
-        };
-
-        setPendingQuery(clearedQuery);
-        applyQuery(clearedQuery);
-    };
     const handleSort = (field: OutputListDataItemKey) => {
         const nextAscending =
             query.sortField === field
@@ -95,7 +49,6 @@ export function ProcessRunLicenceFilters({
             sortAscending: nextAscending
         };
 
-        setPendingQuery(sortedQuery);
         applyQuery(sortedQuery);
     };
 
@@ -103,25 +56,7 @@ export function ProcessRunLicenceFilters({
         <>
         {!hideFilterRow &&
         <tr>
-            <td>
-                <div style={{display: 'flex', flexDirection: 'column', gap: '4px', whiteSpace: 'nowrap'}}>
-                    <button
-                        type="button"
-                        className="clear-filters-button"
-                        onClick={clearFilters}
-                    >
-                        Clear Filters
-                    </button>
-
-                    <button
-                        type="button"
-                        className="apply-filters-button"
-                        onClick={applyFilters}
-                    >
-                        Apply Filters
-                    </button>
-                </div>
-            </td>
+            <td/>
 
             <td>
                 <select

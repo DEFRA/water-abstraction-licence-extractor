@@ -16,6 +16,7 @@ import {ReportModalContainer} from "../components/ReportModalContainer";
 import Paging from "../components/Paging.tsx";
 import type {ProcessRunQuery} from "../class/ProcessRunQuery.tsx";
 import ProcessRunLicenceFilters from "../components/ProcessRunLicenceFilters";
+import {usePendingQuery} from "../utils/usePendingQuery.ts";
 import ScrapeDocuments from "../components/ScrapeDocuments.tsx";
 import ExportImportVerifications from "../components/ExportImportVerifications.tsx";
 import RefreshLicenceListData from "../components/RefreshLicenceListData";
@@ -73,6 +74,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
         verificationSections: undefined,
         scrapeStatus: undefined
     });
+    const pending = usePendingQuery(query, setQuery, setPageNumber);
     const [outputList, setOutputList] = useState<OutputListDataItem[]>([]);
     const [cumulativeFilterCounts, setCumulativeFilterCounts] = useState<CumulativeFilterCounts | undefined>(undefined);
     const [loading, setLoading] = useState(true);
@@ -265,19 +267,6 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
         openLicenceSetReport(fileId, licenceId, matchesResultId, licenceSetId, processRunId);
     }, [openLicenceSetReport, processRunId]);
 
-    const updateQuery = <K extends keyof ProcessRunQuery>(
-        key: K,
-        value: ProcessRunQuery[K]
-    ) => {
-        setPageNumber(1);
-
-        setQuery(previous => ({
-            ...previous,
-            [key]: value,
-            skip: 0
-        }));
-    };
-
     useEffect(() => {
         modals.forEach(modal => {
             if (modal.type === 'report') {
@@ -403,19 +392,19 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                                     skip: 0
                                 }));
                             }}
-                            setSearchTerm={(value) => updateQuery('searchTerm', value)}
+                            onApply={pending.applyAll}
+                            onClear={pending.clearAll}
                         />
                     </div>
                     <table id="licencesTable">
                         <thead>
                             <ProcessRunLicenceFilters
                                 query={query}
-                                setQuery={setQuery}
+                                pending={pending}
                                 issuers={issuers}
                                 regions={regions}
                                 shortLicenceIds={shortLicenceIds}
                                 issueDates={issueDates}
-                                setPageNumber={setPageNumber}
                                 showSingles={showSingles}
                                 onToggleSingles={setShowSingles}
                                 showScrapeStatusFilter

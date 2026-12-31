@@ -8,7 +8,8 @@ type PagingProps = {
     searchTerm: string;
     setPageNumber: (pageNumber: number) => void;
     setPageSize: (pageSize: number) => void;
-    setSearchTerm: (searchTerm: string) => void;
+    onApply: (searchTerm: string) => void;
+    onClear: () => void;
     alignLeft?: boolean;
 };
 
@@ -20,7 +21,8 @@ export default function Paging({
                                    searchTerm,
                                    setPageNumber,
                                    setPageSize,
-                                   setSearchTerm,
+                                   onApply,
+                                   onClear,
                                    alignLeft
                                }: PagingProps) {
     const [searchText, setSearchText] = useState(searchTerm);
@@ -40,22 +42,21 @@ export default function Paging({
 
     const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
-            applySearch();
+            applyAll();
         }
     };
 
-    const applySearch = () => {
-        const trimmedValue = searchText.trim();
+    const searchTooShort = searchText.trim().length > 0 && searchText.trim().length <= 3;
 
-        if (trimmedValue.length === 0 || trimmedValue.length > 3) {
-            setSearchTerm(trimmedValue);
-            setPageNumber(1);
+    const applyAll = () => {
+        if (!searchTooShort) {
+            onApply(searchText.trim());
         }
     };
 
-    const clearSearch = () => {        
-            setSearchTerm('');
-            setPageNumber(1);        
+    const clearAll = () => {
+        setSearchText('');
+        onClear();
     };
     
 
@@ -82,22 +83,20 @@ export default function Paging({
             </label>
             <button
                 type="button"
-                onClick={applySearch}
-                disabled={
-                    searchText.trim().length <= 3
-                }
+                onClick={applyAll}
+                disabled={searchTooShort}
                 style={{ marginLeft: '8px' }}
             >
                 Apply
             </button>
             <button
                 type="button"
-                onClick={clearSearch}
+                onClick={clearAll}
                 style={{ marginLeft: '8px' }}
             >
-                Clear Search
+                Clear All
             </button>
-            {searchText.trim().length > 0 && searchText.trim().length <= 3 && (
+            {searchTooShort && (
                 <span style={{ marginLeft: '8px' }}>
                     Enter more than 3 characters
                 </span>

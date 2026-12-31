@@ -7,6 +7,7 @@ import LicenceLookupPanel from "../components/LicenceLookupPanel";
 import {getLicenceEstate} from "../api/licenceEstate";
 import LicencesTableRow from "../components/LicencesTableRow";
 import ProcessRunLicenceFilters from "../components/ProcessRunLicenceFilters";
+import {usePendingQuery} from "../utils/usePendingQuery.ts";
 import Paging from "../components/Paging.tsx";
 import {useReportModals} from "../utils/useReportModals.ts";
 import {ReportModalContainer} from "../components/ReportModalContainer";
@@ -24,8 +25,8 @@ export default function LicencesPage() {
 
     /// useSearchParams rebuilds its params only on the next render - its updater form is handed
     /// this render's params too - so two setters called from one handler both start from the
-    /// same place and the second drops the first's write. Paging's Apply does exactly that:
-    /// setSearchTerm then setPageNumber, which is why searching did nothing. This carries the
+    /// same place and the second drops the first's write. usePendingQuery's apply does exactly that:
+    /// setPageNumber then setQuery, which is why searching did nothing. This carries the
     /// params written so far, so every call site must pass an updater rather than an object.
     const pendingParams = useRef(searchParams);
 
@@ -55,6 +56,7 @@ export default function LicencesPage() {
     const pageNumber = Math.floor(query.skip / query.take) + 1;
     const setPageNumber = (value: number) =>
         setQuery(previous => ({...previous, skip: (value - 1) * previous.take}));
+    const pending = usePendingQuery(query, setQuery, setPageNumber);
 
     const [records, setRecords] = useState<OutputListDataItem[]>([]);
     const [queueCounts, setQueueCounts] = useState<Record<string, number>>({});
@@ -286,7 +288,8 @@ export default function LicencesPage() {
                         searchTerm={query.searchTerm ?? ''}
                         setPageNumber={setPageNumber}
                         setPageSize={(value) => setQuery(previous => ({...previous, take: value, skip: 0}))}
-                        setSearchTerm={(value) => setQuery(previous => ({...previous, searchTerm: value, skip: 0}))}
+                        onApply={pending.applyAll}
+                        onClear={pending.clearAll}
                         alignLeft
                     />}
 
@@ -306,11 +309,10 @@ export default function LicencesPage() {
                         <thead>
                             <ProcessRunLicenceFilters
                                 query={query}
-                                setQuery={setQuery}
+                                pending={pending}
                                 issuers={issuers}
                                 shortLicenceIds={shortLicenceIds}
                                 issueDates={issueDates}
-                                setPageNumber={setPageNumber}
                                 showSingles={showSingles}
                                 onToggleSingles={setShowSingles}
                                 hideFilterRow={lookedUpLicence !== undefined}

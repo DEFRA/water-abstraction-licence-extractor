@@ -19,7 +19,6 @@ using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Database.PostgreSQL.AbstractionLicence.Services;
 using WRADI.DocumentType.AbstractionLicence.Configuration;
 using WRADI.DocumentType.AbstractionLicence.Converters;
-using WRADI.DocumentType.AbstractionLicence.Formats;
 using WRADI.DocumentType.AbstractionLicence.Interfaces;
 using WRADI.DocumentType.AbstractionLicence.Services;
 using WRADI.Services.Cache.AbstractionLicence;
@@ -66,12 +65,6 @@ public class AzureOpenAiOcrPdfTests(ITestOutputHelper testOutputHelper)
     private static readonly IAbstractionLicenceCacheService DatabaseCacheService =
         new DatabaseAbstractionLicenceCacheService(ReadService, null!);
     
-    private static async Task<ILicenceNumberService> GetLicenceNumbersAsync(short regionCode)
-    {
-        var allNaldData = await DatabaseCacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-        return new AbstractionLicenceNumber(allNaldData.AbstractionAndImpoundmentLicences!, []);
-    }
-    
     private static readonly INaldDataLookupService NaldDataLookupService;
     private static readonly IOutputService OutputService = new FileSystemOutputService("Output/");
     private static readonly INoOcrPdfDocumentService DocumentService = new PdfPigNoOcrPdfDocumentService();
@@ -106,7 +99,7 @@ public class AzureOpenAiOcrPdfTests(ITestOutputHelper testOutputHelper)
             TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
-            await GetLicenceNumbersAsync(4),
+            await SharedLicenceNumbers.GetAsync(DatabaseCacheService),
             null,
             null,
             new DmsLookupService(),

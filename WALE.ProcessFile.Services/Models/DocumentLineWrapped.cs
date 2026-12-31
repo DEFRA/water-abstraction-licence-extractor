@@ -7,6 +7,30 @@ public class DocumentLineWrapped
     public DocumentLine? Line { get; init; }
     public int Index { get; init; }
 
+    private string? _text;
+    private string? _textWithNextLine;
+
+    /// The line's text, kept as every label is checked against every line. DropTextCache must be called after
+    /// anything that could have changed a line's words
+    public string Text => _text ??= Line!.Text;
+
+    /// The text of this line and the one after it, joined by a space
+    public string TextWithNextLine(IReadOnlyList<DocumentLineWrapped> lines)
+    {
+        return _textWithNextLine ??= Index + 1 < lines.Count
+            ? $"{Text} {lines[Index + 1].Text}"
+            : Text;
+    }
+
+    public static void DropTextCache(IReadOnlyList<DocumentLineWrapped>? lines)
+    {
+        foreach (var line in lines ?? [])
+        {
+            line._text = null;
+            line._textWithNextLine = null;
+        }
+    }
+
     public IReadOnlyList<DocumentLine> PreviousLines(IReadOnlyList<DocumentLineWrapped> lines, LabelToMatch label)
     {
         return GetPreviousLines(lines, Index, label.PreviousLinesToFetch);

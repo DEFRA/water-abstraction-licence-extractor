@@ -33,8 +33,8 @@ public class BaseFixture
             
             if (!_licencesAlternateFormatValues.TryGetValue(regionCode, out var licences))
             {
-                var allNaldData = await cacheService.GetNaldDataAsync(regionCode, false, 0, int.MaxValue);
-                licences = allNaldData.AbstractionAndImpoundmentLicences!;
+                // Only the licences are used here, so don't load every other NALD table with them
+                licences = await cacheService.GetNaldImpoundmentAndAbstractionLicencesAsync();
 
                 _licencesAlternateFormatValues.TryAdd(regionCode, licences);
             }

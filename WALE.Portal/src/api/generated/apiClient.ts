@@ -6279,9 +6279,10 @@ export class Client {
      * @param sortAscending (optional) 
      * @param licenceNumbers (optional) 
      * @param verificationSections (optional) 
+     * @param scrapeStatus (optional) 
      * @return OK
      */
-    getLicenceEstate(projectedStatus: string | undefined, processRunId: number | undefined, queue: number | undefined, minimumDocumentCount: number | undefined, maximumRunCount: number | undefined, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined): Promise<LicenceEstateResponse> {
+    getLicenceEstate(projectedStatus: string | undefined, processRunId: number | undefined, queue: number | undefined, minimumDocumentCount: number | undefined, maximumRunCount: number | undefined, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined, scrapeStatus: string | undefined): Promise<LicenceEstateResponse> {
         let url_ = this.baseUrl + "/BFF/Licences/GetLicenceEstate?";
         if (projectedStatus === null)
             throw new globalThis.Error("The parameter 'projectedStatus' cannot be null.");
@@ -6395,6 +6396,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'verificationSections' cannot be null.");
         else if (verificationSections !== undefined)
             verificationSections && verificationSections.forEach(item => { url_ += "VerificationSections=" + encodeURIComponent("" + item) + "&"; });
+        if (scrapeStatus === null)
+            throw new globalThis.Error("The parameter 'scrapeStatus' cannot be null.");
+        else if (scrapeStatus !== undefined)
+            url_ += "ScrapeStatus=" + encodeURIComponent("" + scrapeStatus) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -6924,9 +6929,10 @@ export class Client {
      * @param sortAscending (optional) 
      * @param licenceNumbers (optional) 
      * @param verificationSections (optional) 
+     * @param scrapeStatus (optional) 
      * @return OK
      */
-    getProcessRun(processRunId: number, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined): Promise<ProcessRunResponse> {
+    getProcessRun(processRunId: number, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined, scrapeStatus: string | undefined): Promise<ProcessRunResponse> {
         let url_ = this.baseUrl + "/BFF/ProcessRuns/GetProcessRun/{processRunId}?";
         if (processRunId === undefined || processRunId === null)
             throw new globalThis.Error("The parameter 'processRunId' must be defined.");
@@ -7023,6 +7029,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'verificationSections' cannot be null.");
         else if (verificationSections !== undefined)
             verificationSections && verificationSections.forEach(item => { url_ += "VerificationSections=" + encodeURIComponent("" + item) + "&"; });
+        if (scrapeStatus === null)
+            throw new globalThis.Error("The parameter 'scrapeStatus' cannot be null.");
+        else if (scrapeStatus !== undefined)
+            url_ += "ScrapeStatus=" + encodeURIComponent("" + scrapeStatus) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -7079,9 +7089,10 @@ export class Client {
      * @param sortAscending (optional) 
      * @param licenceNumbers (optional) 
      * @param verificationSections (optional) 
+     * @param scrapeStatus (optional) 
      * @return OK
      */
-    getProcessRunList(processRunId: number, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined): Promise<ProcessRunResponse> {
+    getProcessRunList(processRunId: number, searchTerm: string | undefined, searchTermClean: string | undefined, skip: number | undefined, take: number | undefined, issuer: string | undefined, regionId: number | undefined, limitsEmpty: boolean | undefined, aggregatesFilter: string | undefined, aggregatePrimaryTypeFilter: string | undefined, ocrScan: boolean | undefined, purposesEmpty: boolean | undefined, pointsEmpty: boolean | undefined, issueYear: number | undefined, meansFound: boolean | undefined, isLicenceNumberFlagged: boolean | undefined, isIssueDateFlagged: boolean | undefined, shortLicenceSetId: string | undefined, linkedLicencesType: string | undefined, verificationType: string | undefined, sortField: string | undefined, sortAscending: boolean | undefined, licenceNumbers: string[] | undefined, verificationSections: string[] | undefined, scrapeStatus: string | undefined): Promise<ProcessRunResponse> {
         let url_ = this.baseUrl + "/BFF/ProcessRuns/GetProcessRunList/{processRunId}?";
         if (processRunId === undefined || processRunId === null)
             throw new globalThis.Error("The parameter 'processRunId' must be defined.");
@@ -7178,6 +7189,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'verificationSections' cannot be null.");
         else if (verificationSections !== undefined)
             verificationSections && verificationSections.forEach(item => { url_ += "VerificationSections=" + encodeURIComponent("" + item) + "&"; });
+        if (scrapeStatus === null)
+            throw new globalThis.Error("The parameter 'scrapeStatus' cannot be null.");
+        else if (scrapeStatus !== undefined)
+            url_ += "ScrapeStatus=" + encodeURIComponent("" + scrapeStatus) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -13035,6 +13050,7 @@ export class OutputListDataItem implements IOutputListDataItem {
     regionName?: string | undefined;
     meansFound?: boolean;
     status?: string | undefined;
+    scrapeStatus?: ScrapeStatus;
     isLicenceNumberFlagged?: boolean;
     licenceNumberFlagReason?: string | undefined;
     thumbnailUrl?: string | undefined;
@@ -13103,6 +13119,7 @@ export class OutputListDataItem implements IOutputListDataItem {
             this.regionName = _data["regionName"];
             this.meansFound = _data["meansFound"];
             this.status = _data["status"];
+            this.scrapeStatus = _data["scrapeStatus"];
             this.isLicenceNumberFlagged = _data["isLicenceNumberFlagged"];
             this.licenceNumberFlagReason = _data["licenceNumberFlagReason"];
             this.thumbnailUrl = _data["thumbnailUrl"];
@@ -13181,6 +13198,7 @@ export class OutputListDataItem implements IOutputListDataItem {
         data["regionName"] = this.regionName;
         data["meansFound"] = this.meansFound;
         data["status"] = this.status;
+        data["scrapeStatus"] = this.scrapeStatus;
         data["isLicenceNumberFlagged"] = this.isLicenceNumberFlagged;
         data["licenceNumberFlagReason"] = this.licenceNumberFlagReason;
         data["thumbnailUrl"] = this.thumbnailUrl;
@@ -13232,6 +13250,7 @@ export interface IOutputListDataItem {
     regionName?: string | undefined;
     meansFound?: boolean;
     status?: string | undefined;
+    scrapeStatus?: ScrapeStatus;
     isLicenceNumberFlagged?: boolean;
     licenceNumberFlagReason?: string | undefined;
     thumbnailUrl?: string | undefined;

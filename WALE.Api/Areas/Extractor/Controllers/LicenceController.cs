@@ -7,6 +7,7 @@ using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
+using WALE.ProcessFile.Core.Models.OcrService;
 using WRADI.Core.AbstractionLicence.Interfaces;
 using WRADI.Core.AbstractionLicence.Models;
 
@@ -80,6 +81,21 @@ public class LicenceController(
             request.processRunId);
 
         return Ok(returnId);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveLicencesAsync(
+        [FromBody] SaveLicencesRequest request)
+    {
+        var licences = request.licences
+            .Select(licence => JsonSerializer.Deserialize<Licence>(licence, JsonHelper.GetSerializerOptions())!)
+            .ToList();
+
+        var returnIds = await abstractionLicenceOutputService.SaveLicencesAsync(
+            licences,
+            request.processRunId);
+
+        return Ok(returnIds);
     }
     
     [HttpPost]
@@ -180,12 +196,13 @@ public class LicenceController(
         }
         
         PdfDocument? pdfDocument;
+        Exception? exception;
 
         // Both exceptions are control flow: the pipeline skips these files on purpose, so they
         // must not escape as a 500.
         try
         {
-            pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
+            (pdfDocument, exception) = await noOcrDataExtractorService.GetPdfDocumentAsync(
                 request.pdfFileName!,
                 request.fileId,
                 outputService,
@@ -224,10 +241,22 @@ public class LicenceController(
                 Detail = ex.Message
             });
         }
-
+        catch (Exception ex)
+        {
+            var typeName = ex.GetType().Name;
+            var isNotFound = typeName.Contains("NotFound", StringComparison.InvariantCultureIgnoreCase)
+                || typeName.Contains("NoSuchKey", StringComparison.InvariantCultureIgnoreCase);
+            
+            return UnprocessableEntity(new FilletSkippedResponse
+            {
+                Reason = isNotFound ? FilletSkippedResponse.NotFound : FilletSkippedResponse.Unknown,
+                Detail = ex.Message
+            });
+        }
+        
         if (pdfDocument == null)
         {
-            return BadRequest("Pdf document is not cached and could not be loaded to be filleted");
+            return BadRequest($"Pdf document '{request.pdfFileName}' is not cached and could not be loaded to be filleted. {exception}");
         }
         
         var rawMetadata = new MetadataCollection
@@ -236,6 +265,12 @@ public class LicenceController(
             ImageMetadata = pdfDocument.ImagesMetadata!,
             PagesMetadata = pdfDocument.PagesMetadata!,
             SizeBytes = pdfDocument.SizeBytes,
+            // Always the caller's next request otherwise
+            Images = await cacheService.GetImagesAsync(new OcrServiceImageDataCacheRequest
+            {
+                FileId = request.fileId,
+                NoOcrServiceName = noOcrDataExtractorService.Name
+            })
         };
         
         const string alreadyCached = "ALREADY_CACHED";

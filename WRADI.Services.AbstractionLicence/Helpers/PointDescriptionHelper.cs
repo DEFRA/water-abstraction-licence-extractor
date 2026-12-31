@@ -2,10 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace WRADI.DocumentType.AbstractionLicence.Helpers;
 
-public static class PointDescriptionHelper
+public static partial class PointDescriptionHelper
 {
-    private static readonly Regex GridReferencePattern =
-        new(@"[A-Z]{2} ?\d{4,5} ?\d{4,5}", RegexOptions.Compiled);
+    [GeneratedRegex(@"[A-Z]{2} ?\d{4,5} ?\d{4,5}")]
+    private static partial Regex GridReferencePattern();
 
     // Two points under one condition number, which the limits then name rather than number.
     // "Between X and Y marked 'A' and 'B'" is one transfer, and says nothing of respectively.
@@ -31,7 +31,7 @@ public static class PointDescriptionHelper
             .Where(part => part.Length > 0)
             .ToList();
 
-        var gridRefs = GridReferencePattern.Matches(text)
+        var gridRefs = GridReferencePattern().Matches(text)
             .Select(match => match.Value.Trim())
             .ToList();
 

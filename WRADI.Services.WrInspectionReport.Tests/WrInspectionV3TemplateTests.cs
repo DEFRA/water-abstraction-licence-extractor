@@ -509,7 +509,7 @@ public class WrInspectionV3TemplateTests(ITestOutputHelper testOutputHelper)
 
         var fileId = GuidHelper.GetConsistentFileIdFromFilename(filename);
 
-        var pdfDocument = await new PdfPigNoOcrDataExtractorService().GetPdfDocumentAsync(
+        var (pdfDocument, _) = await new PdfPigNoOcrDataExtractorService().GetPdfDocumentAsync(
             filename,
             fileId,
             OutputService,

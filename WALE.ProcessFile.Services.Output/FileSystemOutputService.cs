@@ -111,6 +111,16 @@ public class FileSystemOutputService(string outputFolder) : IOutputService
         return Task.FromResult(-1);
     }
 
+    public Task<int> SaveMatchResultWithMatchesAsync(
+        MatchesResult matchesResult,
+        Guid fileId,
+        int processRunId,
+        bool isUpdate)
+    {
+        // The matches are only stored within the result here
+        return SaveMatchResultAsync(matchesResult, fileId, processRunId, isUpdate);
+    }
+
     public async Task<int> SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate)
     {
         Directory.CreateDirectory($"{outputFolder}/{fileId}");

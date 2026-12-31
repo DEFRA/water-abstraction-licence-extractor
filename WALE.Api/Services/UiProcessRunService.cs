@@ -18,7 +18,8 @@ public class UiProcessRunService(
     ILicenceListItemModelService licenceListItemModelService,
     ILicenceListRepository licenceListRepository,
     IOutputService outputService,
-    IHubContext<ProcessHub> hubContext) 
+    IHubContext<ProcessHub> hubContext,
+    TimeProvider? timeProvider = null)
     : IUiProcessRunService
 {
     // An empty name clears back to the generated description rather than storing a blank.
@@ -40,7 +41,10 @@ public class UiProcessRunService(
             };
             var stopwatch = new Stopwatch();
             stopwatch.Start();
-            var processRunRawDataList = await GetProcessRunRawDataList(processRunId, query);
+            var processRunRawDataList = await GetProcessRunRawDataList(
+                processRunId,
+                query,
+                includeNotScraped: true);
             ConsoleHelper.WriteLine($"UpdateLicenceListProcessRunAsync - started - processRunId-{processRunId} for {processRunRawDataList.Count} licences at {DateTime.UtcNow}");
 
             await UpdateLicenceListRepo(processRunRawDataList);
@@ -74,7 +78,10 @@ public class UiProcessRunService(
             LicenceNumbers = licenceNumbers
         };
 
-        var processRunRawDataList = await GetProcessRunRawDataList(processRunId, query);
+        var processRunRawDataList = await GetProcessRunRawDataList(
+            processRunId,
+            query,
+            includeNotScraped: true);
         await UpdateLicenceListRepo(processRunRawDataList);
         
         stopwatch.Stop();
@@ -85,14 +92,18 @@ public class UiProcessRunService(
     
     public async Task<IReadOnlyList<OutputListDataItem>> GetProcessRunRawDataList(
         int processRunId,
-        ProcessRunQuery query)
+        ProcessRunQuery query,
+        bool includeNotScraped = false)
     {
         var verificationsBySectionTask =
             abstractionLicenceOutputService.GetVerificationLookupsBySectionNameAsync(processRunId);
         var licenceNumberFlagReasonsTask =
             abstractionLicenceOutputService.GetLicenceNumberFlagReasonsAsync(processRunId);
         
-        var licences = await abstractionLicenceOutputService.GetLicencesSearchAsync(processRunId, query);
+        var licences = await abstractionLicenceOutputService.GetLicencesSearchAsync(
+            processRunId,
+            query,
+            includeNotScraped);
         var licenceSets =
             await abstractionLicenceOutputService.GetLicenceSetsAsync(processRunId, licences);
         
@@ -100,7 +111,8 @@ public class UiProcessRunService(
         var licenceNumberFlagReasons = await licenceNumberFlagReasonsTask;
         
         var paginationOutputLines = licences
-            .Where(licence => licence.Status == ScrapeStatus.Ok)
+            .Where(licence => licence.Status == ScrapeStatus.Ok
+                || (includeNotScraped && licence.Status == ScrapeStatus.NotScraped))
             .Select(licence => JsOutputHelper.ToOutputLine(
                 licence,
                 licenceSets))
@@ -164,7 +176,7 @@ public class UiProcessRunService(
                 catch (Exception exception) when (attempt < maxRetries)
                 {
                     ConsoleHelper.WriteLine(
-                        $"DataRefresh - ERROR - Exception on update - {exception.Message} on count of  {processedCount} data items processed");
+                        $"DataRefresh - ERROR - Exception on update - {exception.Message} on count of {processedCount} data items processed");
 
                     attempt++;
 
@@ -172,12 +184,16 @@ public class UiProcessRunService(
                         Math.Pow(2, attempt));
 
                     await Task.Delay(
-                        delay);
+                        delay,
+                        timeProvider ?? TimeProvider.System);
                 }
                 catch (Exception exception)
                 {
-                       ConsoleHelper.WriteLine(
-                        $"DataRefresh - ERROR - Final Exception on update - {exception.Message} on count of  {processedCount} data items processed");
+                    ConsoleHelper.WriteLine(
+                        $"DataRefresh - ERROR - Final Exception on update - {exception.Message} on count of {processedCount} data items processed");
+
+                    // Retries are used up, so fail the refresh instead of looping or reporting it complete
+                    throw;
                 }
             }
         }

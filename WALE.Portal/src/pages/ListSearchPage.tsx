@@ -69,7 +69,8 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
         sortField: '',
         sortAscending: true,
         licenceNumbers: [],
-        verificationSections: undefined
+        verificationSections: undefined,
+        scrapeStatus: undefined
     });
     const [outputList, setOutputList] = useState<OutputListDataItem[]>([]);
     const [cumulativeFilterCounts, setCumulativeFilterCounts] = useState<CumulativeFilterCounts | undefined>(undefined);
@@ -123,6 +124,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                 currentQuery.linkedLicencesType +
                 currentQuery.verificationType +
                 currentQuery.verificationSections +
+                currentQuery.scrapeStatus +
             currentQuery.sortField +
             currentQuery.sortAscending;
 
@@ -160,7 +162,8 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                 currentQuery.sortField,
                 currentQuery.sortAscending,
                 currentQuery.licenceNumbers,
-                currentQuery.verificationSections
+                currentQuery.verificationSections,
+                currentQuery.scrapeStatus
             );
 
             setOutputList(listDataItems.records);
@@ -242,6 +245,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                     undefined,
                     undefined,
                     [licenceNumber],
+                    undefined,
                     undefined
                 ).then(result => {
                     const resolvedItem = result.records?.find(item => item.fileId === fileId);
@@ -306,6 +310,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                             undefined,
                             undefined,
                             [licenceNumber],
+                            undefined,
                             undefined
                         ).then(result => {
                             const resolvedItem = result.records?.find(item => item.fileId === modal.fileId);
@@ -411,6 +416,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                                 setPageNumber={setPageNumber}
                                 showSingles={showSingles}
                                 onToggleSingles={setShowSingles}
+                                showScrapeStatusFilter
                             />
                        </thead>
                         <tbody>

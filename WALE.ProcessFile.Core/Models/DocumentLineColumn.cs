@@ -18,11 +18,56 @@ public class DocumentLineColumn
     {
         get
         {
-            return Words.Count == 0 ?
-                string.Empty
-                : string.Join(' ', Words.Select(column => column.Text));
+            var words = Words;
+
+            // Read many thousands of times per document, so avoid LINQ and intermediate buffers
+            switch (words.Count)
+            {
+                case 0:
+                    return string.Empty;
+                case 1:
+                    return words[0].Text;
+            }
+
+            return string.Create(TextLength(), this, static (span, column) => column.CopyTextTo(span));
         }
     }
+
+    /// Same as Text.Length, without building the text
+    internal int TextLength()
+    {
+        var length = Math.Max(Words.Count - 1, 0);
+
+        foreach (var word in Words)
+        {
+            length += word.Text.Length;
+        }
+
+        return length;
+    }
+
+    /// Same as copying Text, without building the text. Returns its length
+    internal int CopyTextTo(Span<char> destination)
+    {
+        var position = 0;
+
+        for (var index = 0; index < Words.Count; index++)
+        {
+            if (index > 0)
+            {
+                destination[position++] = ' ';
+            }
+
+            var wordText = Words[index].Text;
+            wordText.CopyTo(destination[position..]);
+            position += wordText.Length;
+        }
+
+        return position;
+    }
+
+    /// Same as Text.Length > 0, without building the text
+    public bool HasText() => Words.Count > 1 || (Words.Count == 1 && Words[0].Text.Length > 0);
 
     private List<DocumentLineWord>? _words;
     public List<DocumentLineWord> Words
@@ -115,22 +160,28 @@ public class DocumentLineColumn
             return [];
         }
         
-        var inputTextWords = TextToWords(inputText, null);
-        var inputWordsTrimmed = FormattingHelper.TrimFormatting(inputWords.ToList());
+        var inputTextWords = inputText.Split(' ');
 
-        // The following 2 should reflect each other
-        var inputWordsCopy = inputWords.ToList();
-        var inputWordsTrimmedCopy = inputWordsTrimmed.ToList();
+        // Punctuation is only trimmed from the outside of the first and last words
+        var inputWordsTrimmed = inputWords
+            .Select(word => word == inputWords[0] || word == inputWords[^1]
+                ? FormattingHelper.TrimFormatting(word.Text, word == inputWords[0], word == inputWords[^1])!
+                : word.Text)
+            .ToArray();
+
+        // Where to look from, being the word after the last one found
+        var startIndex = 0;
         
         var outputWords = new List<DocumentLineWord>();
         
-        foreach (var inputTextWord in inputTextWords)
+        for (var index = 0; index < inputTextWords.Length; index++)
         {
-            var isFirstWord = inputTextWords[0] == inputTextWord;
-            var isLastWord = inputTextWords.Last() == inputTextWord;
+            var isFirstWord = index == 0;
+            var isLastWord = index == inputTextWords.Length - 1;
+            var inputTextWord = inputTextWords[index].Trim();
 
             var inputTextWordTrimmedText = FormattingHelper.TrimFormatting(
-                inputTextWord.Text,
+                inputTextWord,
                 isFirstWord,
                 isLastWord);
 
@@ -139,8 +190,8 @@ public class DocumentLineColumn
                 continue;
             }
 
-            var position = inputWordsTrimmedCopy.FindIndex(lw =>
-                lw.Text.Contains(inputTextWordTrimmedText, StringComparison.OrdinalIgnoreCase));
+            var position = Array.FindIndex(inputWordsTrimmed, startIndex, text =>
+                text.Contains(inputTextWordTrimmedText, StringComparison.OrdinalIgnoreCase));
                 
             if (position == -1)
             {
@@ -154,13 +205,14 @@ public class DocumentLineColumn
             }
 
             // Use the none punctuation fixed versions from now
-            var startPos = inputWordsCopy[position].Text.IndexOf(inputTextWord.Text, StringComparison.OrdinalIgnoreCase);
+            var startPos = inputWords[position].Text.IndexOf(inputTextWord, StringComparison.OrdinalIgnoreCase);
 
             if (startPos == -1)
             {
-                position = inputWordsCopy.FindIndex(
-                    lw => lw.Text.StartsWith(inputTextWord.Text, StringComparison.OrdinalIgnoreCase)
-                          || lw.Text.EndsWith(inputTextWord.Text, StringComparison.OrdinalIgnoreCase));
+                position = inputWords.FindIndex(
+                    startIndex,
+                    lw => lw.Text.StartsWith(inputTextWord, StringComparison.OrdinalIgnoreCase)
+                          || lw.Text.EndsWith(inputTextWord, StringComparison.OrdinalIgnoreCase));
 
                 if (position == -1)
                 {
@@ -172,7 +224,7 @@ public class DocumentLineColumn
                     throw new Exception("Issue (1) with difference between punctuation and none-punctuation versions");
                 }
 
-                startPos = inputWordsCopy[position].Text.IndexOf(inputTextWord.Text, StringComparison.OrdinalIgnoreCase);
+                startPos = inputWords[position].Text.IndexOf(inputTextWord, StringComparison.OrdinalIgnoreCase);
 
                 if (startPos == -1)
                 {
@@ -185,22 +237,18 @@ public class DocumentLineColumn
                 }
             }
             
-            var substring = inputWordsCopy[position].Text.Substring(startPos, inputTextWord.Text.Length);
-
-            var inputWordsCopyClone = inputWordsCopy[position].Clone();
-            inputWordsCopyClone.Text = substring;
+            var outputWord = inputWords[position].Clone();
+            outputWord.Text = outputWord.Text.Substring(startPos, inputTextWord.Length);
             
-            outputWords.Add(inputWordsCopyClone);
-            
-            inputWordsCopy = inputWordsCopy.Slice(position + 1, inputWordsCopy.Count - position - 1);
-            inputWordsTrimmedCopy = inputWordsTrimmedCopy.Slice(position + 1, inputWordsTrimmedCopy.Count - position - 1);
+            outputWords.Add(outputWord);
+            startIndex = position + 1;
         }
-
-        var outputWordsText = string.Join(' ', outputWords.Select(w => w.Text));
-        var outputWordsTextTrimmed = FormattingHelper.TrimFormatting(outputWordsText, true, true);
 
         if (throwIfMissing)
         {
+            var outputWordsText = string.Join(' ', outputWords.Select(w => w.Text));
+            var outputWordsTextTrimmed = FormattingHelper.TrimFormatting(outputWordsText, true, true);
+
             System.Diagnostics.Debug.Assert(
                 inputTextTrimmed.Equals(outputWordsTextTrimmed, StringComparison.OrdinalIgnoreCase),
                 $"Words are different between;\n\n(Input)  - {inputText}\n(Output) - {outputWordsTextTrimmed}");

@@ -1,3 +1,4 @@
+using WALE.ProcessFile.Core.Enums;
 using WRADI.Core.AbstractionLicence.Models;
 
 namespace WRADI.DocumentType.AbstractionLicence.Models;
@@ -47,6 +48,8 @@ public class IntermediateOutputLicence
     public bool MeansFound;
     
     public string? Status;
+
+    public ScrapeStatus ScrapeStatus;
     
     public LinkedLicence[]? LinkedLicences;
     

@@ -77,8 +77,9 @@ public static class AggregateHelper
             containsLegalText,
             reasonPerspective);
 
-        var hasMoreLinkedLicences =
-            reasons.Any(reason => reason.Name == AggregateDifferenceName.AdditionalLinkedLicences);
+        // From a view's perspective, additional means that the view has more, rather than the source aggregate
+        var hasMoreLinkedLicences = reasonPerspective == ReasonPerspective.Aggregate
+            && reasons.Any(reason => reason.Name == AggregateDifferenceName.AdditionalLinkedLicences);
 
         if (!containsLegalText && hasMoreLinkedLicences)
         {
@@ -122,6 +123,10 @@ public static class AggregateHelper
         
         var isFromAggregatePerspective = reasonPerspective == ReasonPerspective.Aggregate;
 
+        var onlyInOtherName = isFromAggregatePerspective
+            ? AggregateDifferenceName.MissingLinkedLicences
+            : AggregateDifferenceName.AdditionalLinkedLicences;
+
         var allSourceLicenceNumbers = AllLicenceNumbers(sourceAggregate);
         var allOtherLicenceNumbers = AllLicenceNumbers(otherAggregate);
         
@@ -163,7 +168,7 @@ public static class AggregateHelper
                 var isMultiple = Math.Abs(diff) != 1;
 
                 reasons.Add(AggregateDifference.Create(
-                    AggregateDifferenceName.MissingLinkedLicences,
+                    onlyInOtherName,
                     isMultiple
                         ? $"{{0}} is missing {Math.Abs(diff)} licences ({missingStr}) that are in {{1}}"
                         : $"{{0}} is missing {Math.Abs(diff)} licence ({missingStr}) that is in {{1}}",
@@ -224,7 +229,7 @@ public static class AggregateHelper
                 else
                 {
                     reasons.Add(AggregateDifference.Create(
-                        AggregateDifferenceName.MissingLinkedLicences,
+                        onlyInOtherName,
                         $"View {otherAggregate.Id} contains {otherLinkedLicence} not present in the aggregate"));
                 }
             }
@@ -470,7 +475,7 @@ public static class AggregateHelper
         }
 
         var percentageLikeness = 100;
-        
+
         foreach (var reason in uniqueReasons)
         {
             percentageLikeness -= reason.Name switch
@@ -506,7 +511,7 @@ public static class AggregateHelper
             };
         }
         
-        return (percentageLikeness, uniqueReasons);
+        return (percentageLikeness, AggregateDifference.InOrderOfImportance(uniqueReasons));
     }
     
     public const string OtherViewKey = "Other";
@@ -664,7 +669,7 @@ public static class AggregateHelper
                     $"{aggregate.Id} is a superset of its views"));*/
             }
             
-            returnDiscrepancy.Reasons = groupedNewReasons.ToArray();
+            returnDiscrepancy.Reasons = AggregateDifference.InOrderOfImportance(groupedNewReasons);
         }
 
         return returnDiscrepancy;
@@ -846,10 +851,14 @@ public static class AggregateHelper
             var hasMoreLicences = otherAggregateSetLicenceIds.Count > aggregateLinkedLicenceIds.Count;
             
             var sameCombinedValue = FloatingEqualTo(combinedValueOfOthers, aggregate.GetCombinedLimitValue());
+
+            // A more recently issued aggregate wins, even over one with more linked licences
+            var isOlder = otherAggregate.IssueDate < aggregate.IssueDate;
             
             if (!notFound
                 && hasMoreLicences
-                && sameCombinedValue)
+                && sameCombinedValue
+                && !isOlder)
             {
                 returnList.Add(otherAggregate);
             }

@@ -1,9 +1,6 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using WALE.Api.Areas.Extractor.Controllers.Models;
-using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
-using WALE.ProcessFile.Core.Models;
 using WALE.ProcessFile.Core.Models.NoOcrService;
 
 namespace WALE.Api.Areas.Extractor.Controllers;
@@ -56,10 +53,6 @@ public class NoOcrController(
     public async Task<ActionResult> SaveNoOcrPagesMetadataAsync(
         [FromBody] SaveNoOcrPageTextLinesRequest request)
     {
-        var pagesMetadata = JsonSerializer.Deserialize<List<Dictionary<string, object>>>(
-            request.pageLines!,
-            JsonHelper.GetSerializerOptions())!;
-        
         await cacheService.SaveNoOcrPagesMetadataAsync(
             new NoOcrServiceMetadataCacheRequest
             {
@@ -67,7 +60,7 @@ public class NoOcrController(
                 NoOcrServiceName = request.noOcrServiceName,
                 ProcessRunId = request.processRunId
             },
-            pagesMetadata);
+            request.pageLines!);
 
         return Ok();
     }
@@ -76,12 +69,8 @@ public class NoOcrController(
     public async Task<ActionResult> SaveAllPagesTextAsync(
         [FromBody] SaveAllPagesTextRequest request)
     {
-        var documentLines = JsonSerializer.Deserialize<List<DocumentLine>>(
-            request.documentLines!,
-            JsonHelper.GetSerializerOptions())!;
-        
         await outputService.SaveAllPagesTextAsync(
-            documentLines,
+            request.documentLines!,
             request.fileId,
             request.noOcrServiceName!,
             request.processRunId);
@@ -93,10 +82,6 @@ public class NoOcrController(
     public async Task<ActionResult> SaveNoOcrImagesMetadataAsync(
         [FromBody] SaveNoOcrImagesMetadataRequest request)
     {
-        var imagesMetadata = JsonSerializer.Deserialize<ImageMetadata>(
-            request.imagesMetadata!,
-            JsonHelper.GetSerializerOptions())!;
-        
         await cacheService.SaveNoOcrImagesMetadataAsync(
             new NoOcrServiceMetadataCacheRequest
             {
@@ -104,7 +89,7 @@ public class NoOcrController(
                 NoOcrServiceName = request.noOcrServiceName,
                 ProcessRunId = request.processRunId
             },
-            imagesMetadata);
+            request.imagesMetadata!);
 
         return Ok();
     }

@@ -48,12 +48,9 @@ public class DocumentLineWord
     
     public DocumentLineWord Clone()
     {
-        // TODO replace with a source generator
-        
-        var cloned = new DocumentLineWord(Text, OcrConfidence, Coordinates.Clone(), HandwrittenOrTyped)
-        {
-            Autocorrected = Autocorrected
-        };
+        // Copies the fields as they are, as the text has already been trimmed and checked
+        var cloned = (DocumentLineWord)MemberwiseClone();
+        cloned.Coordinates = Coordinates.Clone();
 
         return cloned;
     }

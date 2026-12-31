@@ -1,4 +1,6 @@
+using System.Text.Json;
 using WALE.ProcessFile.Core.Enums;
+using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Models;
 
 namespace WALE.ProcessFile.Core.Interfaces;
@@ -40,6 +42,11 @@ public interface IOutputService
 
     public Task SaveMatchAsync(int matchesResultId, string? labelName, string? labelGroupName, LabelGroupResult data);
 
+    /// The string overloads on this interface take JSON that is already in the form it is stored in. Going via
+    /// the type is slower, and drops what can't be deserialised, such as LabelGroupResult.Confidence.
+    public Task SaveMatchAsync(int matchesResultId, string? labelName, string? labelGroupName, string data) =>
+        SaveMatchAsync(matchesResultId, labelName, labelGroupName, Deserialize<LabelGroupResult>(data));
+
     public Task<int> SaveStubMatchesResultAsync(string filename, Guid fileId, int processRunId, bool isUpdate = false);
     
     public Task<int> SaveErrorMatchesResultAsync(
@@ -51,6 +58,15 @@ public interface IOutputService
         ScrapeStatus status = ScrapeStatus.Error);
     
     public Task<int> SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate);
+
+    public Task<int> SaveMatchResultAsync(string matchesResult, Guid fileId, int processRunId, bool isUpdate) =>
+        SaveMatchResultAsync(Deserialize<MatchesResult>(matchesResult), fileId, processRunId, isUpdate);
+
+    /// Also saves each match to its own row, without the matches having to be sent or serialised again.
+    public Task<int> SaveMatchResultWithMatchesAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate);
+
+    public Task<int> SaveMatchResultWithMatchesAsync(string matchesResult, Guid fileId, int processRunId, bool isUpdate) =>
+        SaveMatchResultWithMatchesAsync(Deserialize<MatchesResult>(matchesResult), fileId, processRunId, isUpdate);
 
     public Task<int> SavePageScreenshotAsync(
         PdfDocument pdfDocument,
@@ -71,6 +87,14 @@ public interface IOutputService
         Guid fileId,
         string noOcrServiceName,
         int processRunId);
+
+    public Task SaveAllPagesTextAsync(
+        string documentLines,
+        Guid fileId,
+        string noOcrServiceName,
+        int processRunId) =>
+        SaveAllPagesTextAsync(
+            Deserialize<List<DocumentLine>>(documentLines), fileId, noOcrServiceName, processRunId);
 
     Task<List<ProcessRun>> GetProcessRunsAsync();
 
@@ -116,4 +140,7 @@ public interface IOutputService
     Task<List<string>> GetProcessRunFilesWithNoResultAsync(int processRunId);
 
     Task<ProcessRunFileCounts> GetProcessRunFileCountsAsync(int processRunId);
+
+    private static T Deserialize<T>(string json) =>
+        JsonSerializer.Deserialize<T>(json, JsonHelper.GetSerializerOptions())!;
 }

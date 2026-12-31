@@ -1,6 +1,7 @@
 import type {OutputListDataItem} from "../api/generated/apiClient.ts";
 import LicenceSetsListItem from "./LicenceSetsListItem";
 import {getLicenceSetTypeClass} from "../utils/licenceSetTypeUtils.ts";
+import {hasReport} from "../utils/licenceReports.ts";
 
 interface LicenceSetsListProps {
     item: OutputListDataItem;
@@ -28,7 +29,7 @@ export function LicenceSetsList({item, onOpenLicenceSetReport, showSingles}: Lic
                 licenceSet={ls}
                 fileId={item.fileId}
                 licenceId={item.licenceId}
-                matchesResultId={item.matchesResultId}
+                matchesResultId={hasReport(item) ? item.matchesResultId : undefined}
                 onOpenLicenceSetReport={onOpenLicenceSetReport}
             />
         ))}

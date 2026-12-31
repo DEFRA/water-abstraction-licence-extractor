@@ -37,7 +37,8 @@ export function LicenceSetsListItem({fileId, licenceId, matchesResultId, licence
     return (
         <li className={licenceSetType}>
             <span className='lsId' title={licenceSetId + " " + licenceSetType}>
-                <a
+                {/* The set report opens from a scraped document, which a licence that was not scraped has none of */}
+                {!matchesResultId ? <span style={{color}}>{shortLicenceSetId}</span> : <a
                     style={{color}}
                     href="#"
                     onClick={(e) => {
@@ -45,7 +46,7 @@ export function LicenceSetsListItem({fileId, licenceId, matchesResultId, licence
                         onOpenLicenceSetReport(fileId!, licenceId!, matchesResultId!, licenceSetId!);
                     }}>
                     {shortLicenceSetId}
-                </a>
+                </a>}
             </span>
         </li>);
 }

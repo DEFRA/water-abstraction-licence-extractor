@@ -114,35 +114,17 @@ public class PdfDataExtractorService(
 
     public async Task SaveMatchResultAsync(MatchesResult matchesResult, Guid fileId, int processRunId, bool isUpdate)
     {
-        var matchResultId = await outputService.SaveMatchResultAsync(
+        var dtStart = DateTime.Now;
+
+        matchesResult.MatchesResultId = await outputService.SaveMatchResultWithMatchesAsync(
             matchesResult,
             fileId,
             processRunId,
             isUpdate);
 
-        matchesResult.MatchesResultId = matchResultId;
-        var dtStartSaveMatches = DateTime.Now;
-
-        if (matchesResult.Matches == null)
-        {
-            return;
-        }
-
-        var matches = matchesResult.Matches
-            .Select(match => new MatchToSave
-            {
-                MatchesResultId = matchResultId,
-                LabelName = match.MatchedLabelName,
-                LabelGroupName = match.LabelGroupName,
-                Data = match
-            })
-            .ToList();
-
-        await outputService.SaveMatchesAsync(matches);
-
-        var saveDuration = (DateTime.Now - dtStartSaveMatches).TotalMilliseconds;
+        var saveDuration = (DateTime.Now - dtStart).TotalMilliseconds;
         ConsoleHelper.WriteLine(
-            $"INFO - {nameof(PdfDataExtractorService)} - Saved {matches.Count} matches {fileId} in {saveDuration}ms at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            $"INFO - {nameof(PdfDataExtractorService)} - Saved result with {matchesResult.Matches?.Count ?? 0} matches {fileId} in {saveDuration}ms at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     }
 
     private async Task<(bool ShouldStopExecution, MatchesResult? Item)> CheckExclusiveAccess(
@@ -303,7 +285,7 @@ public class PdfDataExtractorService(
         var dtStart = DateTime.Now;
         var additionalInformationStore = new Dictionary<string, object?>();
         
-        var pdfDocument = await noOcrDataExtractorService.GetPdfDocumentAsync(
+        var (pdfDocument, exception) = await noOcrDataExtractorService.GetPdfDocumentAsync(
             pdfFileName,
             fileId,
             outputService,
@@ -316,8 +298,8 @@ public class PdfDataExtractorService(
 
         if (pdfDocument == null)
         {
-            returnResult.ErrorMessage = "Could not open pdf document";
-            ConsoleHelper.WriteLine($"ERROR - {nameof(PdfDataExtractorService)} - Could not open pdf document '{pdfFileName}'");
+            returnResult.ErrorMessage = $"Could not open pdf document - {exception.Message}";
+            ConsoleHelper.WriteLine($"ERROR - {nameof(PdfDataExtractorService)} - Could not open pdf document '{pdfFileName}' - {exception}");
             
             return returnResult;
         }
@@ -472,7 +454,7 @@ public class PdfDataExtractorService(
             return returnResult;
         }
         
-        var allImagesInDocument = await cacheService.GetImagesAsync(
+        var allImagesInDocument = pdfDocument.Images ?? await cacheService.GetImagesAsync(
             new OcrServiceImageDataCacheRequest
             {
                 FileId = fileId,
@@ -1283,7 +1265,12 @@ public class PdfDataExtractorService(
         var joinedLines = lines != null ? string.Join(',', lines.Select(line => line.Text)) : null;
         var documentLineService = lines != null ? new DocumentLineService(lines) : null;
 
-        var labelPositionIndex = BuildLabelPositionIndex(wrappedLines, labelLookups);
+        var labelPositionIndexNeeded = labelLookups.Any(labelLookup =>
+            labelLookup.Labels.Any(label => label.BoundSameLineWalkByOtherLabelPositions));
+
+        var labelPositionIndex = labelPositionIndexNeeded
+            ? BuildLabelPositionIndex(wrappedLines, labelLookups)
+            : null;
 
         foreach (var (labelGroupName, labels) in labelLookups)
         {
@@ -1334,6 +1321,9 @@ public class PdfDataExtractorService(
                             documentLineService,
                             additionalInformationStore,
                             labelPositionIndex);
+
+                    // Earlier matches can share their words with the document's lines, and this can change them
+                    DocumentLineWrapped.DropTextCache(wrappedLines);
                 }
                 
                 if (labelIsInDocumentLines && labelGroupMatchResult.Count == 0)

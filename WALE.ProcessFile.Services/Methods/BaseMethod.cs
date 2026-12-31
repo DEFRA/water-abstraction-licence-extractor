@@ -222,37 +222,31 @@ public static class BaseMethod
         }
         
         return lines
-            .Where(line => possibilities
-                .Any(possibility =>
-                {
-                    var possibilityText = possibility.Text;
-                    var possibilityTextWithSpaceInfront = $" {possibility.Text}";
+            .Where(line =>
+            {
+                var lineText = line.Text;
 
-                    var startWith = line.Text.StartsWith(possibilityText, StringComparison.OrdinalIgnoreCase);
-                    
-                    return possibility.LineMustStartWith
-                        ? line.Text.StartsWith(possibilityText, StringComparison.OrdinalIgnoreCase)
-                        : startWith ||
-                            line.Text.Contains(possibilityTextWithSpaceInfront, StringComparison.OrdinalIgnoreCase);
-                }))
+                return possibilities.Any(possibility =>
+                    lineText.StartsWith(possibility.Text, StringComparison.OrdinalIgnoreCase)
+                    || (!possibility.LineMustStartWith
+                        && lineText.Contains($" {possibility.Text}", StringComparison.OrdinalIgnoreCase)));
+            })
             .Select(line =>
             {
+                var lineText = line.Text;
+
                 var possibility = possibilities
                     .First(possibility => possibility.LineMustStartWith
-                        ? line.Text.StartsWith(possibility.Text, StringComparison.OrdinalIgnoreCase)
-                        : line.Text.Contains(possibility.Text, StringComparison.OrdinalIgnoreCase));
+                        ? lineText.StartsWith(possibility.Text, StringComparison.OrdinalIgnoreCase)
+                        : lineText.Contains(possibility.Text, StringComparison.OrdinalIgnoreCase));
 
                 var possibilityWords = line.Columns
                     .SelectMany(c => c.Words)
                     .ToList();
                 
                 possibilityWords = DocumentLineColumn.FilterWordsFromText(possibilityWords, possibility.Text);
-                
-                var clonedLine = line.Clone();
-                clonedLine.Columns.Clear();
-                clonedLine.Columns.Add(new DocumentLineColumn(possibilityWords));
 
-                return clonedLine;
+                return line.Clone([new DocumentLineColumn(possibilityWords)]);
             })
             .ToList();
     }
@@ -356,8 +350,10 @@ public static class BaseMethod
 
         foreach (var line in lines)
         {
+            var lineText = line.Text;
+
             var possiblityFound = request.label.Possibilities.Any(possibility =>
-                MatchesPossibility(line.Text, possibility));
+                MatchesPossibility(lineText, possibility));
 
             if (!possiblityFound)
             {
@@ -369,7 +365,7 @@ public static class BaseMethod
                 .ToList();
             
             var possibilities = request.label.Possibilities
-                .Where(possibility => MatchesPossibility(line.Text, possibility))
+                .Where(possibility => MatchesPossibility(lineText, possibility))
                 .ToList();
 
             if (request.label.MultipleMatchBehaviour
@@ -386,11 +382,7 @@ public static class BaseMethod
                 var filteredPossibilityWords =
                     DocumentLineColumn.FilterWordsFromText(possibilityWords, possibility.Text);
 
-                var clonedLine = line.Clone();
-                clonedLine.Columns.Clear();
-                clonedLine.Columns.Add(new DocumentLineColumn(filteredPossibilityWords));
-
-                matches.Add(clonedLine);
+                matches.Add(line.Clone([new DocumentLineColumn(filteredPossibilityWords)]));
             }
 
             return (true, matches);
@@ -436,9 +428,7 @@ public static class BaseMethod
                 
                 possibilityWords = DocumentLineColumn.FilterWordsFromText(possibilityWords, possibility.Text);
                 
-                var clonedLine = result.Text!.First().Clone();
-                clonedLine.Columns.Clear();
-                clonedLine.Columns.Add(new DocumentLineColumn(possibilityWords));
+                var clonedLine = result.Text!.First().Clone([new DocumentLineColumn(possibilityWords)]);
                 
                 var clonedResult = result.Clone();
                 clonedResult.Text = [clonedLine];

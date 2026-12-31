@@ -20,6 +20,13 @@ public class DmsController(ICacheService cacheService) : Controller
     }
     
     [HttpGet]
+    public async Task<IActionResult> GetAllFileDataAsync()
+    {
+        var dmsFileData = await cacheService.GetAllDmsFileDataAsync();
+        return Ok(dmsFileData);
+    }
+    
+    [HttpGet]
     public async Task<IActionResult> GetFileIdsAsync()
     {
         var dmsFileIdInformation =

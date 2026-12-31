@@ -188,13 +188,8 @@ public class DatabaseCacheService(
         NoOcrServiceMetadataCacheRequest request,
         List<Dictionary<string, object>> pagesMetadata)
     {
-        var existing = await databaseReadService.GetNoOcrPagesMetadataAsync(request);
+        await DeleteIfPagesMetadataExistsAsync(request);
 
-        if (!string.IsNullOrEmpty(existing))
-        {
-            throw new Exception($"There are {existing} ocr pages metadata");
-        }
-        
         var data = new Dictionary<string, object>
         {
             { "pages", pagesMetadata },
@@ -207,7 +202,29 @@ public class DatabaseCacheService(
         return data;
     }
 
-    public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)
+    public async Task SaveNoOcrPagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, string pagesMetadata)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pagesMetadata);
+        await DeleteIfPagesMetadataExistsAsync(request);
+
+        // The same as the other overload stores, with the pages put in as they are
+        var dataStr = $$"""{"pages":{{pagesMetadata}},"allTextFilename":"pages-all.txt"}""";
+        await databaseWriteService.SaveNoOcrPagesMetadata(request, dataStr, request.ProcessRunId);
+    }
+
+    private Task DeleteIfPagesMetadataExistsAsync(NoOcrServiceMetadataCacheRequest request)
+    {
+        return databaseWriteService.DeleteNoOcrPagesMetadataAsync(request);
+    }
+
+    public Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)
+    {
+        return SaveNoOcrImagesMetadataAsync(
+            request,
+            JsonSerializer.Serialize(imagesMetadata, JsonHelper.GetSerializerOptions()));
+    }
+
+    public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, string imagesMetadata)
     {
         var existing = await databaseReadService.GetNoOcrImagesMetadata(request);
 
@@ -216,8 +233,7 @@ public class DatabaseCacheService(
             return;
         }
         
-        var imagesMetadataStr = JsonSerializer.Serialize(imagesMetadata, JsonHelper.GetSerializerOptions());
-        await databaseWriteService.SaveNoOcrImagesMetadata(request, imagesMetadataStr, request.ProcessRunId);
+        await databaseWriteService.SaveNoOcrImagesMetadata(request, imagesMetadata, request.ProcessRunId);
     }
 
     public async Task<Dictionary<int, string>> SaveNoOcrPagesTextLinesAsync(
@@ -281,12 +297,26 @@ public class DatabaseCacheService(
     
     public Task SaveTemporaryOcrImageTextAsync(OcrServiceImageTextCacheRequest request, List<LineAndWords> pageLines)
     {
-        return databaseWriteService.SaveTemporaryOcrImageTextAsync(request, JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()), request.ProcessRunId); // TODO
+        return SaveTemporaryOcrImageTextAsync(
+            request,
+            JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()));
+    }
+
+    public Task SaveTemporaryOcrImageTextAsync(OcrServiceImageTextCacheRequest request, string pageLines)
+    {
+        return databaseWriteService.SaveTemporaryOcrImageTextAsync(request, pageLines, request.ProcessRunId);
     }
     
     public Task SaveTemporaryOcrScreenshotTextAsync(OcrServiceImageTextCacheRequest request, List<LineAndWords> pageLines)
     {
-        return databaseWriteService.SaveTemporaryOcrScreenshotTextAsync(request, JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()), request.ProcessRunId);
+        return SaveTemporaryOcrScreenshotTextAsync(
+            request,
+            JsonSerializer.Serialize(pageLines, JsonHelper.GetSerializerOptions()));
+    }
+
+    public Task SaveTemporaryOcrScreenshotTextAsync(OcrServiceImageTextCacheRequest request, string pageLines)
+    {
+        return databaseWriteService.SaveTemporaryOcrScreenshotTextAsync(request, pageLines, request.ProcessRunId);
     }
 
     public Task<MetadataCollection?> GetMetadataAsync(
@@ -355,6 +385,11 @@ public class DatabaseCacheService(
     {
         return databaseReadService.GetDmsFileDataAsync(licenceNumber);
     }
+
+    public async Task<Dictionary<string, DmsFileData>?> GetAllDmsFileDataAsync()
+    {
+        return await databaseReadService.GetAllDmsFileDataAsync();
+    }
     
     public async Task<MetadataCollection?> FilletDocumentAsync(
         string? pdfFileName,
@@ -365,6 +400,15 @@ public class DatabaseCacheService(
         INoOcrPdfDocumentService noOcrPdfDocumentService,
         INoOcrAlternativePdfDocumentService noOcrAlternativePdfDocumentService)
     {
+        // Already filleted - going through GetPdfDocumentAsync would read and lay out the whole
+        // document, only for the caller to do the same again with what is returned here.
+        var existingMetadata = await GetMetadataAsync(fileId, noOcrDataExtractorService.Name, processRunId);
+
+        if (existingMetadata is { PagesMetadata: not null, AllDocumentLines: not null })
+        {
+            return existingMetadata;
+        }
+
         await noOcrDataExtractorService.GetPdfDocumentAsync(
             pdfFileName!,
             fileId,

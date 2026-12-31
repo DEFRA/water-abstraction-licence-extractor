@@ -133,6 +133,9 @@ static void ConfigureServices(IServiceCollection services, IConfigurationRoot co
 
     awsSqsAccessKey = string.IsNullOrEmpty(awsSqsAccessKey) ? awsAccessKey : awsSqsAccessKey;
     
+    // Nothing here reads the match table, and matches_result holds the same data, so writing it can be turned off
+    var saveToMatchTable = config.GetValue<bool?>("SaveToMatchTable") ?? false;
+
     services
         .AddPostgreSqlServices(dbHost, dbPort, dbDatabaseName, dbUsername, dbPassword)
         .AddAbstractionLicencePostgreSqlServices()
@@ -156,7 +159,8 @@ static void ConfigureServices(IServiceCollection services, IConfigurationRoot co
             awsSqsAccessKey,
             awsSqsSecretKey,
             awsSqsSessionToken)
-        .AddTransient<IOutputService, DatabaseOutputService>()
+        .AddTransient<IOutputService>(provider =>
+            ActivatorUtilities.CreateInstance<DatabaseOutputService>(provider, saveToMatchTable))
         .AddTransient<IAbstractionLicenceOutputService, DatabaseAbstractionLicenceOutputService>()
         .AddTransient<ICacheService, DatabaseCacheService>()
         .AddTransient<IDocumentTextService, DocumentTextService>()

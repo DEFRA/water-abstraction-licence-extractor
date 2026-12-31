@@ -27,17 +27,15 @@ public partial class AbstractionLicenceNumber(
 
     private static Dictionary<string, List<LicenceIndexEntry>> BuildIndex(List<NaldLicence> licences)
     {
-        var index = new Dictionary<string, List<LicenceIndexEntry>>();
+        var index = new Dictionary<string, List<LicenceIndexEntry>>(licences.Count);
 
         foreach (var licence in licences)
         {
             var normalizedKey = NormalizeLicenceNumber(licence.LicenceNumber);
-            var segments = ExtractSegments(licence.LicenceNumber);
 
             var entry = new LicenceIndexEntry
             {
-                NaldLicence = licence,
-                Segments = segments
+                NaldLicence = licence
             };
 
             if (!index.TryGetValue(normalizedKey, out var entries))
@@ -53,7 +51,23 @@ public partial class AbstractionLicenceNumber(
     }
 
     public static string NormalizeLicenceNumber(string licenceNumber)
-        => new(licenceNumber.Where(c => char.IsLetterOrDigit(c) && c != '0').ToArray());
+    {
+        var buffer = licenceNumber.Length <= 256
+            ? stackalloc char[licenceNumber.Length]
+            : new char[licenceNumber.Length];
+
+        var length = 0;
+
+        foreach (var character in licenceNumber)
+        {
+            if (char.IsLetterOrDigit(character) && character != '0')
+            {
+                buffer[length++] = character;
+            }
+        }
+
+        return new string(buffer[..length]);
+    }
 
     public static List<string> ExtractSegments(string licenceNumber)
     {

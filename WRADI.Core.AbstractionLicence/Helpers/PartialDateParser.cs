@@ -6,7 +6,7 @@ namespace WRADI.Core.AbstractionLicence.Helpers;
 /// Reads what it can of a date from licence text, and keeps what it could not. It does not
 /// judge the result: "31 April" is returned as read, and PartialDate.GetProblems says why it
 /// is no date.
-public static class PartialDateParser
+public static partial class PartialDateParser
 {
     private static readonly string[] MonthNames =
     [
@@ -21,13 +21,14 @@ public static class PartialDateParser
         ["jul"], ["aug"], ["sep", "sept"], ["oct"], ["nov"], ["dec"]
     ];
 
-    private static readonly Regex DayWord = new(@"^(\d{1,2})(?:st|nd|rd|th)?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(\d{1,2})(?:st|nd|rd|th)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex DayWord();
 
-    private static readonly Regex YearWord = new(@"^\d{4}$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^\d{4}$")]
+    private static partial Regex YearWord();
 
-    private static readonly Regex Ordinal = new(@"^(?:st|nd|rd|th)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:st|nd|rd|th)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Ordinal();
 
     private static readonly char[] Punctuation = [',', '.', ':', ';'];
 
@@ -44,7 +45,7 @@ public static class PartialDateParser
 
         foreach (var word in words)
         {
-            if (date.Day == null && DayWord.Match(word) is { Success: true } day)
+            if (date.Day == null && DayWord().Match(word) is { Success: true } day)
             {
                 date.Day = int.Parse(day.Groups[1].Value);
             }
@@ -52,7 +53,7 @@ public static class PartialDateParser
             {
                 date.Month = month;
             }
-            else if (date.Year == null && YearWord.IsMatch(word))
+            else if (date.Year == null && YearWord().IsMatch(word))
             {
                 date.Year = int.Parse(word);
             }
@@ -81,7 +82,7 @@ public static class PartialDateParser
                 continue;
             }
 
-            if (Ordinal.IsMatch(word) && words.Count > 0 && words[^1].All(char.IsDigit))
+            if (Ordinal().IsMatch(word) && words.Count > 0 && words[^1].All(char.IsDigit))
             {
                 words[^1] += word;
                 continue;

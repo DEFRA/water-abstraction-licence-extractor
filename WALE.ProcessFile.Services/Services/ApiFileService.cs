@@ -65,7 +65,7 @@ public class ApiFileService(HttpClient httpClient) : IFileService
             JsonHelper.GetSerializerOptions())!;
     }
 
-    public async Task<Stream?> GetFileAsStreamAsync(string filename, bool readIntoMemory)
+    public async Task<(Stream? Stream, Exception? Exception)> GetFileAsStreamAsync(string filename, bool readIntoMemory)
     {
         try
         {
@@ -75,50 +75,48 @@ public class ApiFileService(HttpClient httpClient) : IFileService
                 httpClient.GetAsync(path));
 
             response.EnsureSuccessStatusCode();
-
-            return await response.Content.ReadAsStreamAsync();
+            return (await response.Content.ReadAsStreamAsync(), null);
         }
         catch (HttpRequestException hrex)
         {
-            if (hrex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
+            if (hrex.StatusCode != HttpStatusCode.RequestEntityTooLarge)
             {
-                const int chunkSize = 5 * 1024 * 1024; // 5MB
+                return (null, hrex);
+            }
+            
+            const int chunkSize = 5 * 1024 * 1024; // 5MB
 
-                var loopBytes = -1;
-                var totalLength = 0;
+            var loopBytes = -1;
+            var totalLength = 0;
                 
-                var first = true;
-                var loopIdx = 0;
+            var first = true;
+            var loopIdx = 0;
                 
-                var documentChunks = new List<byte[]>();
+            var documentChunks = new List<byte[]>();
                 
-                while (first || loopBytes == chunkSize)
-                {
-                    first = false;
+            while (first || loopBytes == chunkSize)
+            {
+                first = false;
                     
-                    var bytes = await GetFileAsBytesAsync(filename, loopIdx++, chunkSize);
+                var bytes = await GetFileAsBytesAsync(filename, loopIdx++, chunkSize);
 
-                    loopBytes = bytes.Length;
-                    totalLength += loopBytes;
+                loopBytes = bytes.Length;
+                totalLength += loopBytes;
                     
-                    documentChunks.Add(bytes);                    
-                }
-
-                // One buffer rather than ByteStream over chained Concats, which reads a byte
-                // at a time through a nesting as deep as the chunk count.
-                var combined = new MemoryStream(totalLength);
-
-                foreach (var documentChunk in documentChunks)
-                {
-                    combined.Write(documentChunk, 0, documentChunk.Length);
-                }
-
-                combined.Position = 0;
-
-                return combined;
+                documentChunks.Add(bytes);                    
             }
 
-            throw;
+            // One buffer rather than ByteStream over chained Concats, which reads a byte
+            // at a time through a nesting as deep as the chunk count.
+            var combined = new MemoryStream(totalLength);
+
+            foreach (var documentChunk in documentChunks)
+            {
+                combined.Write(documentChunk, 0, documentChunk.Length);
+            }
+
+            combined.Position = 0;
+            return (combined, null);
         }
     }
     

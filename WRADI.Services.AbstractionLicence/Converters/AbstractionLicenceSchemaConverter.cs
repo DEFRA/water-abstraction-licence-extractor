@@ -3,6 +3,7 @@ using WRADI.Services.ProcessFile.RuleEngine.AbstractionLicence.Services;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
 using WALE.ProcessFile.Core.Enums;
+using WALE.ProcessFile.Core.Exceptions;
 using WALE.ProcessFile.Core.Helpers;
 using WALE.ProcessFile.Core.Interfaces;
 using WALE.ProcessFile.Core.Models;
@@ -45,6 +46,18 @@ public static class AbstractionLicenceSchemaConverter
 
         var matches = matchesResult.Matches;
         var regionCode = matchesResult.RegionCode;
+
+        if (SkippedFileHelper.WasSkipped(matchesResult))
+        {
+            return await SkippedFileHelper.ToLicenceAsync(
+                matchesResult.Filename,
+                dmsFileData!,
+                naldLicenceNumber,
+                lookupConfiguration.RegionId,
+                matchesResult.MatchesResultId,
+                processRunId,
+                naldDataLookupService);
+        }
 
         if (matches == null)
         {
@@ -1226,7 +1239,7 @@ public static class AbstractionLicenceSchemaConverter
 
                         var view = AggregateView.FromAggregate(
                             agg,
-                            reasonsExpanded.ToArray(),
+                            AggregateDifference.InOrderOfImportance(reasonsExpanded),
                             likeness);
                         
                         return (view, AggregateViewHelper.GetViewKey(agg, licence));
@@ -2195,14 +2208,23 @@ public static class AbstractionLicenceSchemaConverter
             ConsoleHelper.WriteLine(
                 $"ERROR - {nameof(AbstractionLicenceSchemaConverter)} - {dmsFileData!.FileId} had error, releasing lock. {ex}");
 
+            var scrapeStatus = ex switch
+            {
+                OcrServiceTransientException => ScrapeStatus.TransientError,
+                TooManyImagesException or TooManyPagesException => ScrapeStatus.NotScraped,
+                _ => ScrapeStatus.Error
+            };
+
             await lookupConfiguration.OutputService.SaveErrorMatchesResultAsync(
                 destinationFileName!,
                 dmsFileData.FileId,
                 processRunId,
-                ex.ToString(),
-                lookupConfiguration.UseLockExclusivity);
+                $"(Via linked licence lookup) {ex}",
+                lookupConfiguration.UseLockExclusivity,
+                scrapeStatus);
 
-            throw;
+            // Don't kill the parent licence that called it by rethrowing this error
+            return null;
         }
 
         if (relatedFileMatches.StopExecution)
@@ -5412,7 +5434,6 @@ public static class AbstractionLicenceSchemaConverter
 
         return x.Split('$');
     }
-
 
     public static async Task<List<LicenceSet>> AddAdditionalLicenceSetsAsync(
         List<IReadOnlyList<LicenceSet>> licenceSetGroups,

@@ -1,4 +1,4 @@
-using WALE.ProcessFile.Core.Models;
+using System.Text.Json;
 
 namespace WALE.Api.Areas.Extractor.Controllers.Models;
 
@@ -6,7 +6,8 @@ public class SaveMatchResultRequest
 {
     public Guid fileId { get; set; }
     
-    public MatchesResult? matches { get; set; }
+    /// A MatchesResult, kept as it was sent so that it is stored without being deserialised
+    public JsonElement matches { get; set; }
         
     public int processRunId { get; set; }
     

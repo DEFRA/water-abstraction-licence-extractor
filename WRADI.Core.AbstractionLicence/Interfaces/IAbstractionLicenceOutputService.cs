@@ -12,6 +12,11 @@ public interface IAbstractionLicenceOutputService
     public Task SaveLicenceSetAsync(LicenceSet licenceSet, int processRunId);
 
     /// <summary>
+    /// Saves each of the licence sets that the run does not already hold.
+    /// </summary>
+    public Task SaveLicenceSetsAsync(IReadOnlyList<LicenceSet> licenceSets, int processRunId);
+
+    /// <summary>
     /// Saves the licence set in place of any the run has already saved under its own id or the replaced ids.
     /// </summary>
     public Task ReplaceLicenceSetsAsync(
@@ -21,13 +26,21 @@ public interface IAbstractionLicenceOutputService
 
     public Task<int> SaveLicenceAsync(Licence licence, int processRunId);
 
+    /// <summary>
+    /// Saves licences the run does not hold yet, returning their ids in the order the licences were given.
+    /// </summary>
+    public Task<IReadOnlyList<int>> SaveLicencesAsync(IReadOnlyList<Licence> licences, int processRunId);
+
     public Task UpdateLicenceAsync(Licence licence, int licenceId, int processRunId);
     
     public Task SaveListDataAsync(List<OutputListDataItem> listData, int processRunId);
     
     Task<List<Licence>> GetLicencesAsync(int processRunId, int skip, int take);
 
-    Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery);
+    Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false);
 
     Task<Dictionary<string, LicenceSet>> GetProcessRunLicenceSetsAsync(int processRunId);
     

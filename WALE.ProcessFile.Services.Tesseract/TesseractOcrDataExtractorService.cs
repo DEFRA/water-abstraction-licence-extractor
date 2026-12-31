@@ -199,7 +199,7 @@ public class TesseractOcrDataExtractorService(
 
             if (!showDebugMessages)
             {
-                ConsoleHelper.WriteLine($"INFO - {Name} (P{pageNumber}, I{imageNumber}, {fileId}) - External process called");
+                ConsoleHelper.WriteLine($"INFO - {Name} (P{pageNumber}, I{imageNumber}, {fileId}) - External Tesseract process called");
             }
             
             var fileMode = cacheService is ApiCacheService or DatabaseCacheService ? "Database" : "File";

@@ -27,10 +27,38 @@ public class DocumentLine(
     {
         get
         {
-            return Columns.Count == 0 ?
-                string.Empty
-                : string.Join(' ', Columns.Select(column => column.Text));
+            return Columns.Count switch
+            {
+                0 => string.Empty,
+                1 => Columns[0].Text,
+                _ => JoinColumns()
+            };
         }
+    }
+
+    private string JoinColumns()
+    {
+        var length = Columns.Count - 1;
+
+        foreach (var column in Columns)
+        {
+            length += column.TextLength();
+        }
+
+        return string.Create(length, Columns, static (span, columnsToJoin) =>
+        {
+            var position = 0;
+
+            for (var index = 0; index < columnsToJoin.Count; index++)
+            {
+                if (index > 0)
+                {
+                    span[position++] = ' ';
+                }
+
+                position += columnsToJoin[index].CopyTextTo(span[position..]);
+            }
+        });
     }
 
     public int LineNumber { get; set; } = lineNumber;
@@ -71,15 +99,13 @@ public class DocumentLine(
     
     public Dictionary<string, object>? AdditionalData { get; set; }
     
-    public DocumentLine Clone(List<DocumentLineColumn> columns)
-    {
-        var cloned = Clone();
-        cloned.Columns = columns;
-        
-        return cloned;
-    }
-    
     public DocumentLine Clone()
+    {
+        return Clone(Columns.Select(c => c.Clone()).ToList());
+    }
+
+    /// Clones the line but with these columns, rather than a copy of its own
+    public DocumentLine Clone(List<DocumentLineColumn> columns)
     {
         // TODO replace with a source generator
         
@@ -87,7 +113,7 @@ public class DocumentLine(
         {
             PageNumber = PageNumber,
             LineNumber = LineNumber,
-            Columns = Columns.Select(c => c.Clone()).ToList(),
+            Columns = columns,
             Top = Top,
             Right = Right,
             Bottom = Bottom,

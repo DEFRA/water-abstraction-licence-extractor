@@ -1,3 +1,5 @@
+using WALE.ProcessFile.Core.Enums;
+
 namespace WRADI.Core.AbstractionLicence.Models.ProcessRunLicenceDisplay;
 
 public sealed class LicenceListItem
@@ -47,6 +49,8 @@ public sealed class LicenceListItem
     public bool MeansFound { get; set; }
 
     public string? Status { get; set; }
+
+    public ScrapeStatus ScrapeStatus { get; set; }
 
     public int PurposesCount { get; set; }
 

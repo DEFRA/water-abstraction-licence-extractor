@@ -35,7 +35,7 @@ public class LocalFirstFileService(string folderPath, IFileService remote, strin
             () => remote.GetFileNamesWithPrefixAsync(RemoteKey(prefix), folder));
     }
 
-    public async Task<Stream?> GetFileAsStreamAsync(string filename, bool readIntoMemory)
+    public async Task<(Stream? Stream, Exception? Exception)> GetFileAsStreamAsync(string filename, bool readIntoMemory)
     {
         await EnsureLocalCopyAsync(filename);
         return await _local.GetFileAsStreamAsync(filename, readIntoMemory);
@@ -129,9 +129,9 @@ public class LocalFirstFileService(string folderPath, IFileService remote, strin
             return;
         }
 
-        await using var source = await remote.GetFileAsStreamAsync(
+        await using var source = (await remote.GetFileAsStreamAsync(
             RemoteKey(filename),
-            readIntoMemory: false);
+            readIntoMemory: false)).Stream;
 
         if (source == null)
         {

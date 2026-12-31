@@ -262,6 +262,7 @@ public static class ReadSqlHelper
                           WHERE licence.licence_number = linked_licence.licence_number
                             AND licence.process_run_id = @ProcessRunId
                             AND licence.file_id IS NOT NULL
+                            AND licence.scrape_status = 'Ok'
                       )
                 )
                 """);
@@ -439,7 +440,8 @@ public static class ReadSqlHelper
                     OR EXISTS (
                         SELECT 1
                         FROM unnest(@EmptyFlagSections) AS known_section(section_name)
-                        WHERE NOT EXISTS (
+                        WHERE licence_list_item.scrape_status = 'Ok'
+                          AND NOT EXISTS (
                             SELECT 1
                             FROM licence_list_item_verification_section section
                             INNER JOIN licence_list_item_verification_item item

@@ -10,13 +10,15 @@ namespace WALE.ProcessFile.Services.PdfPig;
 
 public class PdfPigNoOcrPdfDocumentService : INoOcrPdfDocumentService
 {
-    public async Task<IInternalPdfDocument?> GetPdfDocumentAsync(IFileService fileService, string filename)
+    public async Task<(IInternalPdfDocument? Document, Exception? Exception)> GetPdfDocumentAsync(
+        IFileService fileService,
+        string filename)
     {
-        var fileStream = await fileService.GetFileAsStreamAsync(filename, true);
+        var (fileStream, exception) = await fileService.GetFileAsStreamAsync(filename, true);
 
         if (fileStream == null)
         {
-            return null;
+            return (null, exception);
         }
         
         var sizeBytes = fileStream.Length;
@@ -34,7 +36,7 @@ public class PdfPigNoOcrPdfDocumentService : INoOcrPdfDocumentService
             });
 
         document.AddSkiaPageFactory();
-        return new PdfPigInternalPdfDocument(document, fileStream, sizeBytes);
+        return (new PdfPigInternalPdfDocument(document, fileStream, sizeBytes), null);
     }
 
     // A partly-uploaded file reaches PdfPig as "Could not find an xref trailer", which reads as a

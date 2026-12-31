@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using WALE.ProcessFile.Core.Constants;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 using WRADI.Core.AbstractionLicence.Enums;
 using WRADI.Core.AbstractionLicence.Interfaces;
@@ -77,6 +78,7 @@ public static class JsOutputHelper
             RegionId = licence.RegionId,
             MeansFound = meansFound,
             Status = status,
+            ScrapeStatus = licence.Status,
             LinkedLicences = licence.LinkedLicences,
             LicenceSets = licenceSets,
             LicenceSetReferences = licence.LicenceSets,
@@ -135,7 +137,10 @@ public static class JsOutputHelper
             {
                 processRunId = processRunId,
                 filename = filenameNoExtension,
-                fileId = outputLine.DmsFileId!.Value,
+                // Most licences that were not scraped have no document at all
+                fileId = outputLine.ScrapeStatus == ScrapeStatus.NotScraped
+                    ? outputLine.DmsFileId ?? Guid.Empty
+                    : outputLine.DmsFileId!.Value,
                 licenceId = outputLine.LicenceId,
                 matchesResultId = outputLine.MatchesResultId,
                 licenceNumber =
@@ -158,9 +163,17 @@ public static class JsOutputHelper
                 regionId = outputLine.RegionId,
                 meansFound = outputLine.MeansFound,
                 status = outputLine.Status,
+                scrapeStatus = outputLine.ScrapeStatus,
                 linkedLicences = outputLine.LinkedLicences?.OrderBy(ll => ll.LicenceNumber).ToArray() ?? [],
                 licenceSets = itemLicenceSets
             };
+
+            // Nothing was extracted, so there is nothing to verify
+            if (outputLine.ScrapeStatus == ScrapeStatus.NotScraped)
+            {
+                listData.Add(listRow);
+                continue;
+            }
 
             foreach (var strategy in verificationOutputStrategies.Values)
             {

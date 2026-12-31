@@ -18,7 +18,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
 {
     public string Name => "PdfPig";
     
-    public async Task<PdfDocument?> GetPdfDocumentAsync(
+    public async Task<(PdfDocument? Document, Exception? Exception)> GetPdfDocumentAsync(
         string pdfFileName,
         Guid fileId,
         IOutputService outputService,
@@ -84,6 +84,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
             
             pdfDocument.PagesMetadata = metadata.PagesMetadata;
             pdfDocument.ImagesMetadata = metadata.ImageMetadata;
+            pdfDocument.Images = metadata.Images;
             
             pdfDocument.AllDocumentLines = metadata.AllDocumentLines;
             pdfDocument.DocumentLines = await GetCachedTextLinesAsync(
@@ -92,7 +93,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
                 pagesMetadata,
                 allDocumentLines);
             
-            return pdfDocument;
+            return (pdfDocument, null);
         }
         
         if (shouldFilletExternally)
@@ -100,9 +101,16 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
             throw new Exception("External filleting should have meant we don't get a none-cached entry back");
         }
 
-        if (await pdfDocument.OpenInternalDocumentAsync() == null)
+        var (document, exception) = await pdfDocument.OpenInternalDocumentAsync();
+        
+        if (document == null)
         {
-            return null;
+            if (exception != null)
+            {
+                throw exception;
+            }
+            
+            return (null, exception);
         }
 
         await PopulateImageDataAndDocumentLinesAsync(
@@ -126,7 +134,7 @@ public class PdfPigNoOcrDataExtractorService : INoOcrDataExtractorService
             cacheService);
 
         await Task.WhenAll(saveAllPagesTextTask, saveImageMetadataTask);
-        return pdfDocument;
+        return (pdfDocument, null);
     }
 
     private List<PdfPage> GetPages(

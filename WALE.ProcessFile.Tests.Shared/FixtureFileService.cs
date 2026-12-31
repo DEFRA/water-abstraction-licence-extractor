@@ -43,7 +43,7 @@ public static class FixtureFileService
 
         try
         {
-            await using var stream = await For(pdfFolder, store).GetFileAsStreamAsync(fileName, false);
+            await using var stream = (await For(pdfFolder, store).GetFileAsStreamAsync(fileName, false)).Stream;
         }
         catch (FileNotFoundException)
         {

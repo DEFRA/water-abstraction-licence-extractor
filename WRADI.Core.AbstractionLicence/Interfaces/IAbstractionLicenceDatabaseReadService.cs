@@ -8,7 +8,10 @@ namespace WRADI.Core.AbstractionLicence.Interfaces;
 
 public interface IAbstractionLicenceDatabaseReadService
 {
-    Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery query);
+    Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery query,
+        bool includeNotScraped = false);
     
     Task<List<Licence>> GetLicencesAsync(int processRunId, int skip, int take);
     

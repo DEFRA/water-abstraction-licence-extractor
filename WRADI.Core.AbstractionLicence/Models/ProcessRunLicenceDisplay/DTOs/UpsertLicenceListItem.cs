@@ -1,3 +1,5 @@
+using WALE.ProcessFile.Core.Enums;
+
 namespace WRADI.Core.AbstractionLicence.Models.ProcessRunLicenceDisplay.DTOs;
 
 public sealed class UpsertLicenceListItem
@@ -51,6 +53,8 @@ public sealed class UpsertLicenceListItem
     public bool MeansFound { get; init; }
 
     public string? Status { get; init; }
+
+    public ScrapeStatus ScrapeStatus { get; init; }
 
     public bool IsLicenceNumberFlagged { get; init; }
 

@@ -1189,7 +1189,27 @@ public static class FormattingHelper
 
     public static bool IsPageEmpty(string? input) => IsNullOrEmptyWhitespaceOrPunctuation(input);
     
-    public static bool IsLineEmpty(DocumentLine? input) => IsNullOrEmptyWhitespaceOrPunctuation(input?.Text);
+    public static bool IsLineEmpty(DocumentLine? input)
+    {
+        if (input == null)
+        {
+            return true;
+        }
+
+        // Words are only ever joined by spaces, so checking each one avoids building the line's text
+        foreach (var column in input.Columns)
+        {
+            foreach (var word in column.Words)
+            {
+                if (!IsNullOrEmptyWhitespaceOrPunctuation(word.Text))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
 
     public static bool IsNullOrEmptyWhitespaceOrPunctuation(string? input)
     {

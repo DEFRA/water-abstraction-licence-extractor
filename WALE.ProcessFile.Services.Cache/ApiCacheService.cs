@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -14,8 +16,16 @@ using WALE.ProcessFile.Database.PostgreSQL.Helpers;
 
 namespace WALE.ProcessFile.Services.Cache;
 
-public class ApiCacheService(HttpClient httpClient) : ICacheService
+/// <param name="httpClient"></param>
+/// <param name="loadDmsFileIdsUpFront">
+/// Fetches the DMS history of every file on the first lookup, rather than a request for each file. Worth it for a
+/// process that handles many files, but not for one that handles a file at a time.
+/// </param>
+public class ApiCacheService(HttpClient httpClient, bool loadDmsFileIdsUpFront = false) : ICacheService
 {
+    private readonly Lock _dmsFileIdsLock = new();
+    private Task<ConcurrentDictionary<Guid, ImmutableList<DmsFileIdInformation>>?>? _dmsFileIds;
+
     public string? CacheFolderOrUrl { get; set; } = httpClient.BaseAddress?.ToString();
 
     
@@ -137,11 +147,7 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
 
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-
-        return JsonSerializer.Deserialize<Dictionary<string, string>>(
-            content,
-            JsonHelper.GetSerializerOptions()) ?? [];
+        return await HttpHelper.ReadJsonAsync<Dictionary<string, string>>(response) ?? [];
     }
 
     /// A warm container processes many files in turn, so entries are per file and short-lived.
@@ -262,12 +268,12 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
         response.EnsureSuccessStatusCode();
 
-        var responseContent = await response.Content.ReadAsStringAsync();
-        var responseJson = JsonSerializer.Deserialize<Dictionary<string, object>>(
-            responseContent,
-            JsonHelper.GetSerializerOptions());
-        
-        return responseJson!;
+        // The API replies with an empty body, so this is what it will have stored
+        return new Dictionary<string, object>
+        {
+            { "pages", pagesMetadata },
+            { "allTextFilename", "pages-all.txt" }
+        };
     }
 
     public async Task SaveNoOcrImagesMetadataAsync(NoOcrServiceMetadataCacheRequest request, ImageMetadata imagesMetadata)
@@ -525,18 +531,20 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
     {
         var path = "/Extractor/Dms/GetFileIds";
 
-        var response = await HttpHelper.RateLimiter.Enqueue(() =>
+        using var response = await HttpHelper.RateLimiter.Enqueue(() =>
             httpClient.GetAsync(path));
         response.EnsureSuccessStatusCode();
 
-        var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<List<DmsFileIdInformation>>(
-            content,
-            JsonHelper.GetSerializerOptions())!;
+        return (await HttpHelper.ReadJsonAsync<List<DmsFileIdInformation>>(response))!;
     }
 
     public async Task<List<DmsFileIdInformation>> GetDmsFileIdInformationAsync(Guid fileId)
     {
+        if (loadDmsFileIdsUpFront && await GetAllDmsFileIdsAsync() is { } dmsFileIds)
+        {
+            return dmsFileIds.TryGetValue(fileId, out var history) ? history.ToList() : [];
+        }
+
         var path = $"/Extractor/Dms/GetFileIdInformation?fileId={fileId}";
 
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
@@ -549,6 +557,48 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
             JsonHelper.GetSerializerOptions())!;
     }
     
+    private Task<ConcurrentDictionary<Guid, ImmutableList<DmsFileIdInformation>>?> GetAllDmsFileIdsAsync()
+    {
+        lock (_dmsFileIdsLock)
+        {
+            return _dmsFileIds ??= LoadAsync();
+        }
+
+        async Task<ConcurrentDictionary<Guid, ImmutableList<DmsFileIdInformation>>?> LoadAsync()
+        {
+            try
+            {
+                return new ConcurrentDictionary<Guid, ImmutableList<DmsFileIdInformation>>(
+                    (await GetDmsFileIdInformationAsync())
+                        .GroupBy(information => information.FileId)
+                        .ToDictionary(group => group.Key, group => group.ToImmutableList()));
+            }
+            catch (Exception exception)
+            {
+                // Not fatal, as they can still be looked up one at a time
+                ConsoleHelper.WriteLine($"WARNING - {nameof(ApiCacheService)} - could not get all DMS file ids, "
+                    + $"looking up each file instead - {exception.Message}");
+
+                return null;
+            }
+        }
+    }
+
+    public async Task<Dictionary<string, DmsFileData>?> GetAllDmsFileDataAsync()
+    {
+        using var response = await HttpHelper.RateLimiter.Enqueue(() =>
+            httpClient.GetAsync("/Extractor/Dms/GetAllFileData"));
+
+        // An API deployed before this endpoint existed
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await HttpHelper.ReadJsonAsync<Dictionary<string, DmsFileData>>(response);
+    }
+
     public async Task<DmsFileData?> GetDmsFileDataAsync(string? licenceNumber)
     {
         var path = $"/Extractor/Dms/GetFileData?licenceNumber={licenceNumber}";
@@ -578,6 +628,14 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
         var response = await HttpHelper.RateLimiter.Enqueue(() =>
             httpClient.PostAsync(new Uri(httpClient.BaseAddress!, path), httpContent));
         response.EnsureSuccessStatusCode();
+
+        if (loadDmsFileIdsUpFront && await GetAllDmsFileIdsAsync() is { } dmsFileIds)
+        {
+            dmsFileIds.AddOrUpdate(
+                newDmsFileIdInformation.FileId,
+                _ => [newDmsFileIdInformation],
+                (_, history) => history.Add(newDmsFileIdInformation));
+        }
     }
 
     public async Task<List<DmsExtract>> GetDmsExtractAsync(int skip, int take, string extractType)
@@ -723,15 +781,11 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
                 new Uri(httpClient.BaseAddress!, path),
                 httpContent));
         
-        var responseJson = await response.Content.ReadAsStringAsync();
-
         // 422 is a deliberate skip. Rethrowing the original type puts it in front of the caller's
         // existing TooManyPages/TooManyImages handling, which records a skip rather than a fatal.
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
-            var skipped = JsonSerializer.Deserialize<FilletSkippedResponse>(
-                responseJson,
-                JsonHelper.GetSerializerOptions());
+            var skipped = await HttpHelper.ReadJsonAsync<FilletSkippedResponse>(response);
 
             switch (skipped?.Reason)
             {
@@ -757,12 +811,10 @@ public class ApiCacheService(HttpClient httpClient) : ICacheService
         if (!response.IsSuccessStatusCode)
         {
             throw new HttpRequestException(
-                $"{(int)response.StatusCode} filleting {pdfFileName}: {responseJson}");
+                $"{(int)response.StatusCode} filleting {pdfFileName}: {await response.Content.ReadAsStringAsync()}");
         }
 
-        var responseDeserialised = JsonSerializer.Deserialize<FilletDocumentResponse>(
-            responseJson,
-            JsonHelper.GetSerializerOptions());
+        var responseDeserialised = await HttpHelper.ReadJsonAsync<FilletDocumentResponse>(response);
 
         var tsDuration = DateTime.UtcNow - dtStart;
         ConsoleHelper.WriteLine($"INFO - {nameof(ApiCacheService)} - {nameof(FilletDocumentAsync)} for " +

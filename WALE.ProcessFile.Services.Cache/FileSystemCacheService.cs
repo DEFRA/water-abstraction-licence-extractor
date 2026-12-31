@@ -604,6 +604,15 @@ public partial class FileSystemCacheService(string cacheFolder) : ICacheService
         INoOcrPdfDocumentService noOcrPdfDocumentService,
         INoOcrAlternativePdfDocumentService noOcrAlternativePdfDocumentService)
     {
+        // Already filleted - going through GetPdfDocumentAsync would read and lay out the whole
+        // document, only for the caller to do the same again with what is returned here.
+        var existingMetadata = await GetMetadataAsync(fileId, noOcrDataExtractorService.Name, processRunId);
+
+        if (existingMetadata is { PagesMetadata: not null, AllDocumentLines: not null })
+        {
+            return existingMetadata;
+        }
+
         await noOcrDataExtractorService.GetPdfDocumentAsync(
             pdfFileName!,
             fileId,

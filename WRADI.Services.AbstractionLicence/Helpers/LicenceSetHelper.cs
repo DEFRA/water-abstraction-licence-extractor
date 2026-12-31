@@ -188,40 +188,48 @@ public static class LicenceSetHelper
                     licenceSet.Licences.Select(l => l.LicenceNumber?.Value).ToArray()!))
                 .ToList();
 
-            var topLevelLicenceSetIds = topLevelLicenceSets
-                .Select(ls => ls.LicenceSetId)
-                .ToHashSet();
+            FixAggregateLicenceSetsAfterDroppingLicenceSets(
+                licenceSets,
+                licenceSetsByTypeList.Except(topLevelLicenceSets).ToList(),
+                topLevelLicenceSets);
 
-            // Each set can hold its own copy of a licence, so every copy needs its references updating
-            foreach (var licence in licenceSetsByTypeList.SelectMany(ls => ls.Licences))
-            {
-                licence.LicenceSets = licence.LicenceSets
-                    .Where(ls => ls.LicenceSetType != licenceSetType
-                        || topLevelLicenceSetIds.Contains(ls.LicenceSetId!))
-                    .ToArray();
-            }
-
-            FixAggregateLicenceSetsAfterDroppingLicenceSets(licenceSetsByTypeList, topLevelLicenceSets);
             returnLicenceSets.AddRange(topLevelLicenceSets);
         }
-        
+
+        RemoveReferencesToDroppedLicenceSets(licenceSets, returnLicenceSets);
         return returnLicenceSets;
     }
 
-    private static void FixAggregateLicenceSetsAfterDroppingLicenceSets(
+    private static void RemoveReferencesToDroppedLicenceSets(
         List<LicenceSet> licenceSets,
+        List<LicenceSet> remainingLicenceSets)
+    {
+        var remainingLicenceSetIds = remainingLicenceSets
+            .Select(ls => ls.LicenceSetId)
+            .ToHashSet();
+
+        // Each set can hold its own copy of a licence, and a copy can reference sets of a different type to the
+        // one it is in, so every copy in every set needs its references updating
+        foreach (var licence in licenceSets.SelectMany(ls => ls.Licences).Distinct())
+        {
+            licence.LicenceSets = licence.LicenceSets
+                .Where(ls => remainingLicenceSetIds.Contains(ls.LicenceSetId!))
+                .ToArray();
+        }
+    }
+
+    private static void FixAggregateLicenceSetsAfterDroppingLicenceSets(
+        List<LicenceSet> allLicenceSets,
+        List<LicenceSet> droppedLicenceSets,
         List<LicenceSet> topLevelLicenceSets)
     {
-        var droppedLicenceSets = licenceSets
-            .Except(topLevelLicenceSets)
-            .ToList();
-
         var droppedLicenceSetsById = droppedLicenceSets
             .GroupBy(ls => ls.LicenceSetId)
             .ToDictionary(grp => grp.Key, grp => grp.First());
 
-        // Surviving sets go first, so an aggregate shared with a dropped set prefers the surviving set it is in
-        foreach (var licenceSet in topLevelLicenceSets.Concat(droppedLicenceSets))
+        // Every set is checked, as a licence's copy in a set of another type can have the same aggregates.
+        // Surviving sets of the dropped type go first, so a shared aggregate prefers the surviving set it is in.
+        foreach (var licenceSet in topLevelLicenceSets.Concat(allLicenceSets.Except(topLevelLicenceSets)))
         {
             var aggregates = licenceSet.Licences
                 .SelectMany(l => l.AbstractionLimits.Aggregates ?? [])

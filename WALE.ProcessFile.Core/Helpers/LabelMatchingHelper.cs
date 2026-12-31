@@ -58,7 +58,7 @@ public static class LabelMatchingHelper
 
     private static bool? LineContainsLabelRegex(
         TextToMatch labelTextOption,
-        DocumentLine lineToCheck,
+        string lineToCheckText,
         DocumentLine lineForPosition,
         ref TextToMatch? matchedText,
         ref int labelStartPageNumber,
@@ -68,7 +68,7 @@ public static class LabelMatchingHelper
         ref int labelEndLineNumber,
         ref int labelEndCharIndex)
     {
-        var matches = labelTextOption.Regex!.Matches(lineToCheck.Text);
+        var matches = labelTextOption.Regex!.Matches(lineToCheckText);
 
         if (matches.Count <= 0)
         {
@@ -127,6 +127,62 @@ public static class LabelMatchingHelper
         return result;
     }
     
+    /// <summary>
+    /// A cheap check to make before LineContainsLabel, as hardly any line has the label on it. False means
+    /// LineContainsLabel would definitely return false, true means it has to be called to find out
+    /// </summary>
+    /// <param name="lineText"></param>
+    /// <param name="lineAndNextLineText">The line and the one after it, joined by a space, as a label can wrap</param>
+    /// <param name="labelTextOptions"></param>
+    /// <param name="position"></param>
+    /// <param name="lineIndex"></param>
+    /// <param name="howManyLinesTotal"></param>
+    /// <returns></returns>
+    public static bool LineMightContainLabel(
+        string lineText,
+        string lineAndNextLineText,
+        IReadOnlyList<TextToMatch> labelTextOptions,
+        LabelPosition position,
+        int lineIndex,
+        int howManyLinesTotal)
+    {
+        var isLastLine = lineIndex == howManyLinesTotal - 1;
+
+        if (position == LabelPosition.SplitAtLabel && isLastLine)
+        {
+            return true;
+        }
+
+        foreach (var labelTextOption in labelTextOptions)
+        {
+            if (labelTextOption.Regex != null)
+            {
+                if (labelTextOption.Regex.IsMatch(lineText))
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (lineIndex == 0 && LookingForStartOfBlock(labelTextOption.Text))
+            {
+                return true;
+            }
+
+            var labelStartCharIndex = lineAndNextLineText.IndexOf(
+                labelTextOption.TextWithoutMarkers,
+                StringComparison.OrdinalIgnoreCase);
+
+            if (labelStartCharIndex > -1 && labelStartCharIndex < lineText.Length)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// For this function to return true, a column or line must start with the text
     /// </summary>
@@ -191,7 +247,7 @@ public static class LabelMatchingHelper
             {
                 var regexResult = LineContainsLabelRegex(
                     labelTextOption,
-                    lineToCheck,
+                    lineToCheckText,
                     lineForPosition,
                     ref matchedText,
                     ref labelStartPageNumber,
@@ -204,9 +260,7 @@ public static class LabelMatchingHelper
                 return regexResult.HasValue;
             }
             
-            var labelTextWithoutMarkers = labelText
-                .Replace(PositionConstants.EndOfColumnMarker, string.Empty)
-                .Replace(PositionConstants.EndOfLineMarker, string.Empty);
+            var labelTextWithoutMarkers = labelTextOption.TextWithoutMarkers;
             
             var combinedTextStartCharIndex = combinedText?.IndexOf(
                 labelTextWithoutMarkers,
@@ -254,6 +308,18 @@ public static class LabelMatchingHelper
                 matchedText = labelTextOption;
             }
 
+            var isLastLine = lineIndex == howManyLinesTotal - 1;
+            var isSplitAtLabelAndLast = position == LabelPosition.SplitAtLabel && isLastLine;
+
+            // Every check below needs the label text to be somewhere in the line, other than these two
+            if (combinedTextStartCharIndex == -1
+                && !isSplitAtLabelAndLast
+                && !LookingForStartOfBlock(labelText))
+            {
+                matchedText = null;
+                continue;
+            }
+
             if (LookingForStartOfBlock(labelText))
             {
                 var isFirstLine = lineIndex == 0;
@@ -277,9 +343,6 @@ public static class LabelMatchingHelper
             var mustContainEndOfColumnMarker = labelText.Contains(PositionConstants.EndOfColumnMarker);
             var mustContainEndOfLineMarker = labelText.Contains(PositionConstants.EndOfLineMarker);
 
-            var isLastLine = lineIndex == howManyLinesTotal - 1;
-            var isSplitAtLabelAndLast = position == LabelPosition.SplitAtLabel && isLastLine;
-            
             // No special conditions
             if (!string.IsNullOrEmpty(matchedText?.Text)
                 && !mustContainEndOfColumnMarker

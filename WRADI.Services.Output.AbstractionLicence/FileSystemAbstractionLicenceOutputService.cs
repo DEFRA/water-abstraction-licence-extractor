@@ -38,6 +38,11 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
         throw new NotImplementedException();
     }
 
+    public Task SaveLicenceSetsAsync(IReadOnlyList<LicenceSet> licenceSets, int processRunId)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task ReplaceLicenceSetsAsync(
         LicenceSet licenceSet,
         IReadOnlyCollection<string> replacedLicenceSetIds,
@@ -58,6 +63,18 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
             $"var data2 = {licenceJson}");
 
         return -1;
+    }
+
+    public async Task<IReadOnlyList<int>> SaveLicencesAsync(IReadOnlyList<Licence> licences, int processRunId)
+    {
+        var licenceIds = new List<int>(licences.Count);
+
+        foreach (var licence in licences)
+        {
+            licenceIds.Add(await SaveLicenceAsync(licence, processRunId));
+        }
+
+        return licenceIds;
     }
 
     public Task UpdateLicenceAsync(Licence licence, int licenceId, int processRunId)
@@ -114,7 +131,10 @@ public class FileSystemAbstractionLicenceOutputService(string outputFolder) : IA
         throw new NotImplementedException();
     }
 
-    public Task<List<Licence>> GetLicencesSearchAsync(int processRunId, ProcessRunQuery processRunQuery)
+    public Task<List<Licence>> GetLicencesSearchAsync(
+        int processRunId,
+        ProcessRunQuery processRunQuery,
+        bool includeNotScraped = false)
     {
         throw new NotImplementedException();
     }

@@ -153,7 +153,8 @@ function ListPageContent({processRunId}: {processRunId: number}) {
                 currentQuery.sortField,
                 currentQuery.sortAscending,
                 currentQuery.licenceNumbers,
-                currentQuery.verificationSections
+                currentQuery.verificationSections,
+                undefined
             );
 
             setOutputList(listDataItems.records);
@@ -227,6 +228,7 @@ function ListPageContent({processRunId}: {processRunId: number}) {
                     undefined,
                     undefined,
                     [licenceNumber],
+                    undefined,
                     undefined
                 ).then(result => {
                     const resolvedItem = result.records?.find(item => item.fileId === fileId);

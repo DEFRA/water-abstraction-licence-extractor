@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using WALE.Api.Areas.Extractor.Controllers.Models;
 using WALE.ProcessFile.Core.Enums;
@@ -16,8 +17,32 @@ public class MatchResultController(
     [HttpPost]
     public async Task<IActionResult> SaveAsync([FromBody] SaveMatchResultRequest request)
     {
+        if (request.matches.ValueKind != JsonValueKind.Object)
+        {
+            return BadRequest($"{nameof(request.matches)} is not set");
+        }
+
         var matchResultId = await outputService.SaveMatchResultAsync(
-            request.matches!,
+            request.matches.GetRawText(),
+            request.fileId,
+            request.processRunId,
+            request.isUpdate);
+
+        await PopulateDocumentTextAsync(request.fileId);
+
+        return Ok(matchResultId);
+    }
+    
+    [HttpPost]
+    public async Task<IActionResult> SaveWithMatchesAsync([FromBody] SaveMatchResultRequest request)
+    {
+        if (request.matches.ValueKind != JsonValueKind.Object)
+        {
+            return BadRequest($"{nameof(request.matches)} is not set");
+        }
+
+        var matchResultId = await outputService.SaveMatchResultWithMatchesAsync(
+            request.matches.GetRawText(),
             request.fileId,
             request.processRunId,
             request.isUpdate);

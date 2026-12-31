@@ -28,6 +28,24 @@ namespace WRADI.Services.AbstractionLicence.Tests.IntegrationTests;
 
 public class PdfPigNoOcrPdfTests
 {
+    private static readonly NpgsqlDataSourceProvider NpgsqlDataSourceProvider =
+        new(TestConfig.PostgresHost,
+            TestConfig.PostgresPort,
+            TestConfig.PostgresDbName,
+            TestConfig.PostgresUsername,
+            TestConfig.PostgresPassword);
+
+    private static IAbstractionLicenceDatabaseReadService ReadService =>
+        new PostgresAbstractionLicenceReadService(NpgsqlDataSourceProvider);
+
+    private static readonly IAbstractionLicenceCacheService DatabaseCacheService =
+        new DatabaseAbstractionLicenceCacheService(ReadService, null!);
+
+    // The slowest part of the setup. It is up here so that it starts first, and runs alongside the rest.
+    // It loads the licences of every region, whichever region code it is given.
+    private static readonly Task<ILicenceNumberService> LicenceNumberServiceTask =
+        new BaseFixture().GetLicenceNumbersServiceAsync(3, DatabaseCacheService);
+
     static PdfPigNoOcrPdfTests()
     {
         var realCacheService = new FileSystemCacheService(TestConfig.CacheFolder);
@@ -100,30 +118,15 @@ public class PdfPigNoOcrPdfTests
             0)).Item!;
     }
     
-    private static readonly NpgsqlDataSourceProvider NpgsqlDataSourceProvider =
-        new(TestConfig.PostgresHost,
-            TestConfig.PostgresPort,
-            TestConfig.PostgresDbName,
-            TestConfig.PostgresUsername,
-            TestConfig.PostgresPassword);
-    
-    private static IAbstractionLicenceDatabaseReadService ReadService =>
-        new PostgresAbstractionLicenceReadService(NpgsqlDataSourceProvider);
-
-    private static readonly IAbstractionLicenceCacheService DatabaseCacheService =
-        new DatabaseAbstractionLicenceCacheService(ReadService, null!);
-    
     private static async Task<LookupConfiguration> LookupConfigurationAsync(int regionCode, string pdfFolder)
     {
-        var baseFixture = new BaseFixture();
-        
         return new LookupConfiguration(
             AbstractionLicenceLabelConfiguration.GetLabels(),
             await CompanyNameHelper.GetFirstNamesCsvFromFileAsync(),
             TestFileService.For(pdfFolder),
             CacheService,
             OutputService,
-            await baseFixture.GetLicenceNumbersServiceAsync((short)regionCode, DatabaseCacheService),
+            await LicenceNumberServiceTask,
             null,
             null,
             new DmsLookupService(),

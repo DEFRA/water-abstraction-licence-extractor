@@ -146,7 +146,7 @@ public class FileProcessSingleService(
     {
         try
         {
-            await using var stream = await fileService.GetFileAsStreamAsync(pdfFilename, false);
+            await using var stream = (await fileService.GetFileAsStreamAsync(pdfFilename, false)).Stream;
 
             if (stream == null)
             {

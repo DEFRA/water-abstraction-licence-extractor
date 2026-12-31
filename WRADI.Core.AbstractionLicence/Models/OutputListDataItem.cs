@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using WALE.ProcessFile.Core.Enums;
 using WALE.ProcessFile.Core.Helpers;
 
 namespace WRADI.Core.AbstractionLicence.Models;
@@ -53,6 +55,9 @@ public class OutputListDataItem
     public bool meansFound { get; set; }
     
     public string? status{ get; set; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public ScrapeStatus scrapeStatus { get; set; }
     
     public bool isLicenceNumberFlagged { get; set; }
     

@@ -788,7 +788,10 @@ public class PostgresAbstractionLicenceReadService(INpgsqlDataSourceProvider dat
                            WHERE
                                 process_run_id = @ProcessRunId
                                 AND licence_number IS NOT NULL
-                                AND file_id IS NOT NULL;
+                                AND file_id IS NOT NULL
+                                -- The portal links to a report for each of these, and a file that
+                                -- was not scraped has none
+                                AND status IS DISTINCT FROM 'NotScraped';
                            """;
 
         var results = await QueryAsync<LicenceFileMapEntry>(

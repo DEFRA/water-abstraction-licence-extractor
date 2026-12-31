@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using System.Collections.Concurrent;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using WALE.ProcessFile.Core.Configuration;
 using WALE.ProcessFile.Core.Constants;
@@ -134,6 +135,7 @@ async Task ProgramAsync(IConfiguration configurationItem)
         licenceNumberService);
 
     var licenceSetGroups = new List<IReadOnlyList<LicenceSet>>();
+    var skippedLicences = new ConcurrentBag<Licence>();
     
     var lookupConfig = new LookupConfiguration(
         AbstractionLicenceLabelConfiguration.GetLabels(),
@@ -183,7 +185,8 @@ async Task ProgramAsync(IConfiguration configurationItem)
                     abstractionLicenceCacheService,
                     dmsFileData,
                     naldLicence.LicenceNumber,
-                    services.NaldDataLookupService!));
+                    services.NaldDataLookupService!,
+                    skippedLicences));
 
             while (scrapingTasks.Count >= maxConcurrentScrapers)
             {
@@ -264,6 +267,17 @@ async Task ProgramAsync(IConfiguration configurationItem)
         processRun.ProcessRunId,
         runHasNoSavedLicences: true);
 
+    // After the sets, as the save above expects no licences in the run yet
+    foreach (var skippedLicence in skippedLicences)
+    {
+        await SharedHelper.SaveSkippedLicenceAsync(
+            skippedLicence,
+            abstractionLicenceOutputService,
+            processRun.ProcessRunId);
+    }
+
+    ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Saved {skippedLicences.Count} skipped licences at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Saved licence sets at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     ConsoleHelper.WriteLine($"INFO - WALE.Cmd - Finishing process run at {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
     await abstractionLicenceOutputService.FinishProcessRunAsync(processRun);
@@ -307,7 +321,8 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
     IAbstractionLicenceCacheService cacheService,
     DmsFileData dmsDataForFile,
     string naldLicenceNumber,
-    INaldDataLookupService naldDataLookupService)
+    INaldDataLookupService naldDataLookupService,
+    ConcurrentBag<Licence> skippedLicences)
 {
     var dtStart = DateTime.Now;
     
@@ -343,6 +358,12 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
             return [];
         }
 
+        if (SkippedFileHelper.WasSkipped(matchesResult))
+        {
+            await AddSkippedLicenceAsync(matchesResult!.MatchesResultId);
+            return [];
+        }
+
         if (alreadySaved != true)
         {
             await pdfDataExtractor.SaveMatchResultAsync(
@@ -373,22 +394,12 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
     }
     // NotScraped rather than Error: the file was not attempted, and rather than leaving the
     // claim stub at InProgress, which cannot be told from a file that died mid-flight.
-    catch (TooManyPagesException ex)
+    catch (Exception ex) when (ex is TooManyPagesException or TooManyImagesException)
     {
-        var reason = $"Skipped: {ex.NumberOfPages} pages";
+        var reason = SkippedFileHelper.GetReason(ex);
 
         ConsoleHelper.WriteLine(
-            $"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many pages");
-
-        await RecordSkippedAsync(reason);
-        return [];
-    }
-    catch (TooManyImagesException ex)
-    {
-        var reason = $"Skipped: {ex.NumberOfImages} images on one page of {ex.NumberOfPages}";
-
-        ConsoleHelper.WriteLine(
-            $"WARNING - WALE.Cmd:{pdfDataExtractor.Id}  - Skipped ({fileNumber} of {totalNumber}) as too many images");
+            $"WARNING - WALE.Cmd:{pdfDataExtractor.Id} - ({fileNumber} of {totalNumber}) {reason}");
 
         await RecordSkippedAsync(reason);
         return [];
@@ -434,9 +445,11 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
         processRunFile.ErrorMessage = reason;
         await lookupConfig.OutputService.ReportErrorProcessRunFileAsync(processRunFile);
 
+        var matchesResultId = 0;
+
         try
         {
-            await lookupConfig.OutputService.SaveErrorMatchesResultAsync(
+            matchesResultId = await lookupConfig.OutputService.SaveErrorMatchesResultAsync(
                 pdfFilename,
                 dmsDataForFile.FileId,
                 processRun.ProcessRunId,
@@ -449,6 +462,21 @@ async Task<List<LicenceSet>> ScrapeDocumentAsync(
             ConsoleHelper.WriteLine(
                 $"WARNING - WALE.Cmd:{pdfDataExtractor.Id} - could not record the skip for {pdfFilename}: {saveEx.Message}");
         }
+
+        await AddSkippedLicenceAsync(matchesResultId);
+    }
+
+    async Task AddSkippedLicenceAsync(int matchesResultId)
+    {
+        skippedLicences.Add(
+            await SkippedFileHelper.ToLicenceAsync(
+                pdfFilename,
+                dmsDataForFile,
+                naldLicenceNumber,
+                lookupConfig.RegionId,
+                matchesResultId,
+                processRun.ProcessRunId,
+                naldDataLookupService));
     }
 }
 

@@ -3,17 +3,23 @@ import {ScrapeStatus} from "../api/generated/apiClient.ts";
 interface NotScrapedTagProps {
     scrapeStatus?: ScrapeStatus;
     status?: string;
+    filename?: string;
 }
 
 /// The list otherwise holds only live licences, so the status is shown where it is not Live.
-export function NotScrapedTag({scrapeStatus, status}: NotScrapedTagProps) {
+export function NotScrapedTag({scrapeStatus, status, filename}: NotScrapedTagProps) {
     if (scrapeStatus !== ScrapeStatus.NotScraped) {
         return null;
     }
 
+    // Only a file this run tried to read has a filename here
+    const reason = filename
+        ? "Its document was skipped because it has too many pages or images"
+        : "Referenced by another licence, but its own document was not scraped in this run";
+
     return (
         <div>
-            <span title="Referenced by another licence, but its own document was not scraped in this run" style={{
+            <span title={reason} style={{
                 backgroundColor: "dimgray",
                 color: "white",
                 fontSize: "0.7em",

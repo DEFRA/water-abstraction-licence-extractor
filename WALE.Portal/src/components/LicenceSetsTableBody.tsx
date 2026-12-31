@@ -1,6 +1,7 @@
 import {Aggregate, OutputListDataItem, OutputListDataItemLicenceSet} from "../api/generated/apiClient.ts";
 import {useEffect, useState, useMemo, type ReactNode} from "react";
 import {getLicenceSetTypeClass} from "../utils/licenceSetTypeUtils.ts";
+import {hasReport} from "../utils/licenceReports.ts";
 
 interface LicenceSetsTableBodyProps {
     data: OutputListDataItem[];
@@ -186,7 +187,7 @@ function renderListRow(
                     <a href='#' onClick={(e) => {
                         e.preventDefault();
 
-                        const bestLicence = licencesInSet.find(l => !!l.matchesResultId);
+                        const bestLicence = licencesInSet.find(hasReport);
 
                         // None of the set was scraped, so there is no report to open
                         if (!bestLicence) {
@@ -212,7 +213,7 @@ function renderListRow(
             </td>
             <td className={licenceInSetType}>{firstLicenceInSet.licenceNumber}</td>
             <td className='filename-cell'>
-                {!!firstLicenceInSet.filename && !!firstLicenceInSet.matchesResultId && firstLicenceInSet.filename !== '--' ? (
+                {!!firstLicenceInSet.filename && hasReport(firstLicenceInSet) && firstLicenceInSet.filename !== '--' ? (
                     <a href='#' onClick={(e) => {
                         e.preventDefault();
                         onOpenReport(firstLicenceInSet.fileId!, firstLicenceInSet.licenceId!, firstLicenceInSet.matchesResultId!,  firstLicenceInSet);
@@ -232,7 +233,7 @@ function renderListRow(
             <tr key={`${licenceSetId}-${j}`} style={{backgroundColor}} className={`indent-level-${indentLevel}`}>
                 <td className={currentLicenceInSetType}>{licenceInSet.licenceNumber}</td>
                 <td className='filename-cell'>
-                    {!!licenceInSet.filename && !!licenceInSet.matchesResultId && licenceInSet.filename !== '--' ? (
+                    {!!licenceInSet.filename && hasReport(licenceInSet) && licenceInSet.filename !== '--' ? (
                         <a href='#' onClick={(e) => {   
                             e.preventDefault();
                             onOpenReport(licenceInSet.fileId!, licenceInSet.licenceId!, licenceInSet.matchesResultId!, licenceInSet);

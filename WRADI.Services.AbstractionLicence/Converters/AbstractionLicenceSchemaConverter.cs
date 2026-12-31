@@ -47,6 +47,18 @@ public static class AbstractionLicenceSchemaConverter
         var matches = matchesResult.Matches;
         var regionCode = matchesResult.RegionCode;
 
+        if (SkippedFileHelper.WasSkipped(matchesResult))
+        {
+            return await SkippedFileHelper.ToLicenceAsync(
+                matchesResult.Filename,
+                dmsFileData!,
+                naldLicenceNumber,
+                lookupConfiguration.RegionId,
+                matchesResult.MatchesResultId,
+                processRunId,
+                naldDataLookupService);
+        }
+
         if (matches == null)
         {
             ConsoleHelper.WriteLine(

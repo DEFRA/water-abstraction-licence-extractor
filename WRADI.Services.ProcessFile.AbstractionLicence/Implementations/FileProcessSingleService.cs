@@ -228,6 +228,12 @@ public class FileProcessSingleService(
                 return (stopExecution, [], null);
             }
 
+            if (SkippedFileHelper.WasSkipped(matchesResult))
+            {
+                await SaveSkippedLicenceAsync(matchesResult!.MatchesResultId);
+                return (false, [], null);
+            }
+
             if (alreadySaved != true)
             {
                 await pdfDataExtractor.SaveMatchResultAsync(
@@ -251,19 +257,23 @@ public class FileProcessSingleService(
                 dmsDataForFile,
                 naldLicenceNumber), null);
         }
-        catch (TooManyPagesException)
+        catch (Exception ex) when (ex is TooManyPagesException or TooManyImagesException)
         {
-            ConsoleHelper.WriteLine($"WARNING - {nameof(FileProcessSingleService)} - Skipped '{pdfFilename}' " +
-                $"as too many pages");
-            
-            return (false, [], null);
-        }
-        catch (TooManyImagesException)
-        {
-            ConsoleHelper.WriteLine($"WARNING - {nameof(FileProcessSingleService)} - Skipped '{pdfFilename}' " +
-                $"as too many images");
-            
-            return (false, [], null);
+            var reason = SkippedFileHelper.GetReason(ex);
+
+            ConsoleHelper.WriteLine($"WARNING - {nameof(FileProcessSingleService)} - '{pdfFilename}' {reason}");
+
+            // Otherwise the claim stub stays InProgress, which licences linking to this one wait on
+            var matchesResultId = await lookupConfig.OutputService.SaveErrorMatchesResultAsync(
+                pdfFilename,
+                dmsDataForFile.FileId,
+                processRun.ProcessRunId,
+                reason,
+                lookupConfig.UseLockExclusivity,
+                ScrapeStatus.NotScraped);
+
+            await SaveSkippedLicenceAsync(matchesResultId);
+            return (false, [], reason);
         }
         catch (OcrServiceTransientException ex)
         {
@@ -306,6 +316,23 @@ public class FileProcessSingleService(
         finally
         {
             pdfDataExtractor.InUse = false;
+        }
+
+        async Task SaveSkippedLicenceAsync(int matchesResultId)
+        {
+            var licence = await SkippedFileHelper.ToLicenceAsync(
+                pdfFilename,
+                dmsDataForFile,
+                naldLicenceNumber,
+                lookupConfig.RegionId,
+                matchesResultId,
+                processRun.ProcessRunId,
+                naldDataLookupService);
+
+            await SharedHelper.SaveSkippedLicenceAsync(
+                licence,
+                abstractionLicenceOutputService,
+                processRun.ProcessRunId);
         }
     }
     

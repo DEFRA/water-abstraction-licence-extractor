@@ -90,7 +90,7 @@ function LicencesTableRow({item, oddRow, expanded, onToggleExpand, onLookUp, loo
                        onOpenReport(item.fileId!, item.licenceId!, item.matchesResultId!);
                    }}
                    dangerouslySetInnerHTML={{ __html: dashesIfNullOrEmpty(item.licenceNumber) }} />}
-                <NotScrapedTag scrapeStatus={item.scrapeStatus} status={item.status}/>
+                <NotScrapedTag scrapeStatus={item.scrapeStatus} status={item.status} filename={item.filename}/>
                 {item.isLicenceNumberFlagged && <LicenceNumberFlagTag reason={item.licenceNumberFlagReason}/>}
                 {onLookUp && (
                     <a href={lookUpHref ?? '#'}

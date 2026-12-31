@@ -246,6 +246,43 @@ public static class SharedHelper
         SetLicenceId(sameLicences, existingLicenceId);
     }
 
+    /// <summary>
+    /// Saves the licence of a file that was skipped. Another licence may already have saved a row for it by linking
+    /// to it, which is given the file's details but keeps its links and sets. A scraped row is left alone.
+    /// </summary>
+    public static async Task SaveSkippedLicenceAsync(
+        Licence licence,
+        IAbstractionLicenceOutputService outputService,
+        int processRunId)
+    {
+        var licenceNumber = licence.LicenceNumber?.Value;
+
+        if (string.IsNullOrEmpty(licenceNumber))
+        {
+            ConsoleHelper.WriteLine($"WARNING - {nameof(SharedHelper)} - {nameof(SaveSkippedLicenceAsync)} - " +
+                $"No licence number for skipped file {licence.DmsFileId}, not saving a licence");
+            return;
+        }
+
+        var existingLicence = await outputService.GetLicenceAsync(licenceNumber, processRunId);
+
+        if (existingLicence == null)
+        {
+            await outputService.SaveLicenceAsync(licence, processRunId);
+            return;
+        }
+
+        if (existingLicence.Status == ScrapeStatus.Ok)
+        {
+            return;
+        }
+
+        licence.LicenceSets = existingLicence.LicenceSets;
+        licence.LinkedLicences = existingLicence.LinkedLicences;
+
+        await outputService.UpdateLicenceAsync(licence, existingLicence.LicenceId, processRunId);
+    }
+
     private static Licence PreferScraped(List<Licence> sameLicences) =>
         sameLicences.FirstOrDefault(licence => licence.Status == ScrapeStatus.Ok) ?? sameLicences[0];
 

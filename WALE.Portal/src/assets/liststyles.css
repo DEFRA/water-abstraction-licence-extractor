@@ -4,6 +4,19 @@ body.dragging iframe {pointer-events: none;}
   padding: 10px 20px 20px;
 }
 
+/* Keeps the filters and column headers in view, below the top bar, as the rows scroll. */
+#licencesTable > thead {
+  position: sticky;
+  top: var(--top-bar-height, 51px);
+  z-index: 2;
+}
+
+/* The shadow fills the 2px gaps between cells, where the rows would otherwise show through. */
+#licencesTable > thead > tr > * {
+  background-color: #FFF;
+  box-shadow: 0 0 0 2px #FFF;
+}
+
 table td { padding: 5px; }
 table thead tr td { font-weight: bold; }
 table thead tr a { text-decoration: none; color: #000; cursor: pointer; }

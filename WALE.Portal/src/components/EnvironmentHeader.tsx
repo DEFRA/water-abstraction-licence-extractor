@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {waleApiBaseUrl} from '../api/apiClient.ts';
 import {getProcessRuns} from '../utils/dropDownUtils.tsx';
@@ -8,6 +8,7 @@ import {getEnvironmentColour, getEnvironmentName} from '../utils/environment.ts'
 export function EnvironmentHeader() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
+    const barRef = useRef<HTMLDivElement>(null);
     const [runLabel, setRunLabel] = useState<string | null>(null);
     const [isConnected, setIsConnected] = useState(processNotificationService.isConnected);
 
@@ -65,10 +66,31 @@ export function EnvironmentHeader() {
         };
     }, []);
 
+    /// Lets anything pinned while the page scrolls sit directly below this bar.
+    useEffect(() => {
+        const bar = barRef.current;
+
+        if (!bar) {
+            return;
+        }
+
+        const observer = new ResizeObserver(() =>
+            document.documentElement.style.setProperty('--top-bar-height', `${bar.offsetHeight}px`));
+
+        observer.observe(bar);
+
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div
+            ref={barRef}
             style={{
                 background: colour,
+                /// Carries the bar's colour across when a table wider than the window is scrolled
+                /// sideways, or its rows show above the pinned column headers.
+                boxShadow: `0 0 0 4000px ${colour}`,
+                clipPath: 'inset(0 -4000px)',
                 color: '#fff',
                 padding: '10px 16px',
                 display: 'flex',

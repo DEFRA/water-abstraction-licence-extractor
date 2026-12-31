@@ -846,10 +846,14 @@ public static class AggregateHelper
             var hasMoreLicences = otherAggregateSetLicenceIds.Count > aggregateLinkedLicenceIds.Count;
             
             var sameCombinedValue = FloatingEqualTo(combinedValueOfOthers, aggregate.GetCombinedLimitValue());
+
+            // A more recently issued aggregate wins, even over one with more linked licences
+            var isOlder = otherAggregate.IssueDate < aggregate.IssueDate;
             
             if (!notFound
                 && hasMoreLicences
-                && sameCombinedValue)
+                && sameCombinedValue
+                && !isOlder)
             {
                 returnList.Add(otherAggregate);
             }

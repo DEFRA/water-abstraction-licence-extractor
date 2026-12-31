@@ -375,8 +375,7 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                 <div id="licences">
                     <RefreshLicenceListData processRunId={processRunId} />
                     {loading ? <LoadingSpinner text="Loading licences..."/> : <>
-                    <div style={{ clear: 'both', display: 'block', width: '100%', marginTop: '10px' }}>
-                   
+                    <div style={{ width: 'fit-content' }}>
                         <Paging
                             pageNumber={pageNumber}
                             totalPages={totalPages}
@@ -395,36 +394,36 @@ function ListSearchPageContent({processRunId}: {processRunId: number}) {
                             onApply={pending.applyAll}
                             onClear={pending.clearAll}
                         />
+                        <table id="licencesTable">
+                            <thead>
+                                <ProcessRunLicenceFilters
+                                    query={query}
+                                    pending={pending}
+                                    issuers={issuers}
+                                    regions={regions}
+                                    shortLicenceIds={shortLicenceIds}
+                                    issueDates={issueDates}
+                                    showSingles={showSingles}
+                                    onToggleSingles={setShowSingles}
+                                    showScrapeStatusFilter
+                                />
+                           </thead>
+                            <tbody>
+                            {outputList.map((item, index) => (
+                                <LicencesTableRow
+                                    item={item}
+                                    key={index}
+                                    oddRow={index % 2 === 0}
+                                    onOpenReport={openReportWithId}
+                                    onOpenLicenceSetReport={openLicenceSetReportWithId}
+                                    showSingles={showSingles}
+                                    verificationSections={verifySections}
+                                />
+                            ))}
+                            </tbody>
+                            <tfoot><LicencesTableFooters cumulativeTotals={cumulativeFilterCounts} totals={totals}/></tfoot>
+                        </table>
                     </div>
-                    <table id="licencesTable">
-                        <thead>
-                            <ProcessRunLicenceFilters
-                                query={query}
-                                pending={pending}
-                                issuers={issuers}
-                                regions={regions}
-                                shortLicenceIds={shortLicenceIds}
-                                issueDates={issueDates}
-                                showSingles={showSingles}
-                                onToggleSingles={setShowSingles}
-                                showScrapeStatusFilter
-                            />
-                       </thead>
-                        <tbody>
-                        {outputList.map((item, index) => (
-                            <LicencesTableRow
-                                item={item}
-                                key={index}
-                                oddRow={index % 2 === 0}
-                                onOpenReport={openReportWithId}
-                                onOpenLicenceSetReport={openLicenceSetReportWithId}
-                                showSingles={showSingles}
-                                verificationSections={verifySections}
-                            />
-                        ))}
-                        </tbody>
-                        <tfoot><LicencesTableFooters cumulativeTotals={cumulativeFilterCounts} totals={totals}/></tfoot>
-                    </table>
                     </>}
                 </div>
             )}

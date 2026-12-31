@@ -279,7 +279,7 @@ export default function LicencesPage() {
             {loading && <div>Loading…</div>}
 
             {!loading && !error && (
-                <div>
+                <div style={{width: 'fit-content'}}>
                     {lookedUpLicence === undefined && <Paging
                         pageNumber={pageNumber}
                         totalPages={totalPages}
@@ -290,7 +290,6 @@ export default function LicencesPage() {
                         setPageSize={(value) => setQuery(previous => ({...previous, take: value, skip: 0}))}
                         onApply={pending.applyAll}
                         onClear={pending.clearAll}
-                        alignLeft
                     />}
 
                     {records.length === 0 && query.projectedStatus !== undefined && (

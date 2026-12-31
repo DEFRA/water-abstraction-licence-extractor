@@ -74,12 +74,10 @@ export function RefreshLicenceListData({
         <>
             <div
                 style={{
-                    border: '1px solid #c3e6cb',
-                    color: '#155724',
-                    padding: '10px',
-                    marginBottom: '10px',
-                    marginTop: '40px',
-                    borderRadius: '4px'
+                    textAlign: 'right',
+                    /// Lifts the button level with the page's tab links.
+                    marginTop: '-23px',
+                    marginBottom: '10px'
                 }}
             >
                 <button
@@ -92,8 +90,7 @@ export function RefreshLicenceListData({
                         border: 'none',
                         padding: '5px 10px',
                         borderRadius: '4px',
-                        cursor: isRunning ? 'not-allowed' : 'pointer',
-                        marginTop: '10px'
+                        cursor: isRunning ? 'not-allowed' : 'pointer'
                     }}
                 >
                     {status === 'starting'

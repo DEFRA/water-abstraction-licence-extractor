@@ -10,7 +10,6 @@ type PagingProps = {
     setPageSize: (pageSize: number) => void;
     onApply: (searchTerm: string) => void;
     onClear: () => void;
-    alignLeft?: boolean;
 };
 
 export default function Paging({
@@ -22,8 +21,7 @@ export default function Paging({
                                    setPageNumber,
                                    setPageSize,
                                    onApply,
-                                   onClear,
-                                   alignLeft
+                                   onClear
                                }: PagingProps) {
     const [searchText, setSearchText] = useState(searchTerm);
 
@@ -64,49 +62,57 @@ export default function Paging({
         <div
             style={{
                 clear: 'both',
-                display: 'block',
-                width: '100%',
-                marginTop: '10px',
-                marginLeft: alignLeft ? '0' : '250px'
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                columnGap: '16px',
+                alignItems: 'baseline',
+                /// Fills its parent without widening it, so the table alone sets the width.
+                width: 0,
+                minWidth: '100%',
+                margin: '10px 0'
             }}
         >
-            <label>
-                Search:{' '}
-                <input
-                    type="text"
-                    value={searchText}
-                    onChange={handleSearchChange}
-                    onKeyDown={handleSearchKeyDown}
-                    placeholder="Search..."
-                    style={{ width: '180px' }}
-                />
-            </label>
-            <button
-                type="button"
-                onClick={applyAll}
-                disabled={searchTooShort}
-                style={{ marginLeft: '8px' }}
-            >
-                Apply
-            </button>
-            <button
-                type="button"
-                onClick={clearAll}
-                style={{ marginLeft: '8px' }}
-            >
-                Clear All
-            </button>
-            {searchTooShort && (
-                <span style={{ marginLeft: '8px' }}>
-                    Enter more than 3 characters
-                </span>
-            )}
+            <div>
+                <label>
+                    Search:{' '}
+                    <input
+                        type="text"
+                        value={searchText}
+                        onChange={handleSearchChange}
+                        onKeyDown={handleSearchKeyDown}
+                        placeholder="Search..."
+                        style={{ width: '180px' }}
+                    />
+                </label>
+                <button
+                    type="button"
+                    onClick={applyAll}
+                    disabled={searchTooShort}
+                    style={{ marginLeft: '8px' }}
+                >
+                    Apply
+                </button>
+                <button
+                    type="button"
+                    onClick={clearAll}
+                    style={{ marginLeft: '8px' }}
+                >
+                    Clear All
+                </button>
+                {searchTooShort && (
+                    <span style={{ marginLeft: '8px' }}>
+                        Enter more than 3 characters
+                    </span>
+                )}
+            </div>
+
+            <div style={{ textAlign: 'center' }}>
+                {totalLicences} licence(s) found
+            </div>
 
             {totalPages > 0 && (
-                <>
-                    &nbsp;&nbsp;&nbsp;
-
-                    {totalLicences} licence(s) found :  Page {pageNumber} of {totalPages}&nbsp;&nbsp;&nbsp;
+                <div style={{ textAlign: 'right' }}>
+                    Page {pageNumber} of {totalPages}&nbsp;&nbsp;&nbsp;
 
                     <label>
                         Page size:{' '}
@@ -172,7 +178,7 @@ export default function Paging({
                             </a>
                         </>
                     )}
-                </>
+                </div>
             )}
         </div>
     );

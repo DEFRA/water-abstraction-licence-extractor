@@ -50,13 +50,16 @@ function ProcessRunListItem({run}: ProcessRunListItemProps) {
     };
 
     return (
-        <li className="process-run-list-item"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}>
-            <Link to={linkTo}>
-                {run.processRunId} - {run.startDateTimeUtc?.toLocaleString()}
-            </Link>
-            &nbsp;-&nbsp;
+        <tr className="process-run-list-item">
+            <td className="process-run-id">
+                <Link to={linkTo}>{run.processRunId}</Link>
+            </td>
+            <td className="process-run-date">
+                <Link to={linkTo}>{run.startDateTimeUtc?.toLocaleString()}</Link>
+            </td>
+            <td className="process-run-name"
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}>
             {isEditing ? (
                 <>
                     <input
@@ -64,7 +67,6 @@ function ProcessRunListItem({run}: ProcessRunListItemProps) {
                         autoFocus
                         value={draft}
                         disabled={isSaving}
-                        size={60}
                         placeholder="Clear to show the generated description"
                         onChange={event => setDraft(event.target.value)}
                         onBlur={save}
@@ -99,16 +101,16 @@ function ProcessRunListItem({run}: ProcessRunListItemProps) {
                     </button>
                 </>
             )}
-            &nbsp;({processRunFigures(run)})
-            {((run.filesNonOk ?? 0) + unaccountedFiles(run)) > 0 && (
-                <>
-                    &nbsp;
+            </td>
+            <td>{processRunFigures(run)}</td>
+            <td className="process-run-errors">
+                {((run.filesNonOk ?? 0) + unaccountedFiles(run)) > 0 && (
                     <Link to={{pathname: '/errors', search: `?processRunId=${run.processRunId}`}}>
-                        see details
+                        See details
                     </Link>
-                </>
-            )}
-        </li>
+                )}
+            </td>
+        </tr>
     );
 }
 

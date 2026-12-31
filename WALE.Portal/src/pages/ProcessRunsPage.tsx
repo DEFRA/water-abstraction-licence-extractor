@@ -4,6 +4,7 @@ import {useState, useEffect, useMemo} from 'react'
 import {waleApiClient} from '../api/apiClient';
 import ProcessRunListItem from '../components/ProcessRunListItem.tsx';
 import LoadingSpinner from '../components/LoadingSpinner';
+import '../assets/processrunstyles.css'
 import {DOCUMENT_TYPES, processRunDocumentType} from '../utils/processRunUtils.ts';
 
 function ProcessRunsPage() {
@@ -48,7 +49,7 @@ function ProcessRunsPage() {
     if (error) return <div className="container error"><p>Error: {error}</p></div>;
 
     return (
-        <>
+        <div className="process-runs-page">
             <h1>
                 {DOCUMENT_TYPES.map((type, index) => (
                     <span key={type.key}>
@@ -76,13 +77,15 @@ function ProcessRunsPage() {
             {visibleRuns.length === 0
                 ? (<p>No process runs found.</p>)
                 : (
-                    <ul className="process-runs-list">
+                    <table className="process-runs-list">
+                        <tbody>
                         {visibleRuns.map((run) => (
                             <ProcessRunListItem run={run} key={run.processRunId}/>
                         ))}
-                    </ul>
+                        </tbody>
+                    </table>
                 )}
-        </>
+        </div>
     );
 }
 

@@ -25,11 +25,13 @@ export function processRunFigures(run: ProcessRun) {
     const requested = processRunDocumentType(run) === 'AbstractionLicence' ? run.numberOfFiles ?? 0 : 0;
 
     if (requested > 0 || (run.licenceCount ?? 0) > 0) {
-        // Licences not requested were read by following a link, and are included in licenceCount
-        const licences = `Scraped ${count(run.licenceCount)}`
+        // Linked licences were read by following a link rather than requested, but licenceCount includes them
+        const linked = run.linkedLicenceCount ?? 0;
+        const scraped = (run.licenceCount ?? 0) - linked;
+        const licences = `Scraped ${count(scraped)}`
             + (requested > 0 ? ` of ${count(requested)} requested ${plural(requested, 'licence')}`
-                : ` ${plural(run.licenceCount, 'licence')}`)
-            + ((run.linkedLicenceCount ?? 0) > 0 ? ` (an additional ${count(run.linkedLicenceCount)} also scraped)` : '');
+                : ` ${plural(scraped, 'licence')}`)
+            + (linked > 0 ? ` (with an additional ${count(linked)} also scraped)` : '');
 
         parts.push(run.liveLicenceCount === run.licenceCount
             ? licences

@@ -15,7 +15,7 @@ import {
 
 function processRunOptionLabel(processRun: ProcessRun) {
     return `${processRun.processRunId} - ${processRun.startDateTimeUtc?.toLocaleString()}`
-        + ` - ${processRun.description} (${processRunFigures(processRun)})`;
+        + ` - ${processRun.description} [${processRunFigures(processRun)}]`;
 }
 
 export function ExportImportVerifications() {

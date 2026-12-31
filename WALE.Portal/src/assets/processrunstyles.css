@@ -1,0 +1,51 @@
+/* Other pages' styles stay loaded after leaving them, so everything they would change is set here,
+   to the same values, or this page would look different on the way back */
+body { margin: 0; }
+
+.process-runs-page { padding: 10px 20px 20px; }
+
+.process-runs-page h1 {
+  margin: 0;
+  font-size: 14pt;
+}
+
+.process-runs-page h1 a {
+  text-decoration: none;
+  color: #00A;
+  font-weight: normal;
+}
+
+.process-runs-page h1 a.selected {
+  font-weight: bold;
+  color: #000;
+}
+
+.process-runs-list { border-collapse: collapse; }
+
+/* The body and row are named so that these win over the general table rules in liststyles.css */
+.process-runs-list tbody tr td {
+  padding: 2px 20px 2px 0;
+  vertical-align: top;
+}
+
+.process-run-id,
+.process-run-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.process-run-id { text-align: right; }
+
+/* Long names wrap, so that they do not push the details of every run across the page */
+.process-run-name {
+  min-width: 20ch;
+  max-width: 32ch;
+  overflow-wrap: anywhere;
+}
+
+.process-run-name input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.process-run-errors { white-space: nowrap; }
